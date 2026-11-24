@@ -31,6 +31,10 @@ func load_content() -> void:
 		for c in content.get("cards", []):
 			_card_by_name[c.name] = c
 			_card_by_id[int(c.id)] = c
+		# Tokens appear only in duels; the duel looks them up by id like any card (web card(): cardsById holds them).
+		for c in content.get("tokenCards", []):
+			if not _card_by_id.has(int(c.id)):
+				_card_by_id[int(c.id)] = c
 
 ## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches
 ## it as the web's applyCommandUpdate (state-update.js) does: runPatch merges into the run, settings replace the settings,

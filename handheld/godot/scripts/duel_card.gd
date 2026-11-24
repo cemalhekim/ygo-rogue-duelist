@@ -1,0 +1,178 @@
+class_name DuelCard
+extends Node2D
+## One card on the duel screen (web .zone img / .hand button): a node that springs to wherever the board puts it, so a
+## card can travel between the hand, a zone and a pile. Its `node.position` is the card's centre; `box` is the slot it
+## fills (a zone cell or a hand card), the picture fits inside it at the card's shape. Face down shows the back (your
+## sleeve or the normal back); defence position turns it sideways (web .zone.defense img: rotate 90°, scale .85). A
+## monster on the field shows its ATK / DEF strip; counters sit at its top left.
+
+const RATIO := 86.0 / 59.0
+const STAT_UP := Color("8dff9c")
+const STAT_DOWN := Color("ff8f8f")
+
+var code := 0
+var face_up := true
+var sideways := false
+## {attack, defense, base_attack} for a field monster whose stats are shown, else {}.
+var stats: Dictionary = {}
+## Counter chips: ["◷ 2", "✦ 1"].
+var chips: Array = []
+## A Level that differs from the printed one (web levelChangeMarkup), 0 when unchanged.
+var level_note := 0
+## The monster can attack now (web .zone .sword).
+var sword := false
+var back_path := "assets/card-back.jpg"
+var focused := false
+## A hand card leans with the fan; the board sets these every layout.
+var pos := Spring.new(Vector2.ZERO, 240.0, 22.0)
+var dims := Spring.new(Vector2(100, 146), 240.0, 22.0)
+var rot := Spring.new(0.0, 240.0, 22.0)
+var turn := Spring.new(0.0, 200.0, 20.0)
+var scl := Spring.new(1.0, 320.0, 18.0)
+var fade := Spring.new(1.0, 200.0, 20.0)
+var _face: Texture2D
+var _back: Texture2D
+var _dirty := true
+
+func setup(card_code: int, up: bool, back: String) -> DuelCard:
+	set_face(card_code, up, back)
+	return self
+
+func set_face(card_code: int, up: bool, back: String) -> void:
+	if card_code == code and up == face_up and back == back_path and _face != null:
+		return
+	code = card_code
+	face_up = up
+	back_path = back
+	_back = Backend.texture(back)
+	_face = Backend.texture("assets/cards/%d.jpg" % code) if code > 0 else null
+	if _face == null:
+		_face = _back
+	_dirty = true
+
+## Places the card at once (no travel): a card that first appears.
+func snap_to(center: Vector2, box: Vector2, angle: float = 0.0) -> void:
+	pos.value = center
+	pos.target = center
+	dims.value = box
+	dims.target = box
+	rot.value = angle
+	rot.target = angle
+	_dirty = true
+
+func move_to(center: Vector2, box: Vector2, angle: float = 0.0) -> void:
+	if pos.target != center or dims.target != box or rot.target != angle:
+		pos.target = center
+		dims.target = box
+		rot.target = angle
+		_dirty = true
+
+func set_sideways(v: bool, instant: bool = false) -> void:
+	sideways = v
+	turn.target = 1.0 if v else 0.0
+	if instant:
+		turn.value = turn.target
+	_dirty = true
+
+func set_focused(v: bool) -> void:
+	if v == focused:
+		return
+	if v:
+		scl.kick(1.4)
+	focused = v
+	scl.target = 1.05 if v else 1.0
+	_dirty = true
+
+func mark_dirty() -> void:
+	_dirty = true
+
+func moving() -> bool:
+	return not (pos.settled() and dims.settled() and rot.settled() and turn.settled() and scl.settled() and fade.settled())
+
+## The picture's rect around the centre, at the card's shape inside the box (not turned).
+func picture_size() -> Vector2:
+	var b: Vector2 = dims.value
+	var w := minf(b.x, b.y / RATIO)
+	var k := lerpf(1.0, 0.85, turn.value)
+	return Vector2(w, w * RATIO) * k
+
+## The slot the card fills now, for the focus frame.
+func slot_rect() -> Rect2:
+	var b: Vector2 = dims.target
+	return Rect2(pos.target - b / 2.0, b)
+
+func _process(dt: float) -> void:
+	var was := moving()
+	for s in [pos, dims, rot, turn, scl, fade]:
+		s.step(dt)
+	if was or _dirty:
+		position = pos.value
+		rotation = rot.value
+		scale = Vector2.ONE * scl.value
+		modulate.a = clampf(fade.value, 0.0, 1.0)
+		queue_redraw()
+		_dirty = false
+
+func _draw() -> void:
+	var b: Vector2 = dims.value
+	var pic := picture_size()
+	draw_set_transform(Vector2.ZERO, turn.value * PI / 2.0, Vector2.ONE)
+	var r := Rect2(-pic / 2.0, pic)
+	draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45))
+	var tex := _face if face_up else _back
+	if tex:
+		draw_texture_rect(tex, r, false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not stats.is_empty():
+		_draw_stats(Rect2(-b / 2.0, b))
+	var y := -b.y / 2.0 + 0.44 * b.y + 3.0
+	for chip in chips:
+		y += _draw_chip(str(chip), Vector2(-b.x / 2.0 + 3.0, y)) + 4.0
+	if level_note > 0:
+		_draw_level(Vector2(-b.x / 2.0 + 4.0, -b.y / 2.0 + 4.0))
+	if sword:
+		var sword_tex := Backend.texture("textures/attack.png")
+		if sword_tex:
+			draw_texture_rect(sword_tex, Rect2(Vector2(b.x / 2.0 - 38.0, -b.y / 2.0 + 2.0), Vector2(36, 36)), false)
+
+## web .level-change: a star and the new Level at the top left.
+func _draw_level(at: Vector2) -> void:
+	var star := Backend.texture("assets/icons/level-star.png")
+	if star:
+		draw_texture_rect(star, Rect2(at, Vector2(20, 20)), false)
+	var f := UIKit.font("text")
+	var text := str(level_note)
+	draw_string_outline(f, at + Vector2(23, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.9))
+	draw_string(f, at + Vector2(23, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("ffe39b"))
+
+## web .zone .power: "ATK / DEF" on a dark strip at the zone's foot; a raised ATK green, a lowered one red.
+func _draw_stats(box: Rect2) -> void:
+	var f := UIKit.font("text")
+	var atk := str(int(stats.attack)) if int(stats.attack) >= 0 else "?"
+	var def := str(int(stats.defense)) if int(stats.defense) >= 0 else "?"
+	var sep := " / "
+	var fs := UIKit.fit_line(f, atk + sep + def, box.size.x - 6, 22, 18)
+	var h := fs + 6.0
+	var strip := Rect2(box.position.x, box.end.y - h, box.size.x, h)
+	draw_rect(strip, Color("071011d9"))
+	var w := f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x := strip.get_center().x - w / 2.0
+	var base_y := strip.position.y + (h + fs * 0.7) / 2.0
+	var ac := UIKit.TEXT
+	if stats.has("base_attack") and int(stats.attack) > int(stats.base_attack):
+		ac = STAT_UP
+	elif stats.has("base_attack") and int(stats.attack) < int(stats.base_attack):
+		ac = STAT_DOWN
+	draw_string(f, Vector2(x, base_y), atk, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ac)
+	x += f.get_string_size(atk, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(f, Vector2(x, base_y), sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+
+## web .card-counter: a gold-bordered chip.
+func _draw_chip(text: String, at: Vector2) -> float:
+	var f := UIKit.font("text")
+	var fs := 18
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0
+	var r := Rect2(at, Vector2(w, fs + 8.0))
+	draw_style_box(UIKit.panel(Color("172330eb"), 5, Color("ffe291")), r)
+	draw_string(f, at + Vector2(6, fs + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffe291"))
+	return r.size.y

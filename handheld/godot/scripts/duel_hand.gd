@@ -1,0 +1,89 @@
+class_name DuelHand
+extends Node2D
+## Both hands (web .hand and .enemy-hand). Yours along the bottom, face up and fanned: up to seven cards sit side by
+## side, more overlap so the hand never leaves its strip (web --hand-overlap); the focused card lifts and straightens.
+## The opponent's across the top, face down, except cards they had to reveal. Every card is a DuelCard node.
+
+const OWN_CENTER := Vector2(1171, 894)
+const ARC := 14.0
+const OWN_W := 1300.0
+const OWN_H := 196.0
+const LIFT := 30.0
+const ENEMY_CENTER := Vector2(1171, 110)
+const ENEMY_W := 560.0
+const ENEMY_H := 74.0
+
+var session: DuelSession
+var own: Array[DuelCard] = []
+var enemy: Array[DuelCard] = []
+## Index of the focused own hand card, -1 for none.
+var focus := -1
+
+## Matches the card nodes to the snapshot's hands; cards keep their node by position in the hand.
+func refresh(entering: bool = false) -> void:
+	_sync(own, session.hand(0), 0, entering)
+	_sync(enemy, session.hand(1), 1, entering)
+	layout()
+
+func _sync(list: Array[DuelCard], hand: Array, p: int, entering: bool) -> void:
+	while list.size() > hand.size():
+		var gone: DuelCard = list.pop_back()
+		gone.fade.target = 0.0
+		gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
+	for i in hand.size():
+		var c: Dictionary = hand[i]
+		var up := p == 0 or bool(c.get("isPublic", c.get("is_public", false)))
+		if i >= list.size():
+			var node := DuelCard.new()
+			add_child(node)
+			list.append(node)
+			# New cards rise in from below your hand / above theirs.
+			var from := Vector2(OWN_CENTER.x, 1180) if p == 0 else Vector2(ENEMY_CENTER.x, -60)
+			node.snap_to(from, Vector2(OWN_H / DuelCard.RATIO, OWN_H) if p == 0 else Vector2(ENEMY_H / DuelCard.RATIO, ENEMY_H))
+			if entering:
+				node.pos.velocity = Vector2(0, -400 - i * 80) if p == 0 else Vector2.ZERO
+		list[i].set_face(int(c.get("code", 0)), up, DuelLook.back_for(p))
+		var lvl := int(c.get("level", 0))
+		var base := int(Game.card(int(c.get("code", 0))).get("level", 0))
+		list[i].level_note = lvl if p == 0 and lvl >= 1 and base >= 1 and lvl != base else 0
+		list[i].fade.target = 1.0
+		list[i].mark_dirty()
+
+## Places every card: the fan (step, tilt and arc) is recomputed for the hand's size.
+func layout() -> void:
+	var n := own.size()
+	var w := OWN_H / DuelCard.RATIO
+	var step := w + 12.0
+	if n > 1:
+		step = minf(step, (OWN_W - w) / (n - 1))
+	var mid := (n - 1) / 2.0
+	for i in n:
+		var k := i - mid
+		# The arc drops the outer cards by up to ARC, whatever the hand size, so the strip's foot is never crossed.
+		var center := OWN_CENTER + Vector2(k * step, ARC * pow(k / maxf(mid, 1.0), 2.0))
+		var angle := deg_to_rad(k * clampf(14.0 / maxf(1.0, n), 1.2, 2.6))
+		if i == focus:
+			center.y -= LIFT
+			angle = 0.0
+		own[i].move_to(center, Vector2(w, OWN_H), angle)
+		own[i].set_focused(i == focus)
+		own[i].z_index = 2 if i == focus else 0
+	var m := enemy.size()
+	var ew := ENEMY_H / DuelCard.RATIO
+	var estep := ew + 4.0
+	if m > 1:
+		estep = minf(estep, (ENEMY_W - ew) / (m - 1))
+	for i in m:
+		enemy[i].move_to(ENEMY_CENTER + Vector2((i - (m - 1) / 2.0) * estep, 0), Vector2(ew, ENEMY_H))
+
+## The rect a hand card occupies when settled (focus moves and the focus frame use it).
+func own_rect(i: int) -> Rect2:
+	return own[i].slot_rect() if i >= 0 and i < own.size() else Rect2()
+
+## The opponent's revealed hand cards can be inspected (web .enemy-hand button[data-inspect]).
+func enemy_items() -> Array:
+	var out: Array = []
+	for i in enemy.size():
+		if enemy[i].face_up:
+			out.append({"key": "e:%d" % i, "p": 1, "loc": DuelSession.HAND, "seq": i, "pile": "", "rect": enemy[i].slot_rect()})
+	return out

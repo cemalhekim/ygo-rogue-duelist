@@ -67,7 +67,15 @@ func show_page(p: int, animate: bool = true) -> void:
 		var e: Dictionary = shown[i]
 		var pull := PackPull.new().setup(int(e.id), str(e.get("tier", "")), origin + Vector2((i % COLS) * (tile.x + GAP), (i / COLS) * (tile.y + GAP)), w, name_h)
 		pull.caption = str(e.get("caption", "")) if not names else ""
-		pull.turn(true)
+		# A hidden entry (a face-down banished card in a duel pile) stays face down and nameless.
+		if e.get("hidden", false):
+			pull.title = ""
+			pull.appear.target = 1.0
+			pull.appear.value = 1.0
+			pull.modulate.a = 1.0
+			pull.scale = Vector2.ONE
+		else:
+			pull.turn(true)
 		if animate:
 			pull.appear.value = 0.0
 			pull.appear.velocity = 0.5 - i * 0.04
@@ -111,7 +119,7 @@ func late_legend() -> Array:
 
 func _update_legend() -> void:
 	var list: Array = []
-	if not tiles.is_empty():
+	if sel < tiles.size() and tiles[sel].turned:
 		list.append(["x", "Inspect"])
 	list += extra_legend()
 	var paging: Array = []
@@ -142,13 +150,14 @@ func pad_dir(d: Vector2i) -> void:
 		sel = to
 		Sfx.play("tick")
 		Pad.rumble(0.15, 0.0, 0.04)
+		_update_legend()
 
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
 	match name:
 		"x":
-			if sel < tiles.size():
+			if sel < tiles.size() and tiles[sel].turned:
 				tiles[sel].scl.kick(-2.0)
 				Sfx.play("open")
 				inspect.emit(tiles[sel].id)

@@ -24,6 +24,9 @@ const python = process.env.YGO_PYTHON || (process.platform === 'win32' ? 'python
 const log = (...a) => process.stderr.write(`[host] ${a.join(' ')}\n`);
 // ocgcore hands back BigInt codes and flags; the client gets plain numbers.
 const toJson = value => JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? Number(v) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v));
+// Saved duel responses keep BigInt values as "123n" strings (mobile.js encode); the engine gets them back as BigInt
+// (mobile.js decode), so a duel saved by the web client replays here unchanged.
+const decode = value => JSON.parse(JSON.stringify(value), (_k, v) => (typeof v === 'string' && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v));
 const readJson = rel => JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8').replace(/^﻿/, ''));
 
 // ---- campaign (CPython) ----
@@ -48,7 +51,10 @@ let duel = null;
 async function engine() {
   if (duel) return duel;
   const {MobileDuel} = await import(path.join(repo, 'android/web/duel.js'));
-  duel = await new MobileDuel(readJson('data/cards.json')).init([readJson('android/web/engine-data.json'), readJson('android/web/scripts.json')]);
+  // The same card list the web builds its engine from (mobile.js startDuel: content.cards plus the tokens), so names,
+  // texts and the CPU's reading of them match the web.
+  const content = readJson('android/web/content.json');
+  duel = await new MobileDuel([...content.cards, ...content.tokenCards]).init([readJson('android/web/engine-data.json'), readJson('android/web/scripts.json')]);
   return duel;
 }
 // The client may call these engine methods and read plain data paths; nothing else on the object is reachable.
@@ -69,7 +75,7 @@ async function handle(msg) {
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const d = await engine(), fn = d[msg.method];
       if (typeof fn !== 'function') throw new Error(`no duel method ${msg.method}`);
-      return fn.apply(d, msg.args || []);
+      return fn.apply(d, decode(msg.args || []));
     }
     case 'duel.get': return at(await engine(), msg.path);
     default: throw new Error(`unknown op ${msg.op}`);

@@ -104,6 +104,10 @@ func inject(name: String) -> void:
 		_button(name, true)
 		_button(name, false)
 
+## Synthetic hold for tests (probe.gd hold:/release:): presses or lets go of a button.
+func inject_hold(name: String, down: bool) -> void:
+	_button(name, down)
+
 func _step(d: Vector2i) -> void:
 	if locked():
 		return

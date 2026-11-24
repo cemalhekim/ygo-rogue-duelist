@@ -1,0 +1,264 @@
+class_name DuelBoard
+extends Control
+## The duel mat (web renderDuel .mat: a 9 x 5 grid). Opponent across the table with their zones reversed: Deck and
+## Extra Deck on row 1, Graveyard / Banished / Field Zone on row 2, their Spell & Trap Zones on row 1 and Monster
+## Zones on row 2 (columns 7 to 3); the phase bar on row 3; your Monster Zones on row 4 and Spell & Trap Zones on row 5
+## (columns 3 to 7), your Field Zone, Extra Deck, Graveyard, Banished and Deck around them. Cards on the field are
+## DuelCard nodes (they can travel); the zone frames, piles and phase bar are drawn here, and only redrawn when the
+## duel changes.
+
+const COL0 := 555.0
+const CELL := Vector2(128, 138)
+const GAP_X := 10.0
+## Top of each of the five rows; row 3 is the thin phase row.
+const ROW_Y := [152.0, 296.0, 440.0, 490.0, 634.0]
+const PHASE_ROW_H := 44.0
+const PHASES := [[1, "DP"], [2, "SP"], [4, "MP1"], [8, "BP"], [256, "MP2"], [512, "EP"]]
+const PILE_NAMES := {"deck": "Deck", "extra": "Extra", "grave": "Graveyard", "banished": "Banished"}
+## [player, kind, col, row] (web pile(...) calls).
+const PILES := [[1, "deck", 2, 1], [1, "extra", 8, 1], [1, "grave", 2, 2], [1, "banished", 1, 2], [0, "extra", 2, 5], [0, "grave", 8, 4], [0, "banished", 9, 4], [0, "deck", 8, 5]]
+
+var session: DuelSession
+## "p:loc:seq" -> DuelCard
+var cards := {}
+var layer: Node2D
+var _pile_tex := {}
+
+func _init() -> void:
+	size = Vector2(1920, 1080)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer = Node2D.new()
+	add_child(layer)
+
+static func cell(col: int, row: int) -> Rect2:
+	var h: float = PHASE_ROW_H if row == 3 else CELL.y
+	return Rect2(COL0 + (col - 1) * (CELL.x + GAP_X), ROW_Y[row - 1], CELL.x, h)
+
+## The grid cell of a zone (web zone(...) calls): Monster Zones and Spell & Trap Zones 0-4, Field Zone 5.
+static func zone_rect(p: int, loc: int, seq: int) -> Rect2:
+	if loc == DuelSession.SZONE and seq == 5:
+		return cell(8, 2) if p == 1 else cell(2, 4)
+	var col := 7 - seq if p == 1 else seq + 3
+	var row := (1 if loc == DuelSession.SZONE else 2) if p == 1 else (4 if loc == DuelSession.MZONE else 5)
+	return cell(col, row)
+
+static func pile_rect(p: int, kind: String) -> Rect2:
+	for e in PILES:
+		if e[0] == p and e[1] == kind:
+			return cell(e[2], e[3])
+	return Rect2()
+
+static func phase_rect(i: int) -> Rect2:
+	var bar := Rect2(cell(3, 3).position, Vector2(cell(7, 3).end.x - cell(3, 3).position.x, PHASE_ROW_H))
+	var w := (bar.size.x - 5 * 6.0) / 6.0
+	return Rect2(bar.position.x + i * (w + 6.0), bar.position.y + 4, w, PHASE_ROW_H - 8)
+
+## Builds, updates and removes the field's card nodes from the session's snapshot. `entering`: new cards appear in
+## place (the screen's entrance) instead of popping in.
+func refresh(entering: bool = false) -> void:
+	var seen := {}
+	for p in 2:
+		for loc in [DuelSession.MZONE, DuelSession.SZONE]:
+			for seq in (5 if loc == DuelSession.MZONE else 6):
+				var c := session.at(p, loc, seq)
+				if c.is_empty():
+					continue
+				var key := "%d:%d:%d" % [p, loc, seq]
+				seen[key] = true
+				var node: DuelCard = cards.get(key)
+				var r := zone_rect(p, loc, seq)
+				if node == null:
+					node = DuelCard.new()
+					cards[key] = node
+					layer.add_child(node)
+					node.snap_to(r.get_center(), r.size)
+					node.scl.value = 0.6 if not entering else 1.0
+					node.fade.value = 0.0
+				var fresh := not node.has_meta("placed")
+				node.set_meta("placed", true)
+				node.move_to(r.get_center(), r.size)
+				_dress(node, c, p, loc, seq)
+				# A card that first appears already lies in its position; only a change of position turns it.
+				if fresh:
+					node.turn.value = node.turn.target
+	for key in cards.keys():
+		if not seen.has(key):
+			var gone: DuelCard = cards[key]
+			cards.erase(key)
+			gone.fade.target = 0.0
+			gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
+	_pile_tex.clear()
+	for e in PILES:
+		var path := _pile_image(int(e[0]), str(e[1]))
+		_pile_tex[str(e[0]) + str(e[1])] = Backend.texture(path) if path != "" else null
+	queue_redraw()
+
+func _dress(node: DuelCard, c: Dictionary, p: int, loc: int, seq: int) -> void:
+	var up := DuelSession.face_up(c)
+	node.set_face(int(c.get("code", 0)), up, DuelLook.back_for(int(c.get("owner", p)) if c.get("owner") != null else p))
+	var mon := loc == DuelSession.MZONE
+	node.set_sideways(mon and DuelSession.defense(c))
+	var base: Dictionary = Game.card(int(c.get("code", 0)))
+	node.stats = {}
+	node.chips = []
+	node.level_note = 0
+	if up and mon:
+		node.stats = {"attack": int(c.get("attack", 0)), "defense": int(c.get("defense", 0)), "base_attack": int(base.get("atk", c.get("attack", 0)))}
+		var lvl := int(c.get("level", 0))
+		if lvl >= 1 and int(base.get("level", 0)) >= 1 and lvl != int(base.get("level", 0)):
+			node.level_note = lvl
+	if up:
+		node.chips = counter_chips(c)
+	node.sword = can_attack(p, seq) if mon else false
+	node.fade.target = 1.0
+	node.scl.target = 1.0
+	node.mark_dirty()
+
+## web cardCountersMarkup: the turns a card has counted (◷) and its Spell Counters (✦).
+static func counter_chips(c: Dictionary) -> Array:
+	var out: Array = []
+	if c.get("turnCount") != null:
+		out.append("◷ %d" % int(c.turnCount))
+	var spell := 0
+	var raw = c.get("counters", {})
+	if raw is Dictionary:
+		spell = int(raw.get("1", 0))
+	elif raw is Array:
+		for x in raw:
+			if x is Dictionary and int(x.get("type", x.get("counter_type", 0))) == 1:
+				spell += int(x.get("count", x.get("counter_count", 0)))
+	if spell > 0:
+		out.append("✦ %d" % spell)
+	return out
+
+## web zone(): the sword on a monster that can attack now (its attack is among the battle prompt's choices).
+func can_attack(p: int, seq: int) -> bool:
+	var m := session.pending()
+	if p != 0 or int(m.get("player", -1)) != 0:
+		return false
+	for a in m.get("attacks", []):
+		if a is Dictionary and int(a.get("sequence", -1)) == seq and int(a.get("controller", 0)) == 0:
+			return true
+	return false
+
+## web pile(): the Deck shows a revealed top card, else its back; the Graveyard its top card; Banished its top card
+## when face up; the Extra Deck its back. Nothing for an empty pile.
+func _pile_image(p: int, kind: String) -> String:
+	var count := session.pile_count(p, kind)
+	if count == 0:
+		return ""
+	var shown := pile_top(p, kind)
+	return "assets/cards/%d.jpg" % shown if shown > 0 else DuelLook.back_for(p)
+
+## The code of the pile's visible top card, 0 when it is hidden.
+func pile_top(p: int, kind: String) -> int:
+	if kind == "deck":
+		var top = session.side(p).get("deckTop")
+		return int(top) if top != null else 0
+	if kind == "extra":
+		return 0
+	var list := session.pile_cards(p, kind)
+	if list.is_empty():
+		return 0
+	var top: Dictionary = list[-1]
+	return int(top.get("code", 0)) if kind == "grave" or DuelSession.face_up(top) else 0
+
+func _draw() -> void:
+	if session == null or session.snap.is_empty():
+		return
+	for p in 2:
+		var locked := int(session.side(p).get("locked", 0))
+		for loc in [DuelSession.MZONE, DuelSession.SZONE]:
+			for seq in (5 if loc == DuelSession.MZONE else 6):
+				var r := zone_rect(p, loc, seq)
+				_draw_zone_frame(r, p)
+				# The web's empty Field Zone icon (assets/icons/field-spell-placeholder.png) is not shipped, so it shows
+				# an empty frame there too.
+				var empty := session.at(p, loc, seq).is_empty()
+				var bit := seq if loc == DuelSession.MZONE else 8 + seq
+				if empty and (locked >> bit) & 1:
+					_draw_cross(r.grow(-r.size.x * 0.08))
+	for e in PILES:
+		_draw_pile(int(e[0]), str(e[1]))
+	_draw_phases()
+
+func _draw_zone_frame(r: Rect2, p: int) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("062b36b3")
+	sb.set_corner_radius_all(5)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("9ac2b4") if p == 1 else Color("a3afaa")
+	sb.border_color.a = 0.7
+	draw_style_box(sb, r)
+
+## web .locked-zone: a red cross.
+func _draw_cross(r: Rect2) -> void:
+	var c := Color("e05a5a", 0.85)
+	draw_line(r.position, r.end, c, 3.0, true)
+	draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), c, 3.0, true)
+
+func _draw_pile(p: int, kind: String) -> void:
+	var r := pile_rect(p, kind)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("062b36b3")
+	sb.set_corner_radius_all(5)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("d9bd66")
+	draw_style_box(sb, r)
+	var tex: Texture2D = _pile_tex.get(str(p) + kind)
+	var count := session.pile_count(p, kind)
+	if tex:
+		var w := minf(r.size.x, r.size.y / DuelCard.RATIO)
+		var pic := Rect2(r.get_center() - Vector2(w, w * DuelCard.RATIO) / 2.0, Vector2(w, w * DuelCard.RATIO))
+		# web .zone.pile.stacked: a Deck of more than 10 cards shows its thickness.
+		if kind == "deck" and count > 10:
+			for k in [6.0, 3.0]:
+				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(0.05, 0.08, 0.1, 0.9))
+				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(1, 1, 1, 0.25), false, 1.0)
+		draw_texture_rect(tex, pic, false)
+	var f := UIKit.font("display")
+	var text := str(count)
+	var w2 := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+	var at := Vector2(r.get_center().x - w2 / 2.0, r.position.y + r.size.y * 0.5 + 10)
+	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 6, Color(0, 0, 0, 0.9))
+	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color.WHITE)
+	var name: String = PILE_NAMES[kind]
+	var strip := Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
+	draw_rect(strip, Color("03151bdf"))
+	var tf := UIKit.font("text")
+	var fs := UIKit.fit_line(tf, name, strip.size.x - 6, 20, 18)
+	var nw := tf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(tf, Vector2(strip.get_center().x - nw / 2.0, strip.position.y + 21), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+
+## web .phases: DP SP MP1 BP MP2 EP, the current phase lit (the Battle Phase covers its steps 8-128).
+func _draw_phases() -> void:
+	var phase := int(session.snap.get("phase", 0))
+	var f := UIKit.font("display")
+	for i in PHASES.size():
+		var n: int = PHASES[i][0]
+		var label: String = PHASES[i][1]
+		var active := (phase >= 8 and phase < 256) if n == 8 else phase == n
+		var r := phase_rect(i)
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(4)
+		sb.bg_color = Color("f8f275") if active else Color("6d8796")
+		if active:
+			sb.shadow_color = Color("ffff88", 0.8)
+			sb.shadow_size = 9
+		draw_style_box(sb, r)
+		var fs := UIKit.fit_line(f, label, r.size.x - 8, 32, 18)
+		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, Vector2(r.get_center().x - w / 2.0, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("168a8e") if active else Color("163344"))
+
+## The field's focusable places: occupied zones and every pile. [{key, p, loc, seq, pile, rect}]
+func items() -> Array:
+	var out: Array = []
+	for key in cards:
+		var parts: PackedStringArray = str(key).split(":")
+		var p := int(parts[0])
+		var loc := int(parts[1])
+		var seq := int(parts[2])
+		out.append({"key": "z:" + str(key), "p": p, "loc": loc, "seq": seq, "pile": "", "rect": zone_rect(p, loc, seq)})
+	for e in PILES:
+		out.append({"key": "p:%d:%s" % [e[0], e[1]], "p": int(e[0]), "loc": 0, "seq": -1, "pile": str(e[1]), "rect": pile_rect(int(e[0]), str(e[1]))})
+	return out

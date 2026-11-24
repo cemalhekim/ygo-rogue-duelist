@@ -51,16 +51,26 @@ func show_deck_editor() -> DeckEditor:
 	return e
 
 ## The route map (web go('routes')). B returns to `back_to` (the deck editor it came from), else to the title (web: the
-## header's Menu); Select opens the deck editor; a started duel goes to the duel screen (not built yet: the
-## placeholder names the run, and its B returns to the title).
+## header's Menu); Select opens the deck editor; a started duel goes to the duel screen.
 func show_route_map(back_to: Callable = Callable()) -> RouteMap:
 	var m := RouteMap.new()
 	m.back_label = "Back" if back_to.is_valid() else "Menu"
 	m.back.connect(back_to if back_to.is_valid() else show_title)
 	m.edit_deck.connect(show_deck_editor)
-	m.duel_started.connect(func(): show_placeholder())
+	m.duel_started.connect(func(): show_duel(false))
 	_swap(m)
 	return m
+
+## The duel (web startDuel): a new duel after the map's versus cut-in, or the saved one (`resume`, Continue on a run in
+## stage duel). Leaving saves the duel and returns to the title; a duel that cannot start returns to the map with the
+## reason (web: toast, then the routes screen).
+func show_duel(resume: bool) -> DuelScreen:
+	var d := DuelScreen.new()
+	d.resume = resume
+	d.left.connect(show_title)
+	d.failed.connect(func(message: String): show_route_map().toast(message))
+	_swap(d)
+	return d
 
 ## The stand-in for the screens not built yet. B returns to `back_to` (the title by default).
 func show_placeholder(back_to: Callable = Callable()) -> RunPlaceholder:
@@ -88,7 +98,8 @@ func _on_open(action: String, title: TitleScreen) -> void:
 		_:
 			print("open ", action)
 
-## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft); the other stages (duel, shop, ending) show the placeholder until their screens arrive.
+## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft), the duel (duel, resumed
+## from its saved responses); the other stages (shop, ending) show the placeholder until their screens arrive.
 func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	dialog.busy = true
 	await Game.command("select-slot", slot, true)
@@ -99,6 +110,8 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	var stage := str(Game.state.run.get("stage", ""))
 	if stage == "draft":
 		show_deck_editor()
+	elif stage == "duel":
+		show_duel(true)
 	elif stage == "routes":  # Deliberate guard: solo runs never save this stage today; the web's go(stage) would map it.
 		show_route_map()
 	else:

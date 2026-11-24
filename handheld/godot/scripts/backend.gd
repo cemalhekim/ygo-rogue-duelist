@@ -155,7 +155,8 @@ var _textures := {}
 func texture(rel: String) -> Texture2D:
 	if _textures.has(rel):
 		return _textures[rel]
-	var img := Image.load_from_file(asset(rel))
+	# A card without a picture (a token, a generated card) is no error: the caller shows a back instead.
+	var img := Image.load_from_file(asset(rel)) if FileAccess.file_exists(asset(rel)) else null
 	var tex: Texture2D = ImageTexture.create_from_image(img) if img else null
 	_textures[rel] = tex
 	return tex
