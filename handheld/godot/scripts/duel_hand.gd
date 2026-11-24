@@ -75,6 +75,37 @@ func layout() -> void:
 		estep = minf(estep, (ENEMY_W - ew) / (m - 1))
 	for i in m:
 		enemy[i].move_to(ENEMY_CENTER + Vector2((i - (m - 1) / 2.0) * estep, 0), Vector2(ew, ENEMY_H))
+		enemy[i].z_index = 0
+
+## The slot size of a hand card (yours or theirs).
+static func card_box(p: int) -> Vector2:
+	return Vector2(OWN_H / DuelCard.RATIO, OWN_H) if p == 0 else Vector2(ENEMY_H / DuelCard.RATIO, ENEMY_H)
+
+## Where a card leaving or entering a hand flies from / to when it has no node: the middle of that hand.
+static func anchor(p: int) -> Vector2:
+	return OWN_CENTER if p == 0 else ENEMY_CENTER
+
+## A card leaves the hand (web MOVE from the hand): its node is handed over to travel, the rest close up.
+func take(p: int, i: int) -> DuelCard:
+	var list := own if p == 0 else enemy
+	if i < 0 or i >= list.size():
+		return null
+	var node: DuelCard = list[i]
+	list.remove_at(i)
+	if p == 0 and focus >= list.size():
+		focus = list.size() - 1
+	layout()
+	return node
+
+## A card joins the hand at a position (a draw: the end) and travels into the fan from where it is now.
+func put(p: int, i: int, node: DuelCard) -> void:
+	var list := own if p == 0 else enemy
+	if node.get_parent() != self:
+		node.reparent(self, true)
+	list.insert(clampi(i, 0, list.size()) if i >= 0 else list.size(), node)
+	node.dims.target = card_box(p)
+	node.set_sideways(false)
+	layout()
 
 ## The rect a hand card occupies when settled (focus moves and the focus frame use it).
 func own_rect(i: int) -> Rect2:

@@ -1,0 +1,94 @@
+class_name DuelPhaseBar
+extends Modal
+## The phase bar taken in hand (Y, or B with nothing open; web .phases buttons and phaseAction): the focus walks the
+## board's DP SP MP1 BP MP2 EP buttons, only the phases the engine offers now can be focused, and it starts on the
+## next one. A caption over the bar names the focused step with the engine's wording ("Enter battle phase",
+## "Main phase 2", "End turn"). End turn takes one deliberate step (handheld design §1.7): the first A arms it, the
+## second ends the turn. Left/right move, B closes.
+
+signal chosen(response: Dictionary)
+
+## [phase, response or null] in bar order.
+var phases: Array = []
+var labels: Array = []
+var sel := -1
+var armed := false
+
+func _init(actions: DuelActions, current: int) -> void:
+	super(Vector2(10, 10), "")
+	card.visible = false
+	var here := 0
+	for i in DuelBoard.PHASES.size():
+		var n: int = DuelBoard.PHASES[i][0]
+		phases.append([n, actions.phase_action(n)])
+		labels.append(actions.phase_label(n))
+		if (n == 8 and current >= 8 and current < 256) or n == current:
+			here = i
+	# The next phase the engine offers after the current one is focused; failing that, the first one offered.
+	for i in range(here + 1, phases.size()):
+		if phases[i][1] != null:
+			sel = i
+			break
+	if sel < 0:
+		for i in phases.size():
+			if phases[i][1] != null:
+				sel = i
+				break
+	_update_legend()
+
+func any() -> bool:
+	return sel >= 0
+
+func _update_legend() -> void:
+	var a := "End turn" if armed else ("Confirm" if sel >= 0 and int(phases[sel][0]) == 512 else "Enter")
+	set_legend([["a", a], ["b", "Back"]])
+
+func pad_dir(d: Vector2i) -> void:
+	if is_closing() or d.x == 0 or sel < 0:
+		return
+	var i := sel + d.x
+	while i >= 0 and i < phases.size() and phases[i][1] == null:
+		i += d.x
+	if i < 0 or i >= phases.size():
+		return
+	sel = i
+	armed = false
+	Sfx.play("tick")
+	Pad.rumble(0.15, 0.0, 0.04)
+	_update_legend()
+
+func pad_button(name: String) -> void:
+	if is_closing():
+		return
+	if name == "a" and sel >= 0:
+		if int(phases[sel][0]) == 512 and not armed:
+			armed = true
+			Sfx.play("open")
+			Pad.rumble(0.3, 0.2, 0.08)
+			_update_legend()
+			return
+		Sfx.play("press")
+		Pad.rumble(0.4, 0.3, 0.12)
+		chosen.emit(phases[sel][1])
+		return
+	super(name)
+
+func _draw() -> void:
+	var bar := Rect2(DuelBoard.phase_rect(0).position, DuelBoard.phase_rect(5).end - DuelBoard.phase_rect(0).position)
+	draw_style_box(UIKit.panel(Color(0, 0, 0, 0), 8, Color(1.0, 0.84, 0.3, 0.55)), bar.grow(6.0))
+	for i in phases.size():
+		if phases[i][1] == null:
+			draw_style_box(UIKit.panel(Color(0.02, 0.05, 0.08, 0.45), 4, Color(0, 0, 0, 0)), DuelBoard.phase_rect(i))
+	if sel < 0:
+		return
+	var r := DuelBoard.phase_rect(sel)
+	UIKit.draw_focus(self, r.grow(4.0), 8.0, _t)
+	# The caption sits above the bar, over the opponent's Monster Zones' foot.
+	var text: String = "End turn?" if armed else str(labels[sel])
+	var f := UIKit.font("display")
+	var fs := UIKit.fit_line(f, text, 520, 34, 20)
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var box := Rect2(r.get_center().x - w / 2.0 - 22, r.position.y - 62, w + 44, 52)
+	box.position.x = clampf(box.position.x, bar.position.x, bar.end.x - box.size.x)
+	draw_style_box(UIKit.panel(Color("6b1020") if armed else Color(0.03, 0.08, 0.11, 0.95), 12, Color("ff8f8f") if armed else Color(1.0, 0.84, 0.3, 0.8)), box)
+	draw_string(f, Vector2(box.get_center().x - w / 2.0, box.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

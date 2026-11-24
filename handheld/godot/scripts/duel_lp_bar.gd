@@ -47,6 +47,15 @@ func refresh(instant: bool = false) -> void:
 			_countdowns.append({"mine": int(x.get("player", 0)) == 0, "left": maxi(0, 20 - (now - int(x.get("turn", 0))))})
 	_dirty = true
 
+## An LP cue: that bar counts to the new value before the snapshot is read again.
+func count_to(p: int, value: int) -> void:
+	lp[p].target = float(maxi(0, value))
+
+## A turn cue: the counter moves on before the snapshot is read again.
+func next_turn() -> void:
+	_turn += 1
+	_dirty = true
+
 func _process(dt: float) -> void:
 	var moving := false
 	for s in lp:

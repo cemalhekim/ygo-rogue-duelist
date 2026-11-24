@@ -1,0 +1,116 @@
+class_name DuelCommands
+extends RefCounted
+## Your side of the duel screen's controls (split from DuelScreen): the prompt you hold handed to the board (your Main
+## or Battle Phase command: action menu, phase bar, the "can act" highlight) or to its answer window (DuelPrompts),
+## the action menu beside a card, the Options window on Start and the reveal window of a reveal cue.
+
+var s: DuelScreen
+
+func _init(owner: DuelScreen) -> void:
+	s = owner
+
+## The engine waits for you: your Main / Battle Phase prompt is played on the board, every other one in its window.
+func your_prompt() -> void:
+	await s.actions.load()
+	if s.actions.command_prompt():
+		s.busy = false
+		s.focus.settle()
+		glow()
+		s._apply_focus()
+		return
+	var info = await Backend.duel("promptInfo")
+	var ui := DuelPrompts.ui_for(s.session.pending(), info if info is Dictionary else {})
+	ui.answer.connect(_prompt_answer.bind(ui))
+	s.busy = false
+	s.push(ui)
+
+func _prompt_answer(response: Dictionary, ui: Modal) -> void:
+	if response.get("auto", false):
+		var r = await Backend.duel("auto")
+		response = r if r is Dictionary else {}
+	if response.is_empty():
+		s.toast("Selection could not resolve: " + Backend.last_error)
+		ui.busy = false
+		return
+	if not await s.flow.answer(response):
+		ui.busy = false
+
+## web reveal cue: the shown cards in a window, the duel waits until you close it.
+func reveal(text: String, cards: Array) -> void:
+	var grid := CardGridDialog.new(text)
+	var list: Array = []
+	for c in cards:
+		if c is Dictionary:
+			list.append({"id": int(c.get("code", 0))})
+	grid.inspect.connect(func(id): s.push(CardDialog.new(id)))
+	s.push(grid)
+	grid.set_entries(list)
+	await grid.closed
+
+## Cards you can act with carry the web's highlight (your hand and field, while your command prompt waits).
+func glow() -> void:
+	var on := not s.busy and s.actions.command_prompt()
+	var own := s.session.hand(0)
+	for i in s.hand.own.size():
+		s.hand.own[i].glow = on and i < own.size() and not s.actions.for_card(0, DuelSession.HAND, i, int(own[i].get("code", 0))).is_empty()
+	for key in s.board.cards:
+		var parts: PackedStringArray = str(key).split(":")
+		var c := s.session.at(int(parts[0]), int(parts[1]), int(parts[2]))
+		s.board.cards[key].glow = on and int(parts[0]) == 0 and not s.actions.for_card(0, int(parts[1]), int(parts[2]), int(c.get("code", 0))).is_empty()
+
+## The focused card's action menu entries: the engine's legal actions for it, then Inspect when it shows a card.
+func entries(it: Dictionary) -> Array:
+	if it.is_empty() or str(it.pile) != "" or str(it.key).begins_with("r:"):
+		return []
+	var code := s.places.inspectable(it)
+	var list: Array = []
+	if int(it.p) == 0 and (str(it.key).begins_with("h:") or str(it.key).begins_with("z:")):
+		var c: Dictionary = s.session.hand(0)[it.seq] if str(it.key).begins_with("h:") and int(it.seq) < s.session.hand(0).size() else s.session.at(0, int(it.loc), int(it.seq))
+		list = s.actions.for_card(0, int(it.loc), int(it.seq), int(c.get("code", 0)))
+	if code > 0:
+		list.append({"label": "Inspect", "inspect": code})
+	return list
+
+func phase_bar() -> DuelPhaseBar:
+	var bar := DuelPhaseBar.new(s.actions, int(s.session.snap.get("phase", 0)))
+	if bar.any():
+		return bar
+	bar.free()
+	return null
+
+## A: the card's menu beside it (web showCardActions); an action goes to the engine, Inspect opens the card view.
+func open_menu(it: Dictionary) -> void:
+	var list := entries(it)
+	if list.is_empty():
+		return
+	Pad.rumble(0.3, 0.2, 0.08)
+	var menu := DuelActionMenu.new(list, it.rect)
+	menu.chosen.connect(func(i: int):
+		var e: Dictionary = list[i]
+		if e.has("inspect"):
+			menu.close()
+			s.push(CardDialog.new(int(e.inspect)))
+		else:
+			s.flow.answer(e.response))
+	s.push(menu)
+
+## Start: web Options (Save / Menu: the duel is saved, then "Duel saved" offers the title; Surrender ends the run).
+func options() -> void:
+	var dialog := DuelOptionsDialog.new()
+	dialog.chosen.connect(func(label: String):
+		if label == "Save / Menu":
+			dialog.busy = true
+			dialog.status = "Saving the duel…"
+			await s.session.checkpoint()
+			dialog.busy = false
+			if not Game.last_ok:
+				dialog.status = "The duel could not be saved."
+				return
+			var saved := ConfirmDialog.new("Duel saved", "Your complete duel is saved and can be resumed from Continue.", "Main menu", "Return to duel")
+			saved.confirmed.connect(func(): s.left.emit())
+			s.push(saved)
+		else:
+			var sure := ConfirmDialog.new("Surrender this run?", "This ends the current run.", "Confirm surrender", "Keep dueling")
+			sure.confirmed.connect(func(): s.finish(1))
+			s.push(sure))
+	s.push(dialog)

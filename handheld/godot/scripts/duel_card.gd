@@ -23,6 +23,12 @@ var level_note := 0
 var sword := false
 var back_path := "assets/card-back.jpg"
 var focused := false
+## The card has a legal action now (web .zone.selectable rim: a pale gold glow).
+var glow := false:
+	set(v):
+		if v != glow:
+			glow = v
+			_dirty = true
 ## A hand card leans with the fan; the board sets these every layout.
 var pos := Spring.new(Vector2.ZERO, 240.0, 22.0)
 var dims := Spring.new(Vector2(100, 146), 240.0, 22.0)
@@ -30,8 +36,13 @@ var rot := Spring.new(0.0, 240.0, 22.0)
 var turn := Spring.new(0.0, 200.0, 20.0)
 var scl := Spring.new(1.0, 320.0, 18.0)
 var fade := Spring.new(1.0, 200.0, 20.0)
+## A turn-over (draw landing face up, flip summon, a card revealed or Set again): -1 shows the old side edge-on and
+## springs through 0 (where the new side takes over) to 1.
+var flip := Spring.new(1.0, 260.0, 26.0)
 var _face: Texture2D
 var _back: Texture2D
+var _old: Texture2D
+var _dressed := false
 var _dirty := true
 
 func setup(card_code: int, up: bool, back: String) -> DuelCard:
@@ -41,6 +52,8 @@ func setup(card_code: int, up: bool, back: String) -> DuelCard:
 func set_face(card_code: int, up: bool, back: String) -> void:
 	if card_code == code and up == face_up and back == back_path and _face != null:
 		return
+	# A card already on screen turns over to its new side instead of swapping pictures.
+	var shown_before: Texture2D = (_face if face_up else _back) if _dressed else null
 	code = card_code
 	face_up = up
 	back_path = back
@@ -48,6 +61,12 @@ func set_face(card_code: int, up: bool, back: String) -> void:
 	_face = Backend.texture(Game.card_image(code)) if code > 0 else null
 	if _face == null:
 		_face = _back
+	var shown_now: Texture2D = _face if face_up else _back
+	if shown_before != null and shown_before != shown_now:
+		_old = shown_before
+		flip.value = -1.0
+		flip.velocity = 0.0
+	_dressed = true
 	_dirty = true
 
 ## Places the card at once (no travel): a card that first appears.
@@ -87,7 +106,7 @@ func mark_dirty() -> void:
 	_dirty = true
 
 func moving() -> bool:
-	return not (pos.settled() and dims.settled() and rot.settled() and turn.settled() and scl.settled() and fade.settled())
+	return not (pos.settled() and dims.settled() and rot.settled() and turn.settled() and scl.settled() and fade.settled() and flip.settled())
 
 ## The picture's rect around the centre, at the card's shape inside the box (not turned).
 func picture_size() -> Vector2:
@@ -103,7 +122,7 @@ func slot_rect() -> Rect2:
 
 func _process(dt: float) -> void:
 	var was := moving()
-	for s in [pos, dims, rot, turn, scl, fade]:
+	for s in [pos, dims, rot, turn, scl, fade, flip]:
 		s.step(dt)
 	if was or _dirty:
 		position = pos.value
@@ -116,10 +135,22 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var b: Vector2 = dims.value
 	var pic := picture_size()
-	draw_set_transform(Vector2.ZERO, turn.value * PI / 2.0, Vector2.ONE)
+	var squash := clampf(absf(flip.value), 0.03, 1.0)
+	draw_set_transform(Vector2.ZERO, turn.value * PI / 2.0, Vector2(squash, 1.0))
 	var r := Rect2(-pic / 2.0, pic)
+	if glow:
+		var rim := StyleBoxFlat.new()
+		rim.bg_color = Color(0, 0, 0, 0)
+		rim.set_corner_radius_all(4)
+		rim.set_border_width_all(3)
+		rim.border_color = Color("fff4b8")
+		rim.shadow_color = Color("fff4b8", 0.75)
+		rim.shadow_size = 10
+		draw_style_box(rim, r.grow(2.0))
 	draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45))
 	var tex := _face if face_up else _back
+	if flip.value < 0.0 and _old != null:
+		tex = _old
 	if tex:
 		draw_texture_rect(tex, r, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

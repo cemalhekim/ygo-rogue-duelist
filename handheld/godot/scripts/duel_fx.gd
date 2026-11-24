@@ -1,0 +1,133 @@
+class_name DuelFx
+extends Control
+## The duel's passing effects (web duel-motion.js / mobile.js playBoardCue, playLifeCue, playChainCue): the banner
+## over the field (turn, phase, captions such as "Destroyed"), the floating LP amounts, the attack streak from the
+## attacker to its target, and the chain panel (card picture, "⛓ Chain n", its name and stage). Every piece fades on
+## its own clock; nothing here waits on the duel.
+
+const FIELD_CENTER := Vector2(1171, 462)
+
+## {text, turn, life, age}
+var _banner: Dictionary = {}
+## [{text, at, heal, age}]
+var _floats: Array = []
+## {from, to, age, life}
+var _beam: Dictionary = {}
+## {code, link, text, stage, tex}
+var chain: Dictionary = {}
+var _chain_in := Spring.new(0.0, 260.0, 24.0)
+var _t := 0.0
+
+func _init() -> void:
+	size = Vector2(1920, 1080)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z_index = 15
+
+## web .duel-cue: a banner across the field for `life` seconds (turn banners get the sweep look).
+func banner(text: String, life: float, turn: bool = false) -> void:
+	_banner = {"text": text, "turn": turn, "life": life, "age": 0.0}
+
+## web .float-lp: the amount rises by that player's LP bar and fades in 1.8 s.
+func float_lp(p: int, amount: int) -> void:
+	var lane := _floats.filter(func(x): return x.p == p).size() % 3
+	var at := Vector2(FIELD_CENTER.x - 120 + lane * 120, 300.0 if p == 1 else 690.0)
+	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0})
+
+## web .attack-beam: a streak from the attacker to its target for the attack's window.
+func beam(from: Vector2, to: Vector2, life: float) -> void:
+	_beam = {"from": from, "to": to, "age": 0.0, "life": life}
+
+## web chain panel: shown or updated in place while chain cues follow one another.
+func show_chain(code: int, link: int, text: String, stage: String) -> void:
+	chain = {"code": code, "link": link, "text": text, "stage": stage, "tex": Backend.texture(Game.card_image(code)) if code > 0 else null}
+	_chain_in.target = 1.0
+
+## web retireChainPanel.
+func retire_chain() -> void:
+	_chain_in.target = 0.0
+
+func busy() -> bool:
+	return not _banner.is_empty() or not _floats.is_empty() or not _beam.is_empty()
+
+func _process(dt: float) -> void:
+	_t += dt
+	_chain_in.step(dt)
+	if not _banner.is_empty():
+		_banner.age += dt
+		if _banner.age > _banner.life:
+			_banner = {}
+	for x in _floats:
+		x.age += dt
+	_floats = _floats.filter(func(x): return x.age < 1.8)
+	if not _beam.is_empty():
+		_beam.age += dt
+		if _beam.age > _beam.life:
+			_beam = {}
+	if _chain_in.value < 0.01 and _chain_in.target == 0.0:
+		chain = {}
+	queue_redraw()
+
+func _draw() -> void:
+	if not _beam.is_empty():
+		var k: float = _beam.age / _beam.life
+		var a := sin(PI * clampf(k, 0.0, 1.0))
+		var from: Vector2 = _beam.from
+		var to: Vector2 = from.lerp(_beam.to, clampf(k * 1.6, 0.0, 1.0))
+		draw_line(from, to, Color("ffd06b", 0.35 * a), 22.0, true)
+		draw_line(from, to, Color("fff3c4", 0.95 * a), 7.0, true)
+	if not chain.is_empty():
+		_draw_chain()
+	if not _banner.is_empty():
+		_draw_banner()
+	var f := UIKit.font("display")
+	for x in _floats:
+		var k: float = x.age / 1.8
+		var at: Vector2 = x.at - Vector2(0, 60.0 * k)
+		var col := Color("8dff9c") if x.heal else Color("ff6b5b")
+		col.a = 1.0 - k * k
+		var w := f.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, 8, Color(0, 0, 0, col.a * 0.9))
+		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, col)
+
+func _draw_banner() -> void:
+	var life: float = _banner.life
+	var age: float = _banner.age
+	var a := clampf(minf(age / 0.12, (life - age) / 0.25), 0.0, 1.0)
+	var f := UIKit.font("display")
+	var turn: bool = _banner.turn
+	var fs := 72 if turn else 36
+	var text: String = _banner.text
+	fs = UIKit.fit_line(f, text, 1100, fs, 24)
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	# The band covers the phase row it crosses, so no label shows through the caption.
+	var bh := maxf(fs * 1.5, 80.0)
+	var band := Rect2(FIELD_CENTER.x - w / 2.0 - 60, FIELD_CENTER.y - bh / 2.0, w + 120, bh)
+	draw_rect(band, Color(0.02, 0.05, 0.08, 0.94 * a))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, 0.8 * a))
+	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, 0.8 * a))
+	if turn:
+		var sweep := fmod(age / maxf(life, 0.01), 1.0)
+		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y, 80, band.size.y), Color(1, 1, 1, 0.12 * a))
+	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
+	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9 * a))
+	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8, a))
+
+func _draw_chain() -> void:
+	var k := clampf(_chain_in.value, 0.0, 1.0)
+	var r := Rect2(FIELD_CENTER.x - 300, 160.0 - (1.0 - k) * 30.0, 600, 120)
+	modulate.a = 1.0
+	draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.92 * k), 14, Color(1.0, 0.84, 0.3, 0.7 * k)), r)
+	var tex: Texture2D = chain.get("tex")
+	var pic := Rect2(r.position + Vector2(14, 10), Vector2(100.0 / DuelCard.RATIO, 100))
+	if tex:
+		draw_texture_rect(tex, pic, false, Color(1, 1, 1, k))
+	var x := pic.end.x + 18
+	var room := r.end.x - x - 16
+	var f := UIKit.font("display")
+	var tf := UIKit.font("text")
+	var head := "⛓ Chain %d" % int(chain.link)
+	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, 24, Color(1.0, 0.84, 0.3, k))
+	var name := str(chain.text)
+	var fs := UIKit.fit_line(f, name, room, 34, 18)
+	draw_string(f, Vector2(x, r.position.y + 72), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, k))
+	draw_string(tf, Vector2(x, r.position.y + 104), str(chain.stage), HORIZONTAL_ALIGNMENT_LEFT, room, 22, Color(UIKit.MUTED, k))

@@ -1,16 +1,18 @@
 class_name DuelScreen
 extends Control
 ## The duel (web screen "duel", renderDuel): the card panel on the left, the LP bar, the mat with both sides' zones
-## and piles, the phase bar and both hands. It starts the run's duel (or resumes a saved one) through DuelSession.
-## Pad: D-pad moves (hand: left/right in card order, wrapping; elsewhere the nearest place in a 90° cone), RB jumps
-## between hand and field, hold LT peeks at the Graveyards and banished piles (RT pages while held), A on a public
-## pile lists it, X inspects the focused card, B offers to leave (web Options → Save / Menu). A on a card and Y arrive
-## with the action menu and phase bar (Task 5B).
+## and piles, the phase bar and both hands. It starts the run's duel (or resumes a saved one) through DuelSession and
+## plays it through DuelFlow (CPU turns, automatic answers, cues) to the end.
+## Pad while you hold your Main or Battle Phase prompt: D-pad moves (hand: left/right in card order, wrapping;
+## elsewhere the nearest place in a 90° cone), A on a card opens its action menu (legal actions + Inspect), A on a
+## public pile lists it, X inspects, Y (or B) takes the phase bar, RB jumps between hand and field, hold LT peeks at the
+## Graveyards and banished piles (RT pages while held), Start opens Options (Save / Menu, Surrender). Any other prompt
+## you hold opens its answer window (DuelPrompts); during the CPU's turn and while answers resolve nothing acts.
 
 signal left
 signal failed(message: String)
-
-const PILE_TITLES := {"extra": "Extra Deck", "grave": "Graveyard", "banished": "Banished cards"}
+## The duel is over and recorded (`to_title`: a secret challenge returns to the title).
+signal finished(to_title: bool)
 
 var resume := false
 var session := DuelSession.new()
@@ -20,16 +22,19 @@ var lp_bar: DuelLpBar
 var detail: DuelDetail
 var rail: DuelRail
 var peek: DuelPeek
+var fx: DuelFx
+var ending: DuelEnd
 var focus := DuelFocus.new()
+var actions := DuelActions.new()
+var flow: DuelFlow
+var motion: DuelMotion
+var places: DuelPlaces
+var commands: DuelCommands
 var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
 var _toast: Toast
 var _bg: DuelBackdrop
-## Stat forecasts already asked for this snapshot, by focus key.
-var _forecasts := {}
-## Counts snapshot changes, so a forecast asked before one is not stored after it.
-var _generation := 0
 var _frame: Control
 var _loading: Control
 var _in := Spring.new(0.0, 150.0, 19.0)
@@ -50,11 +55,17 @@ func _ready() -> void:
 	hand.session = session
 	detail = DuelDetail.new()
 	rail = DuelRail.new()
-	for n in [lp_bar, board, hand, detail, rail]:
+	fx = DuelFx.new()
+	for n in [lp_bar, board, hand, detail, rail, fx]:
 		add_child(n)
 	focus.board = board
 	focus.hand = hand
 	focus.rail = rail
+	actions.session = session
+	places = DuelPlaces.new(self)
+	commands = DuelCommands.new(self)
+	motion = DuelMotion.new(self)
+	flow = DuelFlow.new(self)
 	_frame = Control.new()
 	_frame.size = Vector2(1920, 1080)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -64,6 +75,10 @@ func _ready() -> void:
 	peek = DuelPeek.new()
 	peek.session = session
 	add_child(peek)
+	ending = DuelEnd.new()
+	ending.session = session
+	ending.done.connect(func(to_title: bool): finished.emit(to_title))
+	add_child(ending)
 	_loading = Control.new()
 	_loading.size = Vector2(1920, 1080)
 	_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,7 +97,7 @@ func _ready() -> void:
 	_start()
 
 ## web startDuel: the engine duel from the saved setup; a failure (new or resumed duel) retries once as a resume on a
-## fresh engine, a second one returns to the map with the reason.
+## fresh engine, a second one returns to the map with the reason. Then the loop plays (the CPU may open).
 func _start() -> void:
 	var ok := await session.start(resume)
 	if not ok:
@@ -103,25 +118,50 @@ func _start() -> void:
 	if focus.key == "":
 		focus.settle()
 	_in.target = 1.0
-	busy = false
 	Pad.lock()
 	_apply_focus(true)
+	flow.begin()
 
 func toast(text: String) -> void:
 	_toast.show_text(text)
 
-## The duel changed (a response): every part reads the new snapshot; the focus stays or moves to the nearest place.
+## A change outside the loop (a resume, a debug redeal): every part reads the snapshot. The loop reads it itself.
 func _on_changed() -> void:
-	if busy and _loading.visible:
+	if (busy and _loading.visible) or flow.running:
 		return
-	_forecasts.clear()
-	_generation += 1
+	sync()
+
+## Every part reads the snapshot; the focus stays or moves to the nearest place.
+func sync() -> void:
+	places.forget()
 	rail.refresh()
 	lp_bar.refresh()
 	board.refresh()
 	hand.refresh()
 	focus.settle()
+	commands.glow()
 	_apply_focus()
+
+## The loop sent an answer: menus close, the focus and the legend go quiet until the next prompt is yours.
+func answered() -> void:
+	busy = true
+	for m in modals.duplicate():
+		if m is DuelActionMenu or m is DuelPhaseBar or m is DuelPromptDialog:
+			m.close()
+	commands.glow()
+	hand.focus = -1
+	hand.layout()
+	_update_legend()
+
+## The duel ended (or you surrendered): the result, then the run records it.
+func finish(winner: int) -> void:
+	flow.ended = true
+	busy = true
+	for m in modals.duplicate():
+		m.close()
+	_update_legend()
+	await ending.finish(winner)
+	_update_legend()
 
 func _set_shown(v: float) -> void:
 	detail.position.x = lerpf(-DuelDetail.AREA.size.x - 20.0, 0.0, v)
@@ -143,12 +183,13 @@ func _process(dt: float) -> void:
 	if peek.open and not Pad.held("lt"):
 		pad_release("lt")
 
-## Puts the hand lift, the gliding frame and the panel on the focused place.
+## Puts the hand lift, the gliding frame and the panel on the focused place (no lift while the duel runs).
 func _apply_focus(instant: bool = false) -> void:
-	hand.focus = focus.hand_index()
+	hand.focus = focus.hand_index() if not busy else -1
 	hand.layout()
 	var it := focus.current()
 	if it.is_empty():
+		_update_legend()
 		return
 	var r: Rect2 = it.rect
 	if focus.in_hand():
@@ -158,80 +199,19 @@ func _apply_focus(instant: bool = false) -> void:
 	if instant:
 		_frame_pos.value = r.position
 		_frame_size.value = r.size
-	var what := _describe(it)
+	var what := places.describe(it)
 	detail.show_card(what)
-	_ask_forecast(it, what)
+	places.ask_forecast(it, what)
 	_update_legend()
 
-## What the panel shows for a place (web previewMarkup / data-preview: hidden cards keep their secret).
-func _describe(it: Dictionary) -> Dictionary:
-	var p: int = it.p
-	if str(it.key).begins_with("r:"):
-		return rail.describe(it.seq)
-	if str(it.key).begins_with("h:"):
-		var c: Dictionary = session.hand(0)[it.seq]
-		return {"code": int(c.get("code", 0)), "live": c}
-	if str(it.key).begins_with("e:"):
-		var e: Dictionary = session.hand(1)[it.seq]
-		return {"code": int(e.get("code", 0)), "live": {}}
-	if str(it.pile) != "":
-		var top := board.pile_top(p, it.pile)
-		if top > 0:
-			return {"code": top, "live": {}}
-		var count := session.pile_count(p, it.pile)
-		return {"hidden": true, "title": DuelBoard.PILE_NAMES[it.pile], "note": "%d %s" % [count, "card" if count == 1 else "cards"], "back": DuelLook.back_for(p) if count > 0 else ""}
-	var c2 := session.at(p, it.loc, it.seq)
-	if p == 0 or DuelSession.face_up(c2):
-		return {"code": int(c2.get("code", 0)), "live": c2 if DuelSession.face_up(c2) or it.loc == DuelSession.MZONE else {}}
-	return {"hidden": true, "title": "Face-down card", "back": DuelLook.back_for(int(c2.get("owner", p)) if c2.get("owner") != null else p)}
-
-## web previewMarkup's summonedStats / activeEffects: asked from the host for a known monster (your hand, a Monster
-## Zone, your Graveyard's top); the panel adds the lines when the answer comes, if the focus is still there.
-func _ask_forecast(it: Dictionary, what: Dictionary) -> void:
-	var code := int(what.get("code", 0))
-	if code == 0 or what.get("hidden", false) or what.get("info", false) or not CardFacts.is_monster(Game.card(code)):
-		return
-	var key: String = it.key
-	var place := []
-	if key.begins_with("h:"):
-		place = [0, DuelSession.HAND, int(it.seq)]
-	elif key.begins_with("z:") and int(it.loc) == DuelSession.MZONE:
-		place = [int(it.p), DuelSession.MZONE, int(it.seq)]
-	elif str(it.pile) in ["grave", "banished"]:
-		var list := session.pile_cards(int(it.p), it.pile)
-		if not list.is_empty():
-			place = [int(it.p), DuelSession.GRAVE if it.pile == "grave" else DuelSession.REMOVED, int(list[-1].get("sequence", list.size() - 1))]
-	if place.is_empty():
-		return
-	if not _forecasts.has(key):
-		var asked := _generation
-		var reply = await Backend.duel("statForecast", place + [DuelLook.relics_negated()])
-		# A reply for an older snapshot is dropped: the duel changed while it was on its way.
-		if asked != _generation:
-			return
-		_forecasts[key] = reply
-	if focus.key == key and _forecasts.get(key) is Dictionary:
-		detail.set_forecast(_forecasts[key])
-
-## The code X inspects, 0 when the focused place shows no card.
-func _inspectable() -> int:
-	var it := focus.current()
-	if it.is_empty():
-		return 0
-	var d := _describe(it)
-	return 0 if d.get("hidden", false) else int(d.get("code", 0))
-
-## A pile A can list (web showPile): Graveyards, banished piles and your Extra Deck; the Deck and their Extra Deck
-## are hidden.
-func _listable(it: Dictionary) -> bool:
-	return str(it.get("pile", "")) in ["grave", "banished"] or (it.get("pile", "") == "extra" and int(it.p) == 0)
-
 func _live() -> bool:
-	return modals.is_empty() and not busy and not peek.open
+	return modals.is_empty() and not busy and not peek.open and not ending.active()
 
 func _update_legend() -> void:
 	var list: Array = []
-	if not modals.is_empty():
+	if ending.active():
+		list = ending.legend()
+	elif not modals.is_empty():
 		list = modals[-1].legend_entries
 	elif peek.open:
 		list = [["lt", "Release to close"]]
@@ -239,14 +219,21 @@ func _update_legend() -> void:
 			list.append(["rt", "Page"])
 	elif not busy:
 		var it := focus.current()
-		if _listable(it):
+		if DuelPlaces.listable(it):
 			list.append(["a", "Open"])
-		if _inspectable() > 0:
+		elif not commands.entries(it).is_empty():
+			list.append(["a", "Actions"])
+		if places.inspectable(it) > 0:
 			list.append(["x", "Inspect"])
+		var phases := actions.command_prompt() and (actions.phase_action(8) != null or actions.phase_action(256) != null or actions.phase_action(512) != null)
+		if phases:
+			list.append(["y", "Phases"])
 		if focus.jump() != "":
 			list.append(["rb", "Field" if focus.in_hand() else "Hand"])
 		list.append(["lt", "Peek"])
-		list.append(["b", "Leave duel"])
+		list.append(["start", "Options"])
+		if phases:
+			list.append(["b", "Phases"])
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
@@ -269,6 +256,9 @@ func _move_focus(to: String) -> void:
 	_apply_focus()
 
 func pad_button(name: String) -> void:
+	if ending.active():
+		ending.pad_button(name)
+		return
 	if not modals.is_empty():
 		modals[-1].pad_button(name)
 		return
@@ -279,20 +269,30 @@ func pad_button(name: String) -> void:
 			Sfx.play("tick")
 			Pad.rumble(0.15, 0.0, 0.04)
 		return
+	var it := focus.current()
 	match name:
 		"a":
-			var it := focus.current()
-			if _listable(it):
-				_list_pile(int(it.p), str(it.pile))
+			if DuelPlaces.listable(it):
+				busy = true
+				await places.list_pile(int(it.p), str(it.pile))
+				busy = false
 			elif str(it.get("pile", "")) != "":
 				Sfx.play("back")
 				toast("This pile is hidden.")
+			else:
+				commands.open_menu(it)
 		"x":
-			var id := _inspectable()
+			var id := places.inspectable(it)
 			if id > 0:
 				Sfx.play("open")
 				Pad.rumble(0.3, 0.2, 0.08)
-				_push(CardDialog.new(id))
+				push(CardDialog.new(id))
+		"y", "b":
+			var bar := commands.phase_bar() if actions.command_prompt() else null
+			if bar:
+				Pad.rumble(0.3, 0.2, 0.08)
+				bar.chosen.connect(func(r): flow.answer(r))
+				push(bar)
 		"rb":
 			var to := focus.jump()
 			if to != "":
@@ -303,11 +303,8 @@ func pad_button(name: String) -> void:
 			peek.show_peek()
 			Pad.lock()
 			_update_legend()
-		"b":
-			Sfx.play("open")
-			var dialog := ConfirmDialog.new("Leave duel?", "Your complete duel is saved and can be resumed from Continue.", "Main menu", "Return to duel")
-			dialog.confirmed.connect(_leave.bind(dialog))
-			_push(dialog)
+		"start":
+			commands.options()
 
 func pad_release(name: String) -> void:
 	if name == "lt" and peek.open:
@@ -316,48 +313,8 @@ func pad_release(name: String) -> void:
 		Pad.lock()
 		_update_legend()
 
-## web pause → Main menu: the run is saved with the whole duel so far (duel-checkpoint), then the title.
-func _leave(dialog: ConfirmDialog) -> void:
-	dialog.busy = true
-	dialog.status = "Saving the duel…"
-	await session.checkpoint()
-	if not Game.last_ok:
-		dialog.busy = false
-		dialog.status = "The duel could not be saved."
-		return
-	left.emit()
-
-## web showPile: the pile's cards in a grid; a face-down banished card of the opponent shows only its back.
-func _list_pile(p: int, kind: String) -> void:
-	Sfx.play("open")
-	Pad.rumble(0.3, 0.2, 0.08)
-	var cards: Array
-	if kind == "extra":
-		busy = true
-		_update_legend()
-		var rows = await session.extra_cards()
-		busy = false
-		if rows == null:
-			var failed_grid := CardGridDialog.new("Your Extra Deck")
-			failed_grid.message = "Your Extra Deck could not be read: " + session.error
-			_push(failed_grid)
-			failed_grid.set_entries([])
-			return
-		cards = rows
-	else:
-		cards = session.pile_cards(p, kind)
-	var grid := CardGridDialog.new(("Opponent’s " if p == 1 else "Your ") + PILE_TITLES[kind])
-	var list: Array = []
-	for c in cards:
-		var public: bool = p == 0 or kind == "grave" or DuelSession.face_up(c)
-		list.append({"id": int(c.get("code", 0)), "hidden": not public})
-	grid.inspect.connect(func(id): _push(CardDialog.new(id)))
-	_push(grid)
-	grid.message = "This pile is empty."
-	grid.set_entries(list)
-
 ## A dialog over the duel takes the pad and the legend; closing it restores the focus that opened it.
-func _push(m: Modal) -> void:
+func push(m: Modal) -> void:
 	if not modals.is_empty():
 		modals[-1].covered = true
 	modals.append(m)

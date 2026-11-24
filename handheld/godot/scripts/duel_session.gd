@@ -143,14 +143,6 @@ static func _ints(v: Variant) -> Variant:
 		return v.map(func(x): return _ints(x))
 	return v
 
-## The engine's own choice for the pending prompt (web engine.auto(): the CPU's decision), answered and recorded.
-func auto_step() -> bool:
-	var r = await Backend.duel("auto")
-	if not r is Dictionary:
-		error = Backend.last_error
-		return false
-	return await respond(r)
-
 ## web pause: the run is saved with every response so far, to be resumed from Continue.
 func checkpoint() -> void:
 	await Game.command("duel-checkpoint")

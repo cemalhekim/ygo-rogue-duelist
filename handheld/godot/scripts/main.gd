@@ -63,12 +63,15 @@ func show_route_map(back_to: Callable = Callable()) -> RouteMap:
 
 ## The duel (web startDuel): a new duel after the map's versus cut-in, or the saved one (`resume`, Continue on a run in
 ## stage duel). Leaving saves the duel and returns to the title; a duel that cannot start returns to the map with the
-## reason (web: toast, then the routes screen).
+## reason (web: toast, then the routes screen); a finished duel goes on to the run's next stage.
 func show_duel(resume: bool) -> DuelScreen:
 	var d := DuelScreen.new()
 	d.resume = resume
 	d.left.connect(show_title)
 	d.failed.connect(func(message: String): show_route_map().toast(message))
+	# web completeDuel: after "finish" a secret challenge returns to the title, every other run goes on to its next
+	# stage (shop or ending), whose screens are not built yet.
+	d.finished.connect(func(to_title: bool): show_title() if to_title else show_placeholder())
 	_swap(d)
 	return d
 

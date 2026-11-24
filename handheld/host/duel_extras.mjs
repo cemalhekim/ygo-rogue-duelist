@@ -83,3 +83,83 @@ export async function statForecast(d, p, loc, seq, negated) {
   } catch { /* web: the panel shows no rows when the forecast fails */ }
   return out;
 }
+
+// ---- the duel loop (mobile.js respond / scheduleAI / playDuelCues / promptMarkup) ----
+
+// web playDuelCues: after each answer the screen animates the engine's presentation cues (MobileDuel.visuals, filled
+// by its message handler) and empties that queue as it takes them (engine.visuals.splice(0)). Only the presentation
+// queue is touched; plain data (the host turns BigInt codes into numbers).
+export const takeCues = d => (Array.isArray(d.visuals) ? d.visuals.splice(0) : []);
+
+const CHAIN_MODES = new Set(['always', 'sometimes', 'never']);
+
+// web scheduleAI for your own prompts: the answers the web gives without asking you. A chain window the chain mode
+// does not offer is passed (after the manual response window when it is the opponent's turn and you hold a card
+// that could answer), a forced window with one choice or one mandatory trigger activates it, relic triggers go
+// first, Auto-Placement picks the zone and Auto-Pick Single Choices answers a card prompt whose every card must be
+// chosen. Returns {response, delay (ms)} or null when the prompt is yours to answer. Arguments are validated: the
+// chain mode name, two booleans and a 0-2000 ms window (the player's settings).
+export async function playerPlan(d, mode, autoPlacement, autoPickSingle, manualMs) {
+  const [{chainWindowAllowed, automaticChainResponse, relicTriggerIndex}, {M, R, L}] = await Promise.all([web('duel-presentation.js'), web('duel.js')]);
+  if (!CHAIN_MODES.has(mode)) throw new Error('playerPlan: unknown chain mode');
+  if (typeof autoPlacement !== 'boolean' || typeof autoPickSingle !== 'boolean') throw new Error('playerPlan: settings must be booleans');
+  if (!Number.isInteger(manualMs) || manualMs < 0 || manualMs > 2000) throw new Error('playerPlan: bad response window');
+  const m = d.pending;
+  if (!m || m.player !== 0 || d.finished) return null;
+  const card = code => d.cards.get(Number(code));
+  // mobile.js offerChain (no held overrides: the chain toggle and holds arrive with the prompt screens).
+  const offer = !!m.forced || chainWindowAllowed(m, mode, d.activeChain, {turnPlayer: d.player, phase: d.phase,
+    attackers: d.query(1 - m.player, L.MZONE)?.filter(c => c && c.position & 1).length, card, script: code => d.scripts?.[`c${code}.lua`]});
+  const manualWindow = m.type === M.SELECT_CHAIN && d.player !== 0 && !m.forced && relicTriggerIndex(m) < 0 && !offer
+    && m.selects?.some(c => (c.controller ?? c.player) === 0 && [L.HAND, L.MZONE, L.SZONE, L.GRAVE, L.REMOVED].includes(c.location));
+  if (manualWindow) return {response: encode({type: R.SELECT_CHAIN, index: null}), delay: manualMs};
+  const automatic = automaticChainResponse(m, !offer, M, R);
+  if (automatic) return {response: encode(automatic), delay: 50};
+  // mobile.js autoPlaces / autoPlacement: every offered place is one of your Monster or Spell & Trap Zones.
+  if (autoPlacement && m.type === M.SELECT_PLACE) {
+    const places = d.choices(m).map(c => c.response.places?.[0]);
+    if (places.length > 0 && places.every(p => p && p.player === 0 && [L.MZONE, L.SZONE].includes(p.location))) return {response: encode(d.auto(m)), delay: 50};
+  }
+  // mobile.js autoSingle.
+  if (autoPickSingle && [M.SELECT_CARD, M.SELECT_TRIBUTE].includes(m.type) && !m.can_cancel && m.selects?.length) {
+    const all = m.selects.map((_, i) => i), weight = m.type === M.SELECT_TRIBUTE ? m.selects.reduce((n, c) => n + (c.release_param || 1), 0) : all.length;
+    if (!(m.min < 1 || all.length > m.max || weight < m.min || all.length !== (m.type === M.SELECT_TRIBUTE ? 1 : m.min)))
+      return {response: {type: m.type === M.SELECT_TRIBUTE ? R.SELECT_TRIBUTE : R.SELECT_CARD, indicies: all}, delay: 50};
+  }
+  if (m.type === M.SELECT_CHAIN && !offer) return {response: encode({type: R.SELECT_CHAIN, index: null}), delay: 50};
+  return null;
+}
+
+// web promptMarkup's reading of a prompt you answer: its notice (promptNotice), the chain context line
+// (prompt-context.js), whether each listed card is known to you (targetKnown), the engine's choices with their labels
+// (answers encoded like auto/choices), the card the prompt is about, and the two prompts the web words specially:
+// an attack target pick (selection hint 549) and "Attack directly?" (description 31). Read-only.
+export async function promptInfo(d) {
+  const [{promptContext}, {M, L}] = await Promise.all([web('prompt-context.js'), web('duel.js')]);
+  const m = d.pending;
+  if (!m) return null;
+  const hint = Number(d.selectionHint);
+  const own = d.description(m.description);
+  const notice = own || ([M.SELECT_CARD, M.SELECT_UNSELECT_CARD, M.SELECT_TRIBUTE, M.SELECT_SUM].includes(m.type) && Number.isFinite(hint) && hint > 0 ? d.description(hint) || '' : '');
+  const known = c => !!c?.code && !!(d.handRevealed?.(0, c) || d.knownFieldCard?.(0, c) || c.controller === 0 || c.location === L.GRAVE || c.location === L.DECK || (c.location !== L.HAND && c.location !== L.DECK && c.location !== L.EXTRA && c.position & 5));
+  const cards = m.type === M.SELECT_UNSELECT_CARD ? [...(m.select_cards || []), ...(m.unselect_cards || [])] : (m.selects || m.cards || []);
+  const material = [M.SELECT_SUM, M.SELECT_UNSELECT_CARD, M.SELECT_TRIBUTE].includes(m.type);
+  // ANNOUNCE_CARD lists the whole card pool; the generic list pages it.
+  return {
+    notice,
+    context: [M.SELECT_CHAIN, M.SELECT_EFFECTYN].includes(m.type) ? promptContext(d, m) : '',
+    chainDepth: Number(d.chainDepth) || 0,
+    known: cards.map(c => known(c)),
+    choices: encode(d.choices(m)),
+    subject: Number(m.code || m.card?.code || (material ? d.materialSubject : 0)) || 0,
+    attackTarget: m.type === M.SELECT_CARD && hint === 549 && d.attacker?.player === m.player,
+    direct: [M.SELECT_YESNO, M.SELECT_EFFECTYN].includes(m.type) && Number(m.description) === 31,
+    timeWizard: d.name(d.effect?.code) === 'Time Wizard',
+  };
+}
+
+// web confirmTargets for a Sum prompt: whether the picked cards make the required total (MobileDuel.sumValid).
+export function sumValid(d, indices) {
+  if (!Array.isArray(indices) || !indices.every(i => Number.isInteger(i) && i >= 0 && i < 256)) throw new Error('sumValid: bad indices');
+  return !!d.pending && d.sumValid(d.pending, indices);
+}

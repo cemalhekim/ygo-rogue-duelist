@@ -17,7 +17,7 @@ import readline from 'node:readline';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast} from './duel_extras.mjs';
+import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid} from './duel_extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -57,10 +57,13 @@ async function engine() {
 }
 // The client may call these engine methods and read plain data paths; nothing else on the object is reachable.
 const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary', 'query', 'choices', 'deckCount', 'destroy']);
-// Two host methods (handled in handle() below) do what the web client does on its own engine object and the allowlist
+// Host methods (handled in handle() below) do what the web client does on its own engine object and the allowlist
 // cannot reach: teach the engine the run's randomized cards before a start (random-cards.js prepareEngine, cards fetched
-// from the campaign here), and the card panel's stat forecast (mobile.js summonedStats / activeEffects through the CPU
-// module's smartContext, arguments validated). Both return plain data.
+// from the campaign here), the card panel's stat forecast (mobile.js summonedStats / activeEffects through the CPU
+// module's smartContext), and the duel loop's reads (duel_extras.mjs): takeCues empties the presentation queue the web
+// animates (engine.visuals.splice(0)), playerPlan is scheduleAI's automatic answer for your prompt, promptInfo the
+// prompt's texts and labelled choices, sumValid a Sum prompt's check. Arguments are validated; all return plain data
+// and none can change cards or scripts.
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
   if (BLOCKED_KEYS.has(k)) throw new Error('path not allowed');
@@ -78,6 +81,10 @@ async function handle(msg) {
       // Host methods take plain arguments (no BigInt reviver); prepareRandom takes none from the client at all.
       if (msg.method === 'prepareRandom') return prepareRandom(d, campaign);
       if (msg.method === 'statForecast') return statForecast(d, ...(msg.args || []));
+      if (msg.method === 'takeCues') return takeCues(d);
+      if (msg.method === 'playerPlan') return playerPlan(d, ...(msg.args || []));
+      if (msg.method === 'promptInfo') return promptInfo(d);
+      if (msg.method === 'sumValid') return sumValid(d, ...(msg.args || []));
       const args = decode(msg.args || []);
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const fn = d[msg.method];

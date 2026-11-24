@@ -23,6 +23,11 @@ var session: DuelSession
 var cards := {}
 var layer: Node2D
 var _pile_tex := {}
+## What each pile shows: {"<p><kind>": {count, top}}. Read from the snapshot at refresh; while cues play, cards leave
+## and land one by one (take_pile / land_pile), so a pile never shows a card that is still in the air.
+var _piles := {}
+## The lit phase; a phase cue lights the next one before the snapshot is read again.
+var shown_phase := 0
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -77,6 +82,7 @@ func refresh(entering: bool = false) -> void:
 				var fresh := not node.has_meta("placed")
 				node.set_meta("placed", true)
 				node.move_to(r.get_center(), r.size)
+				node.z_index = 0
 				_dress(node, c, p, loc, seq)
 				# A card that first appears already lies in its position; only a change of position turns it.
 				if fresh:
@@ -87,10 +93,66 @@ func refresh(entering: bool = false) -> void:
 			cards.erase(key)
 			gone.fade.target = 0.0
 			gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
-	_pile_tex.clear()
+	_piles.clear()
 	for e in PILES:
-		var path := _pile_image(int(e[0]), str(e[1]))
-		_pile_tex[str(e[0]) + str(e[1])] = Backend.texture(path) if path != "" else null
+		_piles[str(e[0]) + str(e[1])] = {"count": session.pile_count(int(e[0]), str(e[1])), "top": pile_top(int(e[0]), str(e[1]))}
+	_pile_tex.clear()
+	shown_phase = int(session.snap.get("phase", 0))
+	queue_redraw()
+
+## A field card leaves its zone to travel (web MOVE from a Monster or Spell & Trap Zone); null when no node is there.
+func take(p: int, loc: int, seq: int) -> DuelCard:
+	var key := "%d:%d:%d" % [p, loc, seq]
+	var node: DuelCard = cards.get(key)
+	cards.erase(key)
+	return node
+
+## A travelling card lands on a zone: it flies there from where it is, face up or down and turned as the cue says.
+func put(node: DuelCard, p: int, loc: int, seq: int) -> void:
+	var key := "%d:%d:%d" % [p, loc, seq]
+	var old: DuelCard = cards.get(key)
+	if old != null and old != node:
+		old.fade.target = 0.0
+		old.get_tree().create_timer(0.3).timeout.connect(old.queue_free)
+	if node.get_parent() != layer:
+		node.reparent(layer, true)
+	cards[key] = node
+	node.set_meta("placed", true)
+	node.z_index = 10
+	node.stats = {}
+	node.chips = []
+	node.sword = false
+	node.glow = false
+	var r := zone_rect(p, loc, seq)
+	node.move_to(r.get_center(), r.size)
+	node.set_focused(false)
+	node.mark_dirty()
+
+func node_at(p: int, loc: int, seq: int) -> DuelCard:
+	return cards.get("%d:%d:%d" % [p, loc, seq])
+
+## A card leaves a pile: one fewer, and the pile shows the snapshot's top from now on.
+func take_pile(p: int, kind: String) -> void:
+	var k := str(p) + kind
+	if not _piles.has(k):
+		return
+	_piles[k].count = maxi(0, int(_piles[k].count) - 1)
+	_piles[k].top = pile_top(p, kind) if int(_piles[k].count) > 0 else 0
+	_pile_tex.erase(k)
+	queue_redraw()
+
+## A card lands on a pile: one more, its face on top when the pile shows it (`code` 0: a back).
+func land_pile(p: int, kind: String, code: int) -> void:
+	var k := str(p) + kind
+	if not _piles.has(k):
+		return
+	_piles[k].count = int(_piles[k].count) + 1
+	_piles[k].top = code if kind in ["grave", "banished"] else 0
+	_pile_tex.erase(k)
+	queue_redraw()
+
+func show_phase(phase: int) -> void:
+	shown_phase = phase
 	queue_redraw()
 
 func _dress(node: DuelCard, c: Dictionary, p: int, loc: int, seq: int) -> void:
@@ -145,10 +207,10 @@ func can_attack(p: int, seq: int) -> bool:
 ## web pile(): the Deck shows a revealed top card, else its back; the Graveyard its top card; Banished its top card
 ## when face up; the Extra Deck its back. Nothing for an empty pile.
 func _pile_image(p: int, kind: String) -> String:
-	var count := session.pile_count(p, kind)
-	if count == 0:
+	var state: Dictionary = _piles.get(str(p) + kind, {})
+	if int(state.get("count", 0)) == 0:
 		return ""
-	var shown := pile_top(p, kind)
+	var shown := int(state.get("top", 0))
 	return Game.card_image(shown) if shown > 0 else DuelLook.back_for(p)
 
 ## The code of the pile's visible top card, 0 when it is hidden.
@@ -206,8 +268,12 @@ func _draw_pile(p: int, kind: String) -> void:
 	sb.set_border_width_all(2)
 	sb.border_color = Color("d9bd66")
 	draw_style_box(sb, r)
-	var tex: Texture2D = _pile_tex.get(str(p) + kind)
-	var count := session.pile_count(p, kind)
+	var pk := str(p) + kind
+	if not _pile_tex.has(pk):
+		var path := _pile_image(p, kind)
+		_pile_tex[pk] = Backend.texture(path) if path != "" else null
+	var tex: Texture2D = _pile_tex.get(pk)
+	var count := int(_piles.get(pk, {}).get("count", 0))
 	if tex:
 		var w := minf(r.size.x, r.size.y / DuelCard.RATIO)
 		var pic := Rect2(r.get_center() - Vector2(w, w * DuelCard.RATIO) / 2.0, Vector2(w, w * DuelCard.RATIO))
@@ -233,7 +299,7 @@ func _draw_pile(p: int, kind: String) -> void:
 
 ## web .phases: DP SP MP1 BP MP2 EP, the current phase lit (the Battle Phase covers its steps 8-128).
 func _draw_phases() -> void:
-	var phase := int(session.snap.get("phase", 0))
+	var phase := shown_phase
 	var f := UIKit.font("display")
 	for i in PHASES.size():
 		var n: int = PHASES[i][0]
