@@ -17,7 +17,7 @@ const MENU_EVERY=260,DEAD=.5,REPEAT_DELAY=320,REPEAT_EVERY=110,HOLD_MS=560;
 // "Xbox Wireless Controller" matched the Sony test and showed PlayStation glyphs (found 2026-11-15).
 const sony=id=>SONY.test(id)&&!/xbox|045e/i.test(id);
 import {pageZoom} from './ui-zoom.js';
-import {CONSOLE,reveal,nudge} from './console-mode.js';
+import {CONSOLE,reveal,nudge,openKeyboard} from './console-mode.js';
 export function padKind(id=''){return sony(id)?(/0ce6|0df2|dualsense/i.test(id)?'dualsense':'dualshock'):'xinput'}
 
 // Reads one pad into the standard layout: 16 booleans plus the left and right sticks.
@@ -181,7 +181,8 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
  function press(el){
   if(!el?.isConnected)return;
   if(el.matches('select')){const n=el.options.length;if(n){el.selectedIndex=(el.selectedIndex+1)%n;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}return}
-  if(el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]),textarea')){el.focus();return}
+  // Console mode types with the on-screen controller keyboard (console-mode.js).
+  if(el.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]),textarea')){if(!openKeyboard(el))el.focus();return}
   fire(el,'pointerdown',{button:0,buttons:1});fire(el,'mousedown',{button:0,buttons:1});
   fire(el,'pointerup',{button:0,buttons:0});fire(el,'mouseup',{button:0,buttons:0});
   if(el.isConnected)fire(el,'click',{button:0,detail:1});
