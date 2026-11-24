@@ -88,8 +88,7 @@ func _on_open(action: String, title: TitleScreen) -> void:
 		_:
 			print("open ", action)
 
-## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft) or the route map
-## (routes); the other stages (duel, shop, ending) show the placeholder until their screens arrive.
+## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft); the other stages (duel, shop, ending) show the placeholder until their screens arrive.
 func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	dialog.busy = true
 	await Game.command("select-slot", slot, true)
@@ -100,7 +99,7 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	var stage := str(Game.state.run.get("stage", ""))
 	if stage == "draft":
 		show_deck_editor()
-	elif stage == "routes":
+	elif stage == "routes":  # Deliberate guard: solo runs never save this stage today; the web's go(stage) would map it.
 		show_route_map()
 	else:
 		show_placeholder()

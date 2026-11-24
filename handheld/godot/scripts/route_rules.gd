@@ -156,3 +156,15 @@ static func collector(r: Dictionary, i: int) -> bool:
 		return true
 	var fallen = r.get("fallen_routes")
 	return fallen is Dictionary and fallen.get(str(i)) != null
+
+## encounter-reveal.js bossVoice: the recorded line saying the boss's name (boss-<i>.*, or the one Ultimate Collector
+## line), "" when the round is not a boss round or no line exists. Path under android/web.
+static func boss_voice(r: Dictionary, i: int, is_collector: bool) -> String:
+	if not boss(r):
+		return ""
+	var uc: bool = is_collector or int(i) in Game.content.get("ultimateCollectors", []).map(func(v): return int(v))
+	var prefix := "ultimate-collector." if uc else "boss-%d." % i
+	for f in Game.content.get("bossVoices", []):
+		if str(f).begins_with(prefix):
+			return "assets/sfx/boss/" + str(f)
+	return ""

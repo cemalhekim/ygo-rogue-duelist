@@ -92,7 +92,11 @@ func _build(entering: bool = false) -> void:
 		_layer.add_child(card)
 	if boss:
 		var price := RouteRules.boss_reroll_price(r)
-		reroll = GameButton.make("Reroll · %d coins" % price if price > 0 else "Reroll · Free", Vector2(RouteChrome.ECONOMY.get_center().x + 30, RouteChrome.ECONOMY.position.y + 14), Vector2(340, 72))
+		# web bossControls: "↻ REROLL [coin] 30".
+		reroll = GameButton.make("REROLL", Vector2(RouteChrome.ECONOMY.get_center().x + 30, RouteChrome.ECONOMY.position.y + 14), Vector2(340, 72))
+		reroll.refresh = true
+		reroll.icon = Backend.texture("assets/ui/coins.png")
+		reroll.suffix = str(price)
 		reroll.font_size = 38
 		reroll.tint = Color("6b3a1c")
 		reroll.disabled = int(r.get("gold", 0)) < price
@@ -100,8 +104,13 @@ func _build(entering: bool = false) -> void:
 	var key := JSON.stringify([r.get("started_at"), r.get("character"), r.get("loop"), r.get("round"), r.get("boss_rerolls", 0), routes])
 	if boss and not seen.has(key):
 		seen[key] = true
+		if seen.size() > 64:
+			seen.erase(seen.keys()[0])
 		var final: bool = int(r.get("round", 0)) == 8 and routes.size() == 1
-		_play_reel(EncounterReel.new().setup("final" if final else "slot", routes, [], [8000, 8000], _collectors(routes)))
+		var reel_in := EncounterReel.new().setup("final" if final else "slot", routes, [], [8000, 8000], _collectors(routes))
+		if not routes.is_empty():
+			reel_in.voice = RouteRules.boss_voice(r, int(routes[0]), RouteRules.collector(r, int(routes[0])))
+		_play_reel(reel_in)
 	if not _has(focus):
 		focus = {"card": 0, "key": "start"}
 	_apply_focus()
@@ -132,8 +141,16 @@ func _has(f: Dictionary) -> bool:
 			return true
 	return false
 
+## True while the opponents are still dealing in: focus and input wait for them (handheld §3: focus is suppressed
+## during animations).
+func _dealing() -> bool:
+	for c in cards:
+		if c.appear.target < 1.0 or c.appear.value < 0.9:
+			return true
+	return false
+
 func _apply_focus() -> void:
-	var live := modals.is_empty() and reel == null and not busy
+	var live := modals.is_empty() and reel == null and not busy and not _dealing()
 	for ci in cards.size():
 		cards[ci].set_focus(focus.key if live and focus.card == ci else "")
 	if reroll:
@@ -151,7 +168,7 @@ func _update_legend() -> void:
 		list = [["a", "Skip"]]
 	else:
 		list = []
-		var label := _action_label()
+		var label := "" if _dealing() or busy else _action_label()
 		if label != "":
 			list.append(["a", label])
 		if not RouteRules.next_boss(run()).is_empty():
@@ -185,7 +202,7 @@ func pad_dir(d: Vector2i) -> void:
 	if not modals.is_empty():
 		modals[-1].pad_dir(d)
 		return
-	if reel or busy:
+	if reel or busy or _dealing():
 		return
 	var items := _items()
 	var rects: Array = []
@@ -207,10 +224,10 @@ func pad_button(name: String) -> void:
 		modals[-1].pad_button(name)
 		return
 	if reel:
-		if name in ["a", "b"]:
+		if name == "a":
 			reel.skip()
 		return
-	if busy:
+	if busy or (_dealing() and name != "b"):
 		return
 	match name:
 		"a":
@@ -263,10 +280,17 @@ func _ask_reveal(card: EncounterCard) -> void:
 		Sfx.play("back")
 		Pad.rumble(0.2, 0.3, 0.12)
 		return
+	# web: dialog('Confirm Reveal') holding only the primary "Reveal · [coin] 15" (LP icon under Blood Toll, "Free")
+	# and Cancel.
 	var cost := RouteRules.reveal_cost(run())
-	var price := "Free" if int(cost.amount) == 0 else "%d %s" % [int(cost.amount), cost.unit]
-	var text := "Unknown opponent. Reveal for %s." % ("free" if int(cost.amount) == 0 else price)
-	var dialog := ConfirmDialog.new("Confirm Reveal", text, "Reveal · " + price)
+	var dialog := ConfirmDialog.new("Confirm Reveal", "", "Reveal · ")
+	var yes := dialog.primary()
+	yes.tint = EncounterCard.PRIMARY
+	if int(cost.amount) == 0:
+		yes.text = "Reveal · Free"
+	else:
+		yes.icon = Backend.texture("assets/icons/yugipedia/genres-reduce-life-points.png" if cost.unit == "LP" else "assets/ui/coins.png")
+		yes.suffix = str(cost.amount)
 	dialog.confirmed.connect(_reveal.bind(card, dialog))
 	_push(dialog)
 

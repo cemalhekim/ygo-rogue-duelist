@@ -35,7 +35,7 @@ static func pack_info(pack_id: String) -> Dictionary:
 		if str(p.get("id", "")) == pack_id:
 			return p
 	if pack_id == "RANDOM-PACK":
-		return {"id": "RANDOM-PACK", "name": "Random Pack", "rare_display": [], "super_rare_display": []}
+		return {"id": "RANDOM-PACK", "name": "Random Pack", "rare_display": [], "super_rare_display": [], "randomized": true}
 	return {}
 
 static func _lists(info: Dictionary, key: String, id: int) -> bool:

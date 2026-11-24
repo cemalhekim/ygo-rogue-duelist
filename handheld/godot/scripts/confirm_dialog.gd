@@ -10,10 +10,11 @@ var buttons: Array[GameButton] = []
 var sel := 0
 
 func _init(heading: String, text: String, yes: String, no: String = "Cancel") -> void:
-	super(Vector2(860, 420), heading)
+	# Without a message (web dialogs that hold only their buttons, e.g. Confirm Reveal) the card is just tall enough.
+	super(Vector2(860, 420 if text != "" else 260), heading)
 	message = text
 	for i in 2:
-		var b := GameButton.make([yes, no][i], Vector2(70 + i * 380, 260), Vector2(340, 80))
+		var b := GameButton.make([yes, no][i], Vector2(70 + i * 380, 260 if text != "" else 120), Vector2(340, 80))
 		b.font_size = 40
 		buttons.append(b)
 		card.add_child(b)
@@ -26,7 +27,13 @@ func _process(dt: float) -> void:
 	for i in buttons.size():
 		buttons[i].focused = i == sel and not busy and not covered
 
+## The primary (confirming) button: the screen styles it (tint, price icon) like the web's primary button.
+func primary() -> GameButton:
+	return buttons[0]
+
 func draw_card(_time: float) -> void:
+	if message == "":
+		return
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(60, 100, card.size.x - 120, 130), message, 28, UIKit.TEXT)
 
 func pad_dir(d: Vector2i) -> void:

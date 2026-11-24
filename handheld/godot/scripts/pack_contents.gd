@@ -3,7 +3,9 @@ extends CardGridDialog
 ## A booster's details window (web inspectPack, the guaranteed pack's "View contents"): the pack's name, the favourite
 ## toggle, the summary (types, archetypes, support, the number of cards), the sort, "n / m cards unregistered · Odds
 ## per 9-card pack, rounded" and every card with its pull chance ("Locked" for a card not unlocked yet), paged on the
-## pack theatre's tiles. Y changes the sort, Select stars the pack for the run's duelist, X inspects, B closes.
+## pack theatre's tiles. LB/RB pick a summary term (Type, Attribute, archetype, Support theme) to show only its cards
+## (web "Summary links": the "Showing only …" chip with the count and ✕); past either end no term is picked. Y changes
+## the sort, or clears the term while one is picked; Select stars the pack for the run's duelist; X inspects; B closes.
 
 signal favourite_changed(text: String)
 
@@ -14,15 +16,20 @@ var sort := 0
 var _rows: Array = []
 var _summary := ""
 var _random := false
+var _terms: Array = []
+## The picked summary term (index into _terms), -1 for none.
+var term := -1
+var _matching := 0
 
 func _init(pid: String) -> void:
 	pack_id = pid
 	var info := Rarity.pack_info(pid)
-	_random = pid == "RANDOM-PACK"
+	_random = bool(info.get("randomized", false))
 	super(str(info.get("name", "Pack")))
 	names = false
 	_summary = PackFacts.summary(pid)
-	grid_top = 330.0
+	_terms = PackFacts.terms(pid)
+	grid_top = 384.0
 	message = PackFacts.RANDOM_PACK_TEXT if _random else "Loading card odds…"
 	_update_legend()
 
@@ -78,8 +85,11 @@ func _apply() -> void:
 	var info := Rarity.pack_info(pack_id)
 	var out: Array = []
 	for r in list:
+		if term >= 0 and not PackFacts.matches(_terms[term], Game.card(int(r.id))):
+			continue
 		out.append({"id": int(r.id), "caption": "Locked" if r.get("locked", false) else PackFacts.chance(r.get("chance")), "tier": Rarity.tier(info, int(r.id))})
 	message = "" if not out.is_empty() else "No cards in this pack match."
+	_matching = out.size()
 	set_entries(out)
 
 func draw_header() -> void:
@@ -109,22 +119,62 @@ func draw_header() -> void:
 		var line := "%d / %d cards unregistered · Odds per 9-card pack, rounded" % [unregistered, _rows.size()]
 		var lf := UIKit.fit_line(tf, line, w, 22, 18)
 		var sw := tf.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lf).x
-		card.draw_string(tf, Vector2((card.size.x - sw) / 2.0, 308), line, HORIZONTAL_ALIGNMENT_LEFT, -1, lf, UIKit.MUTED)
+		card.draw_string(tf, Vector2((card.size.x - sw) / 2.0, 306), line, HORIZONTAL_ALIGNMENT_LEFT, -1, lf, UIKit.MUTED)
+	if term >= 0:
+		_draw_chip(tf)
+
+## web .pack-term-filter: "Showing only <term>  n / m" and ✕ in a gold pill, with the Y prompt that clears it.
+func _draw_chip(tf: Font) -> void:
+	var lead := "Showing only "
+	var value := str(_terms[term].value)
+	var count := "  %d / %d" % [_matching, _rows.size()]
+	var b := UIKit.font("name")
+	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var r := Rect2((card.size.x - w - 110.0) / 2.0, 318, w + 110.0, 44)
+	card.draw_style_box(UIKit.panel(Color("2b2410d9"), 22, Color("efca79")), r)
+	var x := r.position.x + 18.0
+	card.draw_string(tf, Vector2(x, r.position.y + 30), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.TEXT)
+	x += tf.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	card.draw_string(b, Vector2(x, r.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("efca79"))
+	x += b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	card.draw_string(tf, Vector2(x, r.position.y + 30), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
+	# ✕ (drawn: the game fonts have no such glyph) on its round button, the Y prompt beside it.
+	var c := Vector2(r.end.x - 66.0, r.get_center().y)
+	card.draw_circle(c, 15.0, Color("183f50"))
+	card.draw_line(c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, 2.5, true)
+	card.draw_line(c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, 2.5, true)
+	UIKit.draw_prompt(card, "y", Rect2(r.end.x - 44.0, r.position.y + 5, 34, 34))
 
 func extra_legend() -> Array:
 	if _random:
 		return []
 	var list: Array = []
 	if not _rows.is_empty():
-		list.append(["y", "Sort"])
-	list.append(["select", "Favourite"])
+		list.append(["y", "Clear" if term >= 0 else "Sort"])
+		if not _terms.is_empty():
+			list.append([["lb", "rb"], "Filter"])
 	return list
+
+func late_legend() -> Array:
+	return [] if _random else [["select", "Favourite"]]
 
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
+	if name in ["lb", "rb"] and not _rows.is_empty() and not _terms.is_empty():
+		# Cycles none → first … last → none (LB backwards).
+		var n := _terms.size() + 1
+		term = (term + 1 + (1 if name == "rb" else -1) + n) % n - 1
+		sel = 0
+		Sfx.play("tick")
+		Pad.rumble(0.2, 0.1, 0.05)
+		_apply()
+		return
 	if name == "y" and not _rows.is_empty():
-		sort = (sort + 1) % SORTS.size()
+		if term >= 0:
+			term = -1
+		else:
+			sort = (sort + 1) % SORTS.size()
 		sel = 0
 		Sfx.play("tick")
 		Pad.rumble(0.2, 0.1, 0.05)

@@ -43,35 +43,45 @@ func setup(i: int, at: Vector2, sz: Vector2, is_boss: bool) -> EncounterCard:
 	_layout()
 	return self
 
+## Row heights: the boost label and the pack name may take two lines (the longest, "Quick-Play Spells and Counter
+## Traps" and "Legend of Blue Eyes White Dragon", do in a five-column card).
+const BOOST_H := 100.0
+const PACK_H := 132.0
+const ROW_GAP := 12.0
+## Buttons sit this far inside their column, so the focused one (grown 6 % with its glow) stays inside the panel.
+const BUTTON_INSET := 22.0
+
 func _layout() -> void:
 	var pad := 16.0
 	var spy := RouteRules.spyglass(RouteRules.run())
 	var rows := 0.0
 	if not _reward.is_empty():
-		rows += 84.0
+		rows += BOOST_H + ROW_GAP
 	if not _pack_info.is_empty():
-		rows += 132.0
+		rows += PACK_H + ROW_GAP
 	if not _curse_keys.is_empty():
 		rows += 78.0
 	if spy:
 		rows += 78.0
 	var start_h := 84.0
-	# Ordinary rounds stack everything in a column; a boss sits beside its rows (web .page.boss landscape grid).
+	var foot := start_h + BUTTON_INSET
+	# Ordinary rounds stack everything in a column; a boss sits beside its rows (web .page.boss landscape grid), with a
+	# gap wide enough that the focused button's frame stays clear of the portrait's border.
 	var col := Rect2(pad, pad, size.x - pad * 2.0, size.y - pad * 2.0)
 	if boss:
-		_hero = Rect2(pad, pad, size.x * 0.5 - pad * 1.5, size.y - pad * 2.0)
-		col = Rect2(size.x * 0.5 + pad * 0.5, pad, size.x * 0.5 - pad * 1.5, size.y - pad * 2.0)
+		_hero = Rect2(pad, pad, size.x * 0.5 - pad - 20.0, size.y - pad * 2.0)
+		col = Rect2(size.x * 0.5 + 20.0, pad, size.x * 0.5 - pad - 20.0, size.y - pad * 2.0)
 	else:
-		_hero = Rect2(pad, pad, col.size.x, minf(col.size.y - start_h - 14.0 - rows, 400.0))
-	var y := _hero.end.y + 14.0 if not boss else col.position.y + maxf(0.0, (col.size.y - start_h - 14.0 - rows) / 2.0)
+		_hero = Rect2(pad, pad, col.size.x, minf(col.size.y - foot - 14.0 - rows, 400.0))
+	var y := _hero.end.y + 14.0 if not boss else col.position.y + maxf(0.0, (col.size.y - foot - 14.0 - rows) / 2.0)
 	var inner := col.size.x
 	var x0 := col.position.x
 	if not _reward.is_empty():
-		_boost = Rect2(x0, y, inner, 70.0)
-		y += 84.0
+		_boost = Rect2(x0, y, inner, BOOST_H)
+		y += BOOST_H + ROW_GAP
 	if not _pack_info.is_empty():
-		_pack = Rect2(x0, y, inner, 118.0)
-		y += 132.0
+		_pack = Rect2(x0, y, inner, PACK_H)
+		y += PACK_H + ROW_GAP
 	_curses.clear()
 	if not _curse_keys.is_empty():
 		var n := _curse_keys.size()
@@ -81,12 +91,14 @@ func _layout() -> void:
 		for k in n:
 			_curses.append(Rect2(x + k * (s + gap), y + 4, s, s))
 		y += 78.0
+	var bx := x0 + BUTTON_INSET
+	var bw := inner - BUTTON_INSET * 2.0
 	if spy:
-		peek_button = GameButton.make("View deck", Vector2(x0, y), Vector2(inner, 64))
+		peek_button = GameButton.make("View deck", Vector2(bx, y), Vector2(bw, 64))
 		peek_button.font_size = 32
 		add_child(peek_button)
 		y += 78.0
-	start_button = GameButton.make("Challenge boss" if boss else "Start duel", Vector2(x0, col.end.y - start_h), Vector2(inner, start_h))
+	start_button = GameButton.make("Challenge boss" if boss else "Start duel", Vector2(bx, col.end.y - foot), Vector2(bw, start_h))
 	start_button.font_size = 44
 	start_button.tint = PRIMARY
 	add_child(start_button)
@@ -176,7 +188,13 @@ func _draw_hero(r: Dictionary) -> void:
 	if sprite:
 		draw_texture_rect(sprite, UIKit.contain(sprite, Rect2(_hero.position + Vector2(8, 8), _hero.size - Vector2(16, 40)), 1.0), false)
 	UIKit.draw_fade(self, Rect2(_hero.position.x, _hero.end.y - 110, _hero.size.x, 110), Color(0.02, 0.05, 0.08, 0.9))
-	UIKit.draw_outlined(self, UIKit.font("display"), str(c.get("name", "")), _hero.get_center().x, _hero.end.y - 18, _hero.size.x - 30, 56 if boss else 46, Color.WHITE, 24)
+	# One outlined line; a name too long for one line at 24 px ("Yami Bakura First LP switch Dama") takes two.
+	var d := UIKit.font("display")
+	var title := str(c.get("name", ""))
+	if d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x <= _hero.size.x - 30:
+		UIKit.draw_outlined(self, d, title, _hero.get_center().x, _hero.end.y - 18, _hero.size.x - 30, 56 if boss else 46, Color.WHITE, 24)
+	else:
+		UIKit.draw_block(self, d, Rect2(_hero.position.x + 15, _hero.end.y - 86, _hero.size.x - 30, 76), title, 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, false, 22)
 	if RouteRules.collector(r, opponent):
 		var tag := Rect2(_hero.end.x - 70, _hero.position.y + 12, 58, 34)
 		draw_style_box(_fill(Color("b0306a"), 6), tag)
@@ -237,18 +255,15 @@ func _draw_mystery(r: Dictionary) -> void:
 	border.border_color = Color(Color("72829d"), 0.6)
 	draw_style_box(border, _hero)
 
-## SHOP BOOST and its label beside the boost's icon (web .reward).
+## SHOP BOOST and its label beside the boost's icon (web .reward); the label wraps to a second line when it must.
 func _draw_boost() -> void:
 	var icon := Backend.texture(RouteRules.boost_icon(str(_reward.get("key", ""))))
-	var ib := Rect2(_boost.position + Vector2(6, 5), Vector2(48, 60))
+	var ib := Rect2(_boost.position + Vector2(6, 20), Vector2(48, 60))
 	if icon:
 		draw_texture_rect(icon, UIKit.contain(icon, ib), false)
 	var tx := Rect2(_boost.position.x + 68, _boost.position.y, _boost.size.x - 72, _boost.size.y)
-	var tf := UIKit.font("text")
 	draw_string(UIKit.font("display"), Vector2(tx.position.x, tx.position.y + 28), "SHOP BOOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
-	var label := str(_reward.get("label", ""))
-	var fs := UIKit.fit_line(tf, label, tx.size.x, 26, 18)
-	draw_string(tf, Vector2(tx.position.x, tx.position.y + 60), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+	UIKit.draw_block(self, UIKit.font("text"), Rect2(tx.position.x, tx.position.y + 34, tx.size.x, tx.size.y - 36), str(_reward.get("label", "")), 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 
 ## The guaranteed pack: its picture, GUARANTEED PACK, the name (★ when it is a favourite) and "View contents".
 func _draw_pack() -> void:
@@ -261,10 +276,8 @@ func _draw_pack() -> void:
 	var w := _pack.end.x - x - 10
 	draw_string(UIKit.font("display"), Vector2(x, _pack.position.y + 32), "GUARANTEED PACK", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
 	var name := str(_pack_info.get("name", "")) + (" ★" if PackFacts.favourite(pack_id()) else "")
-	var tf := UIKit.font("text")
-	var fs := UIKit.fit_line(tf, name, w, 26, 18)
-	draw_string(tf, Vector2(x, _pack.position.y + 66), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
-	draw_string(tf, Vector2(x, _pack.position.y + 98), "View contents", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("efca79"))
+	UIKit.draw_block(self, UIKit.font("text"), Rect2(x, _pack.position.y + 40, w, 56), name, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+	draw_string(UIKit.font("text"), Vector2(x, _pack.position.y + 120), "View contents", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("efca79"))
 
 ## A curse icon with its ×N badge (web .curse-icon).
 func _draw_curse(k: int) -> void:

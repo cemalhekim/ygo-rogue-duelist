@@ -16,6 +16,8 @@ func _ready() -> void:
 	var script := OS.get_environment("YGO_PROBE")
 	if script == "":
 		return
+	# Probe runs are silent (user, 2026-11-24), even without --audio-driver Dummy.
+	AudioServer.set_bus_mute(0, true)
 	await get_tree().create_timer(0.5).timeout
 	for raw in script.split(";"):
 		var step := raw.strip_edges()
@@ -50,6 +52,9 @@ func _ready() -> void:
 		elif step.begins_with("tap:"):
 			Pad.inject(step.substr(4))
 		elif step == "quit":
+			# The audio server lets go of a stream only on a later mix; quitting while one plays leaks it.
+			Sfx.release()
+			await get_tree().create_timer(0.1).timeout
 			get_tree().quit()
 			return
 		else:

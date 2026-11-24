@@ -6,7 +6,7 @@ extends Control
 ##  "final"   Duel 9's single boss comes out of the dark instead: ONE LAST DUELIST, the figure settling, then lit and
 ##            named (4 s);
 ##  "versus"  starting a duel: IT'S TIME TO DUEL, the player's duelist and LP, VS, then the opponent sliding in (2.8 s).
-## The whole overlay fades in and out. A or B skips it (handheld design §1.6: cut-ins can be skipped).
+## The whole overlay fades in and out. A skips it (handheld design §1.6: cut-ins can be skipped).
 
 signal finished
 
@@ -22,6 +22,9 @@ var _faces: Array = []
 var _spin := 0.0
 var _pool: Array = []
 var _done := false
+var _ticks := 0
+## The boss's name line (RouteRules.boss_voice), played as the reel lands.
+var voice := ""
 
 func setup(kind: String, opp: Array, who: Array = [], life: Array = [8000, 8000], uc: Dictionary = {}) -> EncounterReel:
 	mode = kind
@@ -55,6 +58,10 @@ func _process(dt: float) -> void:
 		_spin += dt
 		if _spin >= 0.09:
 			_spin = 0.0
+			# web slotTickSound: draw.wav on every third spin.
+			_ticks += 1
+			if _ticks % 3 == 0:
+				Sfx.play("slot-tick")
 			for n in _faces.size():
 				if not _pool.is_empty():
 					var pick: int = _pool[randi() % _pool.size()]
@@ -76,7 +83,11 @@ func _process(dt: float) -> void:
 func _land() -> void:
 	_landed = true
 	_faces = opponents.duplicate()
+	# web: the dice roll sound is cut at 1.45 s and the tick stopped; the summon sound and the boss's name follow.
+	Sfx.stop(["slot-tick", "diceroll"])
 	Sfx.play("specialsummon")
+	if voice != "" and mode != "versus":
+		Sfx.play_asset(voice)
 	Pad.rumble(0.5, 0.4, 0.2)
 
 ## Overall fade: in over the first 15 %, out over the last 17 % (web overlay keyframes).

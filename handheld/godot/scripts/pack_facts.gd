@@ -49,7 +49,7 @@ static func card_series(c: Dictionary) -> Dictionary:
 ## pack-summary.js packSummaryParts: {types, attributes, series, themes, count} or {} for an unknown pack.
 static func parts(pid: String) -> Dictionary:
 	var p := Rarity.pack_info(pid)
-	if p.is_empty() or pid == "RANDOM-PACK":
+	if p.is_empty() or p.get("randomized", false):
 		return {}
 	var ids := {}
 	for k in ["common", "rare"]:
@@ -92,6 +92,61 @@ static func parts(pid: String) -> Dictionary:
 	var dartz := pid == "DRAFT-DARTZ"
 	return {"types": [] if dartz else order.slice(0, 3), "attributes": ["LIGHT", "DARK"] if dartz else [],
 		"series": ["Chaos"] if dartz else series, "themes": themes, "count": ids.size()}
+
+## The summary's terms in its order (web: each a link with data-pack-term): [{kind, value}] — attribute, race, series,
+## theme. A Millennium Puzzle pack names only its archetypes.
+static func terms(pid: String) -> Array:
+	var p := parts(pid)
+	if p.is_empty():
+		return []
+	var out: Array = []
+	var all_cards := ALL_CARD_PACKS.has(pid)
+	if not all_cards:
+		for v in p.attributes:
+			out.append({"kind": "attribute", "value": v})
+		for v in p.types:
+			out.append({"kind": "race", "value": v})
+	for v in p.series:
+		out.append({"kind": "series", "value": v})
+	if not all_cards:
+		for v in p.themes:
+			out.append({"kind": "theme", "value": v})
+	return out
+
+## pack-summary.js packTermMatcher: whether card `c` stands for the term.
+static func matches(term: Dictionary, c: Dictionary) -> bool:
+	if c.is_empty():
+		return false
+	var monster := (_type(c) & 1) != 0
+	var desc := str(c.get("desc", ""))
+	match str(term.kind):
+		"race":
+			return monster and str(c.get("race", "")) == term.value
+		"attribute":
+			return monster and str(c.get("attribute", "")) == term.value
+		"theme":
+			match str(term.value):
+				"Ritual Summoning":
+					return (_type(c) & 128) != 0 or _re("Ritual Summon").search(desc) != null
+				"Fusion Summoning":
+					return (_type(c) & 64) != 0 or _re("Fusion Summon|Polymerization").search(desc) != null or c.get("name") == "Polymerization"
+				"removal and control":
+					return _re("destroy|banish|return.*hand").search(desc) != null
+				"LP recovery":
+					return _re("gain.*LP|increase.*Life Points").search(desc) != null
+			return false
+		"series":
+			if card_series(c).has(term.value):
+				return true
+			for a in Game.content.get("archetypes", []):
+				if str(a.get("name", "")).to_lower() == str(term.value).to_lower():
+					var set := int(a.get("setcode", 0))
+					for code in c.get("data", {}).get("setcodes", []):
+						# related-cards.js inSet
+						if (int(code) & 0xfff) == (set & 0xfff) and (int(code) & set) == set:
+							return true
+			return false
+	return false
 
 ## card-links.js packSummaryHtml as plain text, in controller wording ("Click to inspect." becomes the legend's X).
 static func summary(pid: String) -> String:

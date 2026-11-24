@@ -102,8 +102,11 @@ func draw_card(_time: float) -> void:
 func draw_header() -> void:
 	pass
 
-## Legend entries of the subclass, placed between the paging and B.
+## Legend entries of the subclass before the paging (x, y, lb/rb in the fixed order) and after it (start, select).
 func extra_legend() -> Array:
+	return []
+
+func late_legend() -> Array:
 	return []
 
 func _update_legend() -> void:
@@ -118,6 +121,7 @@ func _update_legend() -> void:
 		paging.append("rt")
 	if not paging.is_empty():
 		list.append([paging, "Page"])
+	list += late_legend()
 	list.append(["b", "Close"])
 	set_legend(list)
 
