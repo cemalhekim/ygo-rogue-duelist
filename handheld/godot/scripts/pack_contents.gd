@@ -1,0 +1,148 @@
+class_name PackContents
+extends CardGridDialog
+## A booster's details window (web inspectPack, the guaranteed pack's "View contents"): the pack's name, the favourite
+## toggle, the summary (types, archetypes, support, the number of cards), the sort, "n / m cards unregistered · Odds
+## per 9-card pack, rounded" and every card with its pull chance ("Locked" for a card not unlocked yet), paged on the
+## pack theatre's tiles. Y changes the sort, Select stars the pack for the run's duelist, X inspects, B closes.
+
+signal favourite_changed(text: String)
+
+const SORTS := [["rarity", "Rarity (rarest pulls first)"], ["frame", "Card frame"], ["unregistered", "Unregistered first"]]
+
+var pack_id := ""
+var sort := 0
+var _rows: Array = []
+var _summary := ""
+var _random := false
+
+func _init(pid: String) -> void:
+	pack_id = pid
+	var info := Rarity.pack_info(pid)
+	_random = pid == "RANDOM-PACK"
+	super(str(info.get("name", "Pack")))
+	names = false
+	_summary = PackFacts.summary(pid)
+	grid_top = 330.0
+	message = PackFacts.RANDOM_PACK_TEXT if _random else "Loading card odds…"
+	_update_legend()
+
+## cpu-deck-model.js cardFrame: Normal, Effect, Ritual, Fusion monsters, then Spells, then Traps.
+static func frame_rank(c: Dictionary) -> int:
+	var t := int(c.get("data", {}).get("type", 0))
+	if t & 1:
+		return 3 if t & 64 else (2 if t & 128 else (0 if t & 16 else 1))
+	return 4 if t & 2 else 5
+
+func _ready() -> void:
+	if _random:
+		return
+	busy = true
+	var rows = await Game.command("pack-inspect", pack_id)
+	busy = false
+	if rows is Array:
+		_rows = rows
+		_apply()
+	else:
+		message = "Could not load pack details: " + Game.last_error
+
+func _registered(id: int) -> bool:
+	for v in Game.state.get("registeredCards", []):
+		if int(v) == id:
+			return true
+	return false
+
+## pack-inspection.js sortPackCards: the chosen order, then name, then id.
+func _apply() -> void:
+	var key: String = SORTS[sort][0]
+	var list := _rows.duplicate()
+	list.sort_custom(func(a, b):
+		var x := Game.card(int(a.id))
+		var y := Game.card(int(b.id))
+		var pa: float
+		var pb: float
+		match key:
+			"frame":
+				pa = frame_rank(x)
+				pb = frame_rank(y)
+			"unregistered":
+				pa = 1.0 if _registered(int(a.id)) else 0.0
+				pb = 1.0 if _registered(int(b.id)) else 0.0
+			_:
+				pa = INF if a.get("locked", false) else float(a.chance)
+				pb = INF if b.get("locked", false) else float(b.chance)
+		if pa != pb:
+			return pa < pb
+		if str(x.get("name", "")) != str(y.get("name", "")):
+			return str(x.get("name", "")) < str(y.get("name", ""))
+		return int(a.id) < int(b.id))
+	var info := Rarity.pack_info(pack_id)
+	var out: Array = []
+	for r in list:
+		out.append({"id": int(r.id), "caption": "Locked" if r.get("locked", false) else PackFacts.chance(r.get("chance")), "tier": Rarity.tier(info, int(r.id))})
+	message = "" if not out.is_empty() else "No cards in this pack match."
+	set_entries(out)
+
+func draw_header() -> void:
+	var tf := UIKit.font("text")
+	var x := 60.0
+	var w := card.size.x - 120.0
+	if _random:
+		return
+	# Favourite toggle (web .pack-fav-toggle) with its Select prompt.
+	var on := PackFacts.favourite(pack_id)
+	var fav := ("★ Favourite pack" if on else "☆ Add to favourites")
+	var fw := tf.get_string_size(fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var fx := (card.size.x - fw - 48.0) / 2.0
+	UIKit.draw_prompt(card, "select", Rect2(fx, 88, 34, 34))
+	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffd76a") if on else UIKit.TEXT)
+	UIKit.draw_block(card, tf, Rect2(x, 134, w, 96), _summary, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	# Sort (web <select data-pack-sort>) and the registration count.
+	var label: String = "Sort by: " + SORTS[sort][1]
+	var lw := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var lx := (card.size.x - lw - 48.0) / 2.0
+	UIKit.draw_prompt(card, "y", Rect2(lx, 238, 34, 34))
+	card.draw_string(tf, Vector2(lx + 48, 264), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.TEXT)
+	if not _rows.is_empty():
+		var unregistered := 0
+		for r in _rows:
+			unregistered += 0 if _registered(int(r.id)) else 1
+		var line := "%d / %d cards unregistered · Odds per 9-card pack, rounded" % [unregistered, _rows.size()]
+		var lf := UIKit.fit_line(tf, line, w, 22, 18)
+		var sw := tf.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lf).x
+		card.draw_string(tf, Vector2((card.size.x - sw) / 2.0, 308), line, HORIZONTAL_ALIGNMENT_LEFT, -1, lf, UIKit.MUTED)
+
+func extra_legend() -> Array:
+	if _random:
+		return []
+	var list: Array = []
+	if not _rows.is_empty():
+		list.append(["y", "Sort"])
+	list.append(["select", "Favourite"])
+	return list
+
+func pad_button(name: String) -> void:
+	if busy or is_closing():
+		return
+	if name == "y" and not _rows.is_empty():
+		sort = (sort + 1) % SORTS.size()
+		sel = 0
+		Sfx.play("tick")
+		Pad.rumble(0.2, 0.1, 0.05)
+		_apply()
+		return
+	if name == "select" and not _random:
+		_toggle_favourite()
+		return
+	super(name)
+
+## web togglePackFavourite: the pack is starred for the run's duelist and saved with the settings.
+func _toggle_favourite() -> void:
+	var on := not PackFacts.favourite(pack_id)
+	busy = true
+	Sfx.play("press")
+	Pad.rumble(0.3, 0.2, 0.08)
+	await Game.command("settings", PackFacts.with_favourite(pack_id, on))
+	busy = false
+	var name := str(Rarity.pack_info(pack_id).get("name", ""))
+	if Game.last_ok:
+		favourite_changed.emit("★ %s added to favourites" % name if on else "%s removed from favourites" % name)

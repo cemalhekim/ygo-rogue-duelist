@@ -46,7 +46,7 @@ func draw_card(t: float) -> void:
 		var s: Dictionary = slots[i]
 		var r := _slot_rect(i)
 		var run = s.get("run")
-		var c: Dictionary = Game.character(_num(run.get("character"), -1)) if run is Dictionary else {}
+		var c: Dictionary = Game.character(num(run.get("character"), -1)) if run is Dictionary else {}
 		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 18, Color(1, 1, 1, 0.08)), r)
 		var head := "Slot %d" % int(s.get("slot", i + 1))
 		if not c.is_empty():
@@ -64,7 +64,7 @@ func draw_card(t: float) -> void:
 				card.draw_texture_rect_region(tex, inner, UIKit.cover(tex, inner.size))
 		var detail := "Empty"
 		if run is Dictionary:
-			detail = "Loop %d · Duel %d/9\n%s LP\nLast played: %s" % [_num(run.get("loop")) + 1, mini(9, _num(run.get("round")) + 1), _thousands(_num(run.get("lp"))), _last_played(run.get("last_played_at"))]
+			detail = "Loop %d · Duel %d/9\n%s LP\nLast played: %s" % [num(run.get("loop")) + 1, mini(9, num(run.get("round")) + 1), _thousands(num(run.get("lp"))), _last_played(run.get("last_played_at"))]
 		UIKit.draw_block(card, text_font, Rect2(r.position.x + 14, p.end.y + 12, r.size.x - 28, 112), detail, 24, UIKit.TEXT if run is Dictionary else UIKit.MUTED)
 		var action := "Replace this run" if run is Dictionary else "Start here"
 		if resume:
@@ -109,7 +109,7 @@ func _usable(i: int) -> bool:
 	return not resume or slots[i].get("run") is Dictionary
 
 ## JSON numbers arrive as floats and missing ones as null (web: r.loop||0).
-static func _num(v, fallback: int = 0) -> int:
+static func num(v, fallback: int = 0) -> int:
 	return int(v) if v is float or v is int else fallback
 
 static func _thousands(n: int) -> String:

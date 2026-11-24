@@ -16,6 +16,8 @@ var deck_view := {"tab": "All", "sort": "Newest", "filters": {}}
 ## Testing only (probe.gd "fail:<action>"): the next command with this action is refused without reaching the
 ## backend, so a probe can show the failure feedback.
 var fail_next := ""
+## Actions whose reply is only an answer, never a new state (web executeCommand's early return).
+const QUERIES := ["reward-progress", "pack-inspect", "card-sources", "cpu-catalog", "draft-duel-setup", "draft-random-cards"]
 var _card_by_name := {}
 var _card_by_id := {}
 
@@ -33,13 +35,16 @@ func load_content() -> void:
 ## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches
 ## it as the web's applyCommandUpdate (state-update.js) does: runPatch merges into the run, settings replace the settings,
 ## a duelResponse joins the mobile duel's responses.
-func command(action: String, value: Variant = null) -> Variant:
+## `refusable`: the screen shows a rule refusal to the player (via last_error); without it every failure is an ERROR in
+## the log (Backend._request).
+func command(action: String, value: Variant = null, refusable: bool = false) -> Variant:
 	if action == fail_next:
 		fail_next = ""
 		last_ok = false
+		last_error = ""
 		await get_tree().create_timer(0.6).timeout
 		return null
-	var reply = await Backend.campaign(action, value)
+	var reply = await Backend.campaign(action, value, refusable)
 	last_ok = reply is Dictionary
 	last_error = ""
 	if not last_ok:
@@ -47,6 +52,9 @@ func command(action: String, value: Variant = null) -> Variant:
 		var colon := e.find(": ")
 		last_error = e.substr(colon + 2) if colon >= 0 and e.substr(0, colon).ends_with("Error") else e
 		return null
+	# Queries answer with their result only and leave the state alone (web executeCommand).
+	if action in QUERIES:
+		return reply.get("result")
 	if action in ["finish", "new", "restart-run"]:
 		deck_view.tab = "All"
 		deck_view.filters = {}

@@ -18,15 +18,15 @@ func show_characters() -> void:
 	s.started.connect(show_run)
 	_swap(s)
 
-## After `new` (web beginNew): a fixed deck (Copycat, the Dueling Engine's standard variant) goes to the route map
-## (not built yet: the placeholder names the run); every other run goes to the deck editor, through the pack opening
+## After `new` (web beginNew): a fixed deck (Copycat, the Dueling Engine's standard variant) goes to the route map;
+## every other run goes to the deck editor, through the pack opening
 ## theatre when it has packs to open (web openDraftPack(0)), else with the Starting deck window over it.
 func show_run() -> void:
 	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
 	var packs: Array = run.get("packs") if run.get("packs") is Array else []
 	var ids: Array = run.get("pack_ids") if run.get("pack_ids") is Array else []
 	if DeckRules.fixed(run):
-		show_placeholder()
+		show_route_map()
 		return
 	if packs.is_empty() or ids.size() < packs.size():
 		var editor := show_deck_editor()
@@ -41,16 +41,28 @@ func show_run() -> void:
 	theatre.done.connect(show_deck_editor)
 	_swap(theatre)
 
-## The draft stage (web go('draft')): B returns to the title, Next duel to the route map (the placeholder for now),
-## whose B comes back here (web screenBack from routes to the previous draft screen).
+## The draft stage (web go('draft')): B returns to the title, Next duel to the route map, whose B comes back here (web
+## screenBack from routes to the previous draft screen).
 func show_deck_editor() -> DeckEditor:
 	var e := DeckEditor.new()
 	e.back.connect(show_title)
-	e.next_duel.connect(func(): show_placeholder(show_deck_editor))
+	e.next_duel.connect(func(): show_route_map(show_deck_editor))
 	_swap(e)
 	return e
 
-## The route map's stand-in. B returns to `back_to` (the title, or the deck editor it came from).
+## The route map (web go('routes')). B returns to `back_to` (the deck editor it came from), else to the title (web: the
+## header's Menu); Select opens the deck editor; a started duel goes to the duel screen (not built yet: the
+## placeholder names the run, and its B returns to the title).
+func show_route_map(back_to: Callable = Callable()) -> RouteMap:
+	var m := RouteMap.new()
+	m.back_label = "Back" if back_to.is_valid() else "Menu"
+	m.back.connect(back_to if back_to.is_valid() else show_title)
+	m.edit_deck.connect(show_deck_editor)
+	m.duel_started.connect(func(): show_placeholder())
+	_swap(m)
+	return m
+
+## The stand-in for the screens not built yet. B returns to `back_to` (the title by default).
 func show_placeholder(back_to: Callable = Callable()) -> RunPlaceholder:
 	var p := RunPlaceholder.new()
 	p.back.connect(back_to if back_to.is_valid() else show_title)
@@ -76,16 +88,19 @@ func _on_open(action: String, title: TitleScreen) -> void:
 		_:
 			print("open ", action)
 
-## web load-slot: select the slot, then the screen of the run's stage. Only the draft stage (the deck editor) is built;
-## the other stages show the placeholder until their screens arrive.
+## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft) or the route map
+## (routes); the other stages (duel, shop, ending) show the placeholder until their screens arrive.
 func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	dialog.busy = true
-	await Game.command("select-slot", slot)
+	await Game.command("select-slot", slot, true)
 	dialog.busy = false
 	if not Game.last_ok or not Game.state.get("run") is Dictionary:
 		dialog.status = "This slot has no valid saved run."
 		return
-	if str(Game.state.run.get("stage", "")) == "draft":
+	var stage := str(Game.state.run.get("stage", ""))
+	if stage == "draft":
 		show_deck_editor()
+	elif stage == "routes":
+		show_route_map()
 	else:
 		show_placeholder()

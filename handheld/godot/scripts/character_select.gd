@@ -205,7 +205,7 @@ func _begin(slot: int, replace: bool) -> void:
 	var top: Modal = modals[-1]
 	top.status = "Starting run…"
 	var i := _index()
-	await Game.command("new", {"character": i, "level": Game.remembered_level(i), "variant": panel.variant, "slot": slot, "replace": replace})
+	await Game.command("new", {"character": i, "level": Game.remembered_level(i), "variant": panel.variant, "slot": slot, "replace": replace}, true)
 	_starting = false
 	if Game.last_ok and Game.state.get("run") is Dictionary:
 		started.emit()

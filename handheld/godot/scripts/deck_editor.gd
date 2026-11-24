@@ -253,7 +253,7 @@ func _toggle() -> void:
 	busy = true
 	var from := pane.slot_of(i)
 	var to_pane := deck_pane if pane == coll_pane else coll_pane
-	await Game.command("toggle", i)
+	await Game.command("toggle", i, true)
 	busy = false
 	if not Game.last_ok:
 		_refuse(tile, Game.last_error if Game.last_error != "" else "The deck could not be changed.")
@@ -283,7 +283,7 @@ func _cycle_mark(id: int) -> void:
 	var r := DeckRules.run()
 	var next := DeckRules.next_mark(DeckRules.mark(r, id))
 	busy = true
-	await Game.command("mark", [id, next])
+	await Game.command("mark", [id, next], true)
 	busy = false
 	if not Game.last_ok:
 		toast(Game.last_error if Game.last_error != "" else "The mark could not be changed.")

@@ -20,6 +20,8 @@ var id := 0
 var tier := ""
 var fresh := false
 var title := ""
+## Drawn under the picture instead of the name (the pack details window's pull chance, "12%").
+var caption := ""
 var turned := false
 var focused := false:
 	set(v):
@@ -150,7 +152,10 @@ func _draw() -> void:
 	var name_box := Rect2(6, img.end.y + 2, size.x - 12, name_h - 4)
 	if face_up and name_h >= 20.0:
 		# The theatre sizes the name box so every name of the pack fits at 18 px or more (name_height()).
-		UIKit.draw_block(self, UIKit.font("text"), name_box, title, NAME_START, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
+		if caption != "":
+			UIKit.draw_block(self, UIKit.font("display"), name_box, caption, 30, Color("efca79"), HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
+		else:
+			UIKit.draw_block(self, UIKit.font("text"), name_box, title, NAME_START, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
 	if face_up:
 		_draw_foil(img)
 		if t == "ultra":

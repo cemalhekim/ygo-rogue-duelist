@@ -11,8 +11,9 @@ const FILES := {
 	"tick": "sound/flip.wav", "press": "sound/set.wav", "open": "sound/activate.wav", "back": "sound/shuffle.wav",
 	"pack-rustle": "assets/sfx/pack-rustle.wav", "card-reveal": "assets/sfx/card-reveal.wav",
 	"rare-shimmer": "assets/sfx/rare-shimmer.wav", "pack-rare": "assets/sfx/pack-rare.mp3",
+	"diceroll": "sound/diceroll.wav", "specialsummon": "sound/specialsummon.wav", "nextturn": "sound/nextturn.wav",
 }
-const VOLUME := {"tick": -14.0, "press": -8.0, "open": -6.0, "back": -12.0, "rare-shimmer": -9.0, "card-reveal": -7.0, "pack-rustle": -6.0, "pack-rare": -6.0}
+const VOLUME := {"tick": -14.0, "press": -8.0, "open": -6.0, "back": -12.0, "rare-shimmer": -9.0, "card-reveal": -7.0, "pack-rustle": -6.0, "pack-rare": -6.0, "diceroll": -14.0, "specialsummon": -10.0, "nextturn": -10.0}
 
 func _ready() -> void:
 	for i in 8:

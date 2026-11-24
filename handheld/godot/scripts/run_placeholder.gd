@@ -1,6 +1,6 @@
 class_name RunPlaceholder
 extends Control
-## Stand-in for the route map (the run screens after the deck editor): names the run's duelist and stage from
+## Stand-in for the run screens not built yet (the duel, the shop, the ending): names the run's duelist and stage from
 ## Game.state.run. B goes back (to the title, or to the deck editor it came from).
 
 signal back
@@ -44,7 +44,7 @@ func _draw_content() -> void:
 	UIKit.draw_outlined(_content, f, "Run started", box.get_center().x, box.position.y + 350, box.size.x - 60, 64, Color(UIKit.TEXT, k), 24)
 	var line := "%s · Stage: %s" % [str(c.get("name", "?")), str(run.get("stage", "?"))]
 	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 380, box.size.x - 80, 50), line, 34, Color(UIKit.TEXT, k))
-	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), "The route map arrives with the next update.", 24, Color(UIKit.MUTED, k))
+	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), "This screen arrives with the next update.", 24, Color(UIKit.MUTED, k))
 
 var _dialog: Modal
 

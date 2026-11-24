@@ -112,7 +112,7 @@ func _process(_delta: float) -> void:
 		if msg is Dictionary:
 			_reply.emit(int(msg.get("id", 0)), msg)
 
-func _request(msg: Dictionary) -> Variant:
+func _request(msg: Dictionary, refusable: bool = false) -> Variant:
 	if not ready_ok:
 		await connected
 	_next += 1
@@ -125,18 +125,21 @@ func _request(msg: Dictionary) -> Variant:
 			var reply: Dictionary = r[1]
 			if not reply.get("ok", false):
 				last_error = str(reply.get("error", ""))
-				# A campaign refusal is a game answer ("Maximum three copies of a card."), shown by the screen; only the
-				# duel engine's failures are errors.
-				if msg.get("op") == "campaign":
+				# A rule refusal (the campaign raises ValueError with the player-facing message, "Maximum three copies of a
+				# card.") is a game answer the calling screen shows, and stays quiet only when that screen asked to handle
+				# refusals. Any other failure (another exception type, a refusal nobody handles, a duel engine failure) is
+				# an error in the log.
+				if msg.get("op") == "campaign" and refusable and last_error.begins_with("ValueError: "):
 					print("Backend campaign refused: ", last_error)
 				else:
-					push_error("Backend %s failed: %s" % [msg.get("op"), reply.get("error")])
+					push_error("Backend %s %s failed: %s" % [msg.get("op"), msg.get("action", msg.get("method", "")), last_error])
 				return null
 			return reply.get("result")
 	return null
 
-func campaign(action: String, value: Variant = null) -> Variant:
-	return await _request({"op": "campaign", "action": action, "value": value})
+## `refusable`: the caller shows the campaign's rule refusals (ValueError messages) to the player, so they are not errors.
+func campaign(action: String, value: Variant = null, refusable: bool = false) -> Variant:
+	return await _request({"op": "campaign", "action": action, "value": value}, refusable)
 
 func duel(method: String, args: Array = []) -> Variant:
 	return await _request({"op": "duel", "method": method, "args": args})
