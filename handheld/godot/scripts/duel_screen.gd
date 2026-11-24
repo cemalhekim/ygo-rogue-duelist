@@ -193,7 +193,7 @@ func sync() -> void:
 func answered() -> void:
 	busy = true
 	for m in modals.duplicate():
-		if m is DuelActionMenu or m is DuelPhaseBar or m is DuelPromptDialog or m is DuelPileDialog or m is CardDialog:
+		if m is DuelActionMenu or m is DuelPhaseBar or m is DuelPromptUI or m is DuelPileDialog or m is CardDialog:
 			m.close()
 	commands.glow()
 	hand.focus = -1

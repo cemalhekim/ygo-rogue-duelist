@@ -33,11 +33,13 @@ extends Node
 ##                       first randomized card in your hand; "defence": your first face-up defence monster; "act:Set":
 ##                       your first card offering that action; "noact": your first hand card with only Inspect)
 ##   duel:redeal=<n>     debug only: restarts the duel with n cards in your opening hand (not saved in the run)
+##   duel:deal / duel:do / duel:seekui   prompt-screen set-ups (probe_prompts.gd)
 ## Every step is printed ("probe: <step> (<screen class>)"). A shot waits for the next drawn frame; when the window does
 ## not draw (covered by a full-screen app on macOS) it draws the frame itself.
 
 var _no_draw := false
 var _duel_steps: ProbeDuel
+var _prompt_steps: ProbePrompts
 
 
 func _ready() -> void:
@@ -81,6 +83,10 @@ func _ready() -> void:
 			Pad.inject_hold(step.substr(5), true)
 		elif step.begins_with("release:"):
 			Pad.inject_hold(step.substr(8), false)
+		elif step.begins_with("duel:") and ProbePrompts.handles(step.substr(5)):
+			if _prompt_steps == null:
+				_prompt_steps = ProbePrompts.new(get_tree())
+			await _prompt_steps.run(step.substr(5))
 		elif step.begins_with("duel:"):
 			if _duel_steps == null:
 				_duel_steps = ProbeDuel.new(get_tree())

@@ -106,6 +106,11 @@ func _draw_banner() -> void:
 	var bh := maxf(fs * 1.5, 80.0)
 	var full := Rect2(FIELD_CENTER.x - w / 2.0 - 60, FIELD_CENTER.y - bh / 2.0, w + 120, bh)
 	var band := Rect2(FIELD_CENTER.x - full.size.x * open / 2.0, full.position.y, full.size.x * open, bh)
+	# A phase pill the band only partly covers is covered whole, so no half label shows at its edges as it wipes.
+	for i in DuelBoard.PHASES.size():
+		var pill := DuelBoard.phase_rect(i)
+		if band.intersects(pill) and not band.encloses(pill):
+			band = band.merge(Rect2(pill.position.x - 3, band.position.y, pill.size.x + 6, bh))
 	draw_rect(band, Color(0.02, 0.05, 0.08))
 	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
 	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))

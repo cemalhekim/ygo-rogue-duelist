@@ -31,14 +31,14 @@ func run(what: String) -> void:
 		# The open answer window gets the engine's own choice; the step does not wait for it to resolve (so a following
 		# duel:until can catch its cues).
 		var top = screen.modals[-1] if not screen.modals.is_empty() else null
-		if top is DuelPromptDialog:
+		if top is DuelPromptUI:
 			var r = await Backend.duel("auto")
 			if r is Dictionary:
 				flow.answer(r)
 		print("probe: answer ", top.get_script().get_global_name() if top else "nothing")
 	elif what == "close":
 		for m in screen.modals.duplicate():
-			if not m is DuelPromptDialog:
+			if not m is DuelPromptUI:
 				m.close()
 		await tree.create_timer(0.3).timeout
 	elif what.begins_with("seek="):
@@ -63,7 +63,7 @@ func run(what: String) -> void:
 			var top = screen.modals[-1] if not screen.modals.is_empty() else null
 			var args := what.substr(11).split("=")
 			var want := args[0]
-			if top is DuelPromptDialog and (want == "any" or (want == "other" and int(top.kind) != _last_prompt) or (want.is_valid_int() and int(top.kind) == int(want))):
+			if top is DuelPromptUI and (want == "any" or (want == "other" and int(top.kind) != _last_prompt) or (want.is_valid_int() and int(top.kind) == int(want))):
 				found = int(top.kind)
 				_last_prompt = found
 				break

@@ -1,13 +1,12 @@
 class_name DuelPromptDialog
-extends Modal
-## The one generic answer window for every engine prompt that is not your Main or Battle Phase command (web
-## promptMarkup's .prompt panel), until the dedicated prompt screens replace it: the web's heading and notice, then
+extends DuelPromptUI
+## The generic answer window (web promptMarkup's .prompt panel), kept as the fallback behind the dedicated prompt
+## screens (DuelPrompts): a prompt type they do not know, "Attack directly?", and any prompt after two refused answers.
+## It covers the board: the web's heading and notice, then
 ## either the engine's labelled choices as buttons (chain windows, yes/no, options, positions, zones, numbers, card
 ## names; paged with LT/RT when many) or, for card picks (cards, tributes, materials), Types and Attributes, the
 ## candidates as tiles you mark with A and send with "Confirm selection". Cancel / Finish appear where the engine allows
 ## them, and B means the same then. `answer` carries the response the web would send.
-
-signal answer(response: Dictionary)
 
 const SIZE := Vector2(1560, 860)
 const ROWS := 7
@@ -15,9 +14,6 @@ const TILE := Vector2(150, 219)
 const TILE_COLS := 8
 const NAMES := {15: "Choose card(s)", 20: "Choose tribute(s)", 23: "Choose materials", 26: "Choose materials", 12: "Activate effect?", 19: "Choose position", 14: "Choose effect"}
 
-var m: Dictionary
-var info: Dictionary
-var kind := 0
 ## "list" (choices as buttons), "pick" (tiles to mark), "auto" (one button: the engine's legal default).
 var mode := "list"
 ## Buttons: [{label, response}] (list mode) or the confirm/cancel row (pick mode).
@@ -33,17 +29,14 @@ var _buttons: Array[GameButton] = []
 var _textures := {}
 ## web placeSet: the zones a several-zone place prompt still needs (0: an ordinary list).
 var place_count := 0
-## The answer sent was a cancel / decline (the screen guards the Battle Phase after it, web guardBattleAfterCancel).
-var cancelled := false
 var _sum_asked := 0
 
 ## `refused`: how many answers the engine refused for this same prompt; from two on, a last row offers the engine's
 ## own legal answer, so no prompt can dead-end.
-func _init(prompt: Dictionary, prompt_info: Dictionary, refused: int = 0) -> void:
-	m = prompt
-	info = prompt_info
-	kind = int(m.get("type", 0))
-	super(SIZE, _heading())
+func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary, refused: int = 0) -> void:
+	super(owner, prompt, prompt_info, SIZE, "")
+	title = _heading()
+	dim = true
 	var choices: Array = info.get("choices", []) if info.get("choices") is Array else []
 	if kind in [DuelActions.M_CARD, DuelActions.M_TRIBUTE, DuelActions.M_SUM, DuelActions.M_RACE, DuelActions.M_ATTRIB]:
 		mode = "pick"
@@ -366,10 +359,7 @@ func _places_response() -> Dictionary:
 	return {"type": first.get("type"), "places": places}
 
 func _send(response: Dictionary) -> void:
-	if response.is_empty():
-		return
-	busy = true
-	answer.emit(response)
+	send(response)
 
 func draw_card(_time: float) -> void:
 	var tf := UIKit.font("text")

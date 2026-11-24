@@ -51,7 +51,7 @@ func answer(response: Dictionary) -> bool:
 		await _hand_over()
 		return false
 	refusals = 0
-	print("duel: answer accepted (prompt %d): %s" % [kind, JSON.stringify(response)])
+	print("duel: answer accepted (prompt %d): %s" % [kind, JSON.stringify(DuelSession._ints(response))])
 	await _run(true)
 	return true
 
@@ -80,6 +80,7 @@ func _run(player_action: bool) -> void:
 		var plan = await Backend.duel("playerPlan", [chain_mode, _setting("autoPlacement", true), _setting("autoPickSingle", true), clampi(int(_setting("manualResponseWindow", 200)), 0, 2000)])
 		if plan is Dictionary and plan.get("response") is Dictionary:
 			await _wait(float(plan.get("delay", 50)) / 1000.0)
+			print("duel: answered for you (prompt %d): %s" % [int(m.get("type", -1)), JSON.stringify(DuelSession._ints(plan.response))])
 			if not await session.respond(plan.response) and session.failure == "refused":
 				screen.toast("Selection could not resolve: " + session.error)
 				break

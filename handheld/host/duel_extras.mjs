@@ -135,7 +135,7 @@ export async function playerPlan(d, mode, autoPlacement, autoPickSingle, manualM
 // (answers encoded like auto/choices), the card the prompt is about, and the two prompts the web words specially:
 // an attack target pick (selection hint 549) and "Attack directly?" (description 31). Read-only.
 export async function promptInfo(d) {
-  const [{promptContext}, {M, L}] = await Promise.all([web('prompt-context.js'), web('duel.js')]);
+  const [{promptContext}, {M, L}, {iconChoices}] = await Promise.all([web('prompt-context.js'), web('duel.js'), web('type-attribute-icons.js')]);
   const m = d.pending;
   if (!m) return null;
   const hint = Number(d.selectionHint);
@@ -144,17 +144,25 @@ export async function promptInfo(d) {
   const known = c => !!c?.code && !!(d.handRevealed?.(0, c) || d.knownFieldCard?.(0, c) || c.controller === 0 || c.location === L.GRAVE || c.location === L.DECK || (c.location !== L.HAND && c.location !== L.DECK && c.location !== L.EXTRA && c.position & 5));
   const cards = m.type === M.SELECT_UNSELECT_CARD ? [...(m.select_cards || []), ...(m.unselect_cards || [])] : (m.selects || m.cards || []);
   const material = [M.SELECT_SUM, M.SELECT_UNSELECT_CARD, M.SELECT_TRIBUTE].includes(m.type);
-  // ANNOUNCE_CARD lists the whole card pool; the generic list pages it.
+  // A Type / Attribute declaration offers the web's icon choices (type-attribute-icons.js iconChoices over the card
+  // list the web passes: the content cards, tokens left out). ANNOUNCE_CARD would list the whole card pool; the
+  // keyboard asks announceCards for the names instead.
+  const declare = [M.ANNOUNCE_RACE, M.ANNOUNCE_ATTRIB].includes(m.type);
+  const icons = declare ? iconChoices(m.type === M.ANNOUNCE_RACE ? 'race' : 'attribute', [...d.cards.values()].filter(c => !(c.data?.type & 0x4000)), m.available, m.count).map(x => ({bit: x.bit, name: x.name, icon: x.icon})) : [];
   return {
     notice,
     context: [M.SELECT_CHAIN, M.SELECT_EFFECTYN].includes(m.type) ? promptContext(d, m) : '',
     chainDepth: Number(d.chainDepth) || 0,
     known: cards.map(c => known(c)),
-    choices: encode(d.choices(m)),
+    choices: m.type === M.ANNOUNCE_CARD ? [] : encode(d.choices(m)),
+    icons,
     subject: Number(m.code || m.card?.code || (material ? d.materialSubject : 0)) || 0,
     attackTarget: m.type === M.SELECT_CARD && hint === 549 && d.attacker?.player === m.player,
     direct: [M.SELECT_YESNO, M.SELECT_EFFECTYN].includes(m.type) && Number(m.description) === 31,
     timeWizard: d.name(d.effect?.code) === 'Time Wizard',
+    // The card whose effect is resolving (MobileDuel.effect), for a question that names no card of its own.
+    effect: Number(d.effect?.code) || 0,
+    effectPlayer: Number(d.effect?.player) || 0,
   };
 }
 
@@ -162,4 +170,20 @@ export async function promptInfo(d) {
 export function sumValid(d, indices) {
   if (!Array.isArray(indices) || !indices.every(i => Number.isInteger(i) && i >= 0 && i < 256)) throw new Error('sumValid: bad indices');
   return !!d.pending && d.sumValid(d.pending, indices);
+}
+
+// web announce-search over the ANNOUNCE_CARD prompt's choices (engine.choices: the cards whose data matches the
+// prompt's opcodes, i.e. only the names the effect lets you declare), filtered by the typed text without regard to
+// case as the web filters its buttons. One page at a time: {total, cards: [{code, name}]}. Read-only; the arguments
+// are validated (text up to 40 characters, a page of at most 50).
+export async function announceCards(d, query, offset, limit) {
+  const {M} = await web('duel.js');
+  if (typeof query !== 'string' || query.length > 40) throw new Error('announceCards: bad query');
+  if (!Number.isInteger(offset) || offset < 0 || offset > 100000) throw new Error('announceCards: bad offset');
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('announceCards: bad limit');
+  const m = d.pending;
+  if (!m || m.player !== 0 || m.type !== M.ANNOUNCE_CARD) return {total: 0, cards: []};
+  const q = query.toLowerCase();
+  const all = d.choices(m).filter(c => c.label.toLowerCase().includes(q));
+  return {total: all.length, cards: all.slice(offset, offset + limit).map(c => ({code: Number(c.code), name: c.label}))};
 }

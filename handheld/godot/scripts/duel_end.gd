@@ -10,6 +10,9 @@ extends Control
 ## run's next stage); `note` a toast for the next screen (a beaten relicless challenge).
 signal done(to: String, note: String)
 
+## Columns 3 to 7 of the mat with a margin: the phase row's full width.
+const BAND := Rect2(845, 340, 690, 260)
+
 var session: DuelSession
 var winner := -1
 ## "", "defeat" / "won" (overlay), "saving", "failed" (A tries again), "result"
@@ -50,8 +53,11 @@ func _record() -> void:
 	var lp: Array = session.snap.get("lp", [0, 0])
 	var fin = session.snap.get("finished")
 	var events = await Backend.duel("summary")
-	if not events is Array:
+	if not events is Array and not _quitting():
 		events = await Backend.duel("summary")
+	# The game is closing (the host already left): nothing more is asked or reported; the run resumes the duel.
+	if _quitting():
+		return
 	if not events is Array:
 		push_error("Duel summary could not be read: " + Backend.last_error)
 		result_text = "The duel summary could not be read, so the result is not recorded yet: " + Backend.last_error
@@ -65,6 +71,8 @@ func _record() -> void:
 		return
 	var relicless := str(session.run().get("secret_challenge", "")) == "relicless"
 	await Game.command("finish", {"winner": winner, "lp": int(lp[0]) if lp.size() > 0 else 0, "reason": int(fin.get("reason", 0)) if fin is Dictionary else 0, "events": events})
+	if _quitting():
+		return
 	if not Game.last_ok:
 		push_error("Duel result could not be recorded: " + Game.last_error)
 		result_text = "The duel result could not be recorded: " + Game.last_error
@@ -76,6 +84,11 @@ func _record() -> void:
 	_note = "Angry Grandpa is beaten! Your run continues with your relics." if relicless and not secret else ""
 	result_text = "+%s coins" % _thousands(int(session.run().get("last_gold", 0))) if winner == 0 else ""
 	stage = "result"
+
+## The game is closing: the host answers nothing more (Backend.shutdown), so a failed read is no error.
+func _quitting() -> bool:
+	var screen = get_parent()
+	return Backend._stopping or not is_instance_valid(screen) or screen.get("closing") == true
 
 static func _thousands(n: int) -> String:
 	var s := str(n)
@@ -113,17 +126,18 @@ func _draw() -> void:
 	var lost := winner != 0
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.0, 0.02, 0.62 * a) if lost else Color(0.0, 0.04, 0.06, 0.45 * a))
 	var f := UIKit.font("display")
-	var cx := 1171.0
+	var cx := BAND.get_center().x
 	if lost:
-		# An opaque band behind the title, so the phase row under it never shows through.
-		# Columns 3 to 7 only, so the piles' labels either side stay whole.
-		draw_rect(Rect2(845, 340, 672, 260), Color(0.06, 0.0, 0.02, 0.96 * a))
+		# An opaque band behind the title over the whole phase row (columns 3 to 7, 850-1530), so no phase pill shows
+		# through or beside it; the piles' labels in columns 2 and 8 stay whole.
+		draw_rect(BAND, Color(0.06, 0.0, 0.02, 0.96 * a))
 		UIKit.draw_outlined(self, f, "DUEL LOST", cx, 400, 1200, 46, Color(1.0, 0.75, 0.75, a), 46)
 		draw_rect(Rect2(cx - 280, 430, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
 		UIKit.draw_outlined(self, f, "DEFEAT", cx, 540, 1200, 120, Color(1.0, 0.33, 0.3, a), 120)
 		draw_rect(Rect2(cx - 280, 570, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
 	if stage in ["result", "failed"] and result_text != "":
-		# Between the Graveyard columns (2 and 8) so no pile label is cut.
-		var box := Rect2(cx - 300, 640 if lost else 400, 600, 130)
+		# Between the Graveyard columns (2 and 8) so no pile label is cut; a win's box spans the whole phase row so no
+		# pill is left beside it.
+		var box := Rect2(BAND.position.x, 640 if lost else 400, BAND.size.x, 130)
 		draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.95), 18, Color(1.0, 0.84, 0.3, 0.7)), box)
 		UIKit.draw_block(self, f, box.grow(-24), result_text, 56, UIKit.GOLD if not lost else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

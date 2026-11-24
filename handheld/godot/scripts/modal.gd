@@ -19,6 +19,7 @@ var busy := false
 var status := ""
 var _shown := Spring.new(0.0, 220.0, 22.0)
 var _closing := false
+var _close_age := 0.0
 var _t := 0.0
 
 func _init(card_size: Vector2, heading: String) -> void:
@@ -50,12 +51,16 @@ func close() -> void:
 	_shown.target = 0.0
 	Pad.lock()
 	closed.emit()
-	await get_tree().create_timer(0.22).timeout
-	queue_free()
 
 func _process(dt: float) -> void:
 	_t += dt
 	_shown.step(dt)
+	# A closing dialog frees itself once it has faded (no SceneTree timer is left waiting if the game quits meanwhile).
+	if _closing:
+		_close_age += dt
+		if _close_age >= 0.22:
+			queue_free()
+			return
 	var k := clampf(_shown.value, 0.0, 1.2)
 	card.scale = Vector2.ONE * lerpf(0.86, 1.0, k)
 	card.modulate.a = clampf(_shown.value * 1.4, 0.0, 1.0)

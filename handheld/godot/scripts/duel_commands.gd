@@ -21,16 +21,16 @@ func your_prompt() -> void:
 		s._apply_focus()
 		return
 	var info = await Backend.duel("promptInfo")
-	var ui := DuelPrompts.ui_for(s.session.pending(), info if info is Dictionary else {}, s.flow.refusals)
+	var ui := DuelPrompts.ui_for(s, s.session.pending(), info if info is Dictionary else {}, s.flow.refusals)
 	ui.answer.connect(_prompt_answer.bind(ui))
 	s.busy = false
 	s.push(ui)
 
-func _prompt_answer(response: Dictionary, ui: Modal) -> void:
+func _prompt_answer(response: Dictionary, ui: DuelPromptUI) -> void:
 	if response.get("auto", false):
 		var r = await Backend.duel("auto")
 		response = r if r is Dictionary else {}
-	if ui.get("cancelled") == true:
+	if ui.cancelled:
 		s.actions.guard_battle()
 		s.after(0.51, s._update_legend)
 	if response.is_empty():

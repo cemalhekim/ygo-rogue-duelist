@@ -17,7 +17,7 @@ import readline from 'node:readline';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid} from './duel_extras.mjs';
+import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid, announceCards} from './duel_extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -62,7 +62,8 @@ const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary',
 // from the campaign here), the card panel's stat forecast (mobile.js summonedStats / activeEffects through the CPU
 // module's smartContext), and the duel loop's reads (duel_extras.mjs): takeCues empties the presentation queue the web
 // animates (engine.visuals.splice(0)), playerPlan is scheduleAI's automatic answer for your prompt, promptInfo the
-// prompt's texts and labelled choices, sumValid a Sum prompt's check. Arguments are validated; all return plain data
+// prompt's texts and labelled choices (and the Type / Attribute icon choices), sumValid a Sum prompt's check,
+// announceCards a page of the names a card-name declaration may take. Arguments are validated; all return plain data
 // and none can change cards or scripts.
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
@@ -85,6 +86,7 @@ async function handle(msg) {
       if (msg.method === 'playerPlan') return playerPlan(d, ...(msg.args || []));
       if (msg.method === 'promptInfo') return promptInfo(d);
       if (msg.method === 'sumValid') return sumValid(d, ...(msg.args || []));
+      if (msg.method === 'announceCards') return announceCards(d, ...(msg.args || []));
       const args = decode(msg.args || []);
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const fn = d[msg.method];
