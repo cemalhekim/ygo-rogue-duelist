@@ -25,9 +25,11 @@ var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
 var _toast: Toast
-var _bg: Control
+var _bg: DuelBackdrop
 ## Stat forecasts already asked for this snapshot, by focus key.
 var _forecasts := {}
+## Counts snapshot changes, so a forecast asked before one is not stored after it.
+var _generation := 0
 var _frame: Control
 var _loading: Control
 var _in := Spring.new(0.0, 150.0, 19.0)
@@ -38,10 +40,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = Control.new()
-	_bg.size = Vector2(1920, 1080)
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bg.draw.connect(_draw_background.bind(_bg))
+	_bg = DuelBackdrop.new()
 	add_child(_bg)
 	lp_bar = DuelLpBar.new()
 	lp_bar.session = session
@@ -87,13 +86,13 @@ func _ready() -> void:
 func _start() -> void:
 	var ok := await session.start(resume)
 	if not ok:
-		print("Duel start failed, retrying as a resume: ", session.error)
-		ok = await session.start(true)
+		print("Duel start failed, retrying as a resume on a fresh engine: ", session.error)
+		ok = await session.start(true, true)
 	if not ok:
 		failed.emit("Duel could not start: " + (session.error if session.error != "" else "unknown error"))
 		return
 	_loading.visible = false
-	_bg.queue_redraw()
+	_bg.show_scene()
 	rail.refresh()
 	lp_bar.refresh(true)
 	board.refresh(true)
@@ -116,6 +115,7 @@ func _on_changed() -> void:
 	if busy and _loading.visible:
 		return
 	_forecasts.clear()
+	_generation += 1
 	rail.refresh()
 	lp_bar.refresh()
 	board.refresh()
@@ -125,6 +125,7 @@ func _on_changed() -> void:
 
 func _set_shown(v: float) -> void:
 	detail.position.x = lerpf(-DuelDetail.AREA.size.x - 20.0, 0.0, v)
+	rail.position.x = lerpf(-DuelRail.AREA.end.x - 20.0, 0.0, v)
 	lp_bar.position.y = lerpf(-90.0, 0.0, v)
 	board.modulate.a = clampf(v * 1.4, 0.0, 1.0)
 	board.scale = Vector2.ONE * lerpf(0.92, 1.0, clampf(v, 0.0, 1.0))
@@ -203,7 +204,12 @@ func _ask_forecast(it: Dictionary, what: Dictionary) -> void:
 	if place.is_empty():
 		return
 	if not _forecasts.has(key):
-		_forecasts[key] = await Backend.duel("statForecast", place + [DuelLook.relics_negated()])
+		var asked := _generation
+		var reply = await Backend.duel("statForecast", place + [DuelLook.relics_negated()])
+		# A reply for an older snapshot is dropped: the duel changed while it was on its way.
+		if asked != _generation:
+			return
+		_forecasts[key] = reply
 	if focus.key == key and _forecasts.get(key) is Dictionary:
 		detail.set_forecast(_forecasts[key])
 
@@ -367,23 +373,6 @@ func _pop(m: Modal) -> void:
 	if not modals.is_empty():
 		modals[-1].covered = false
 	_update_legend()
-
-## web .duel background, then the opponent's scene (opponent-backgrounds.js) centred on the board and large enough to
-## reach every edge (vector-backgrounds.js centreOnBoard), and the hand strip's shade.
-func _draw_background(bg: Control) -> void:
-	var tex := Backend.texture("textures/bg.png")
-	if tex:
-		bg.draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
-	if not _loading.visible:
-		var scene := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
-		if scene:
-			var c := Vector2(1190, 462)
-			var side := 2.0 * maxf(maxf(c.x - 460.0, 1920.0 - c.x), maxf(c.y, 1080.0 - c.y))
-			UIKit.draw_clipped(bg, scene, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), Rect2(460, 0, 1460, 1080))
-	UIKit.draw_fade(bg, Rect2(0, 0, 1920, 1080), Color("031017aa"))
-	bg.draw_rect(Rect2(0, 0, 1920, 1080), Color("04171988"))
-	# web .hand: the strip under your hand darkens toward the bottom.
-	UIKit.draw_fade(bg, Rect2(460, 780, 1460, 300), Color("06121ed9"))
 
 func _draw_frame() -> void:
 	if not _live() or focus.current().is_empty() or _in.value < 0.6:

@@ -39,11 +39,14 @@ func setup() -> Dictionary:
 
 ## web startDuel: a fresh engine duel from the run's mobile_duel; `resume` replays its saved responses. False (and
 ## `error`) when the host refused.
-func start(resume: bool) -> bool:
+## `fresh`: the host builds a new engine first (the retry after a failed start).
+func start(resume: bool, fresh: bool = false) -> bool:
 	var d := setup()
 	if d.is_empty():
 		error = "No resumable mobile duel."
 		return false
+	if fresh:
+		await Backend.duel_reset()
 	# The web destroys the previous duel before starting the next one on the same engine.
 	await Backend.duel("destroy")
 	if not await _prepare_random(d):
@@ -64,7 +67,7 @@ func start(resume: bool) -> bool:
 	return true
 
 ## web prepareEngine: the engine learns the run's randomized cards before the duel starts. A deck holding one the
-## client could not load is refused rather than started as a different duel.
+## host could not install is refused rather than started as a different duel.
 func _prepare_random(d: Dictionary) -> bool:
 	var needed: Array = []
 	for key in ["deck", "enemy", "extra", "enemyExtra"]:
@@ -74,17 +77,18 @@ func _prepare_random(d: Dictionary) -> bool:
 	await Game.sync_random()
 	if needed.is_empty() and Game.random_cards.is_empty():
 		return true
+	# The host fetches the cards from the campaign itself and answers with the ids it installed.
+	var ids = await Backend.duel("prepareRandom")
+	if not ids is Array:
+		error = Backend.last_error
+		return false
 	var known := {}
-	for x in Game.random_cards:
-		known[int(x.card.id)] = true
+	for id in ids:
+		known[int(id)] = true
 	for id in needed:
 		if not known.has(id):
 			error = "The run's randomized cards could not be loaded."
 			return false
-	var n = await Backend.duel("prepareRandom", [Game.random_cards])
-	if n == null:
-		error = Backend.last_error
-		return false
 	return true
 
 ## Engine data the snapshot leaves out: Final Countdown turns and the opponent's revealed hand cards.

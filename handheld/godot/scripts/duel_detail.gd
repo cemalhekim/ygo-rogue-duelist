@@ -13,6 +13,7 @@ const PAD := 18.0
 const NAME_GOLD := Color("f2dc89")
 const BADGE := Color("95e4c8")
 const STATS := Color("ffeab6")
+const SOURCE_LINE := 44.0
 const ATTRIBUTES := {1: "EARTH", 2: "WATER", 4: "FIRE", 8: "WIND", 16: "LIGHT", 32: "DARK", 64: "DIVINE"}
 
 ## What the panel shows: {code, live (the snapshot card or {}), hidden (bool), title, note}.
@@ -132,7 +133,7 @@ func _text_rect() -> Rect2:
 	if _summoned != "":
 		y += 32.0
 	if not _sources.is_empty():
-		y += 44.0
+		y += SOURCE_LINE * _draw_sources(Vector2(PAD, y), false)
 	if not _genres.is_empty():
 		y += 40.0
 	return Rect2(PAD, y, AREA.size.x - 2 * PAD, AREA.size.y - y - PAD)
@@ -200,8 +201,7 @@ func _draw() -> void:
 		draw_string(sf, Vector2(PAD, y + 24), _summoned, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(sf, _summoned, AREA.size.x - 2 * PAD, 22, 18), Color("8fe3ff"))
 		y += 32.0
 	if not _sources.is_empty():
-		_draw_sources(Vector2(PAD, y))
-		y += 44.0
+		y += SOURCE_LINE * _draw_sources(Vector2(PAD, y))
 	if not _genres.is_empty():
 		var x := PAD
 		for path in _genres:
@@ -244,26 +244,32 @@ func _draw_info() -> void:
 	draw_multiline_string(f, Vector2(box.position.x, box.position.y + f.get_ascent(_text_fs)), _text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, _text_fs, -1, UIKit.TEXT, UIKit.WRAP)
 	_draw_hint(box)
 
-## web .active-effects: an icon per relic, curse or card that changes the monster, with its amount.
-func _draw_sources(at: Vector2) -> void:
+## web .active-effects: an icon per relic, curse or card that changes the monster, with its amount; the row wraps
+## onto further lines (nothing is left out). Returns the lines used.
+func _draw_sources(at: Vector2, draw := true) -> int:
 	var x := at.x
+	var y := at.y
+	var lines := 1
 	var f := UIKit.font("text")
 	for src in _sources:
-		var tex := Backend.texture(str(src.art))
 		var label := str(src.amount)
 		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0 if label != "" else 0.0)
-		if x + w > AREA.size.x - PAD:
-			break
-		var icon := Rect2(x, at.y + 2, 36, 36)
-		if tex:
-			if src.get("contain", false):
-				draw_texture_rect(tex, UIKit.contain(tex, icon), false)
-			else:
-				draw_texture_rect_region(tex, icon, UIKit.cover(tex, icon.size))
-		if label != "":
-			draw_string(f, Vector2(x + 42, at.y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
+		if x > at.x and x + w > AREA.size.x - PAD:
+			x = at.x
+			y += SOURCE_LINE
+			lines += 1
+		if draw:
+			var tex := Backend.texture(str(src.art))
+			var icon := Rect2(x, y + 2, 36, 36)
+			if tex:
+				if src.get("contain", false):
+					draw_texture_rect(tex, UIKit.contain(tex, icon), false)
+				else:
+					draw_texture_rect_region(tex, icon, UIKit.cover(tex, icon.size))
+			if label != "":
+				draw_string(f, Vector2(x + 42, y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
 		x += w + 10.0
-
+	return lines
 ## web cardBadges: the Monster Type, frame and Attribute icons, then "Effect Monster · Spellcaster · LIGHT".
 func _draw_badges(r: Rect2) -> void:
 	var x := r.position.x

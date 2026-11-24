@@ -16,15 +16,24 @@ export const decode = value => JSON.parse(JSON.stringify(value), (_k, v) => (typ
 export const ANSWER_METHODS = new Set(['auto', 'choices']);
 
 // random-cards.js prepareEngine: before a duel starts, the engine learns the run's randomized cards (their content
-// row, engine data and script), exactly as the web does in startDuel. `list` is the campaign's "random-cards" result
-// [{card, script}].
-export function prepareRandom(d, list) {
-  for (const {card, script} of list || []) {
-    d.cards.set(card.id, card);
-    d.data[card.id] = {...card.data, race: BigInt(card.data.race)};
-    d.scripts[`c${card.id}.lua`] = script;
+// row, engine data and script), exactly as the web does in startDuel. The cards come from the campaign process itself
+// ("random-cards", the same command the web sends), never from the client, and only ids in the randomized range
+// (random-cards.js isRandomCard: 191,000,000 to 200,999,999) are installed, so no real card can be replaced.
+// Returns the installed ids.
+export const isRandomCard = id => Number.isInteger(id) && id >= 191000000 && id < 201000000;
+export async function prepareRandom(d, campaign) {
+  const reply = await campaign('random-cards', null);
+  const list = reply?.result?.cards || [];
+  const ids = [];
+  for (const {card, script} of list) {
+    const id = Number(card?.id);
+    if (!isRandomCard(id) || typeof script !== 'string' || !card?.data) continue;
+    d.cards.set(id, card);
+    d.data[id] = {...card.data, race: BigInt(card.data.race)};
+    d.scripts[`c${id}.lua`] = script;
+    ids.push(id);
   }
-  return (list || []).length;
+  return ids;
 }
 
 // mobile.js summonedStats + activeEffects for the card panel: the stats a monster would have once on the field (relic
@@ -33,6 +42,11 @@ export function prepareRandom(d, list) {
 // {summoned: {atk, defense, faceUp} | null, sources: [{kind: 'relic'|'curse', key, atk, def} | {kind: 'card', code}]}.
 export async function statForecast(d, p, loc, seq, negated) {
   const [{smartContext}, {changesStats}, {L}] = await Promise.all([web('smart_policy.js'), web('active-effects.js'), web('duel.js')]);
+  // Client values reach the engine query only when they name a real place.
+  if (![0, 1].includes(p)) throw new Error('statForecast: player must be 0 or 1');
+  if (![L.DECK, L.HAND, L.MZONE, L.SZONE, L.GRAVE, L.REMOVED, L.EXTRA].includes(loc)) throw new Error('statForecast: unknown location');
+  if (!Number.isInteger(seq) || seq < 0 || seq > 255) throw new Error('statForecast: bad sequence');
+  if (typeof negated !== 'boolean') throw new Error('statForecast: negated must be a boolean');
   const out = {summoned: null, sources: []};
   const rows = d.query(p, loc) || [];
   const live = rows.find(c => c?.sequence === seq) || rows[seq];

@@ -57,10 +57,10 @@ async function engine() {
 }
 // The client may call these engine methods and read plain data paths; nothing else on the object is reachable.
 const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary', 'query', 'choices', 'deckCount', 'destroy']);
-// Two host methods do what the web client does on its own engine object and the allowlist cannot reach: teach the
-// engine the run's randomized cards before a start (random-cards.js prepareEngine), and the card panel's stat forecast
-// (mobile.js summonedStats / activeEffects through the CPU module's smartContext). Both return plain data.
-const HOST_METHODS = {prepareRandom, statForecast};
+// Two host methods (handled in handle() below) do what the web client does on its own engine object and the allowlist
+// cannot reach: teach the engine the run's randomized cards before a start (random-cards.js prepareEngine, cards fetched
+// from the campaign here), and the card panel's stat forecast (mobile.js summonedStats / activeEffects through the CPU
+// module's smartContext, arguments validated). Both return plain data.
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
   if (BLOCKED_KEYS.has(k)) throw new Error('path not allowed');
@@ -74,8 +74,11 @@ async function handle(msg) {
     case 'ping': return 'pong';
     case 'campaign': return campaign(msg.action, msg.value ?? null);
     case 'duel': {
-      const d = await engine(), args = decode(msg.args || []);
-      if (Object.hasOwn(HOST_METHODS, msg.method)) return HOST_METHODS[msg.method](d, ...args);
+      const d = await engine();
+      // Host methods take plain arguments (no BigInt reviver); prepareRandom takes none from the client at all.
+      if (msg.method === 'prepareRandom') return prepareRandom(d, campaign);
+      if (msg.method === 'statForecast') return statForecast(d, ...(msg.args || []));
+      const args = decode(msg.args || []);
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const fn = d[msg.method];
       if (typeof fn !== 'function') throw new Error(`no duel method ${msg.method}`);
@@ -84,6 +87,12 @@ async function handle(msg) {
       return ANSWER_METHODS.has(msg.method) ? encode(result) : result;
     }
     case 'duel.get': return at(await engine(), msg.path);
+    // web startDuel's retry: the duel object is dropped and the next call builds a fresh MobileDuel.
+    case 'duel.reset': {
+      if (duel) { try { duel.destroy(); } catch (e) { log('destroy before reset failed', e.message); } }
+      duel = null;
+      return true;
+    }
     default: throw new Error(`unknown op ${msg.op}`);
   }
 }

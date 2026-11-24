@@ -144,6 +144,10 @@ func campaign(action: String, value: Variant = null, refusable: bool = false) ->
 func duel(method: String, args: Array = []) -> Variant:
 	return await _request({"op": "duel", "method": method, "args": args})
 
+## Drops the host's duel engine; the next duel call builds a fresh one (web startDuel's retry on a new MobileDuel).
+func duel_reset() -> Variant:
+	return await _request({"op": "duel.reset"})
+
 func duel_get(path: String) -> Variant:
 	return await _request({"op": "duel.get", "path": path})
 
