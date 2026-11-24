@@ -24,7 +24,7 @@ func _init(heading: String, text: String, yes: String, no: String = "Cancel") ->
 func _process(dt: float) -> void:
 	super(dt)
 	for i in buttons.size():
-		buttons[i].focused = i == sel and not busy
+		buttons[i].focused = i == sel and not busy and not covered
 
 func draw_card(_time: float) -> void:
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(60, 100, card.size.x - 120, 130), message, 28, UIKit.TEXT)

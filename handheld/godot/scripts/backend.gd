@@ -11,6 +11,8 @@ signal _reply(id: int, msg: Dictionary)
 ## "game" folder next to the executable.
 var repo := ""
 var ready_ok := false
+## The message of the last refused request ("ValueError: …").
+var last_error := ""
 var _peer := StreamPeerTCP.new()
 var _pid := -1
 var _port := 0
@@ -122,7 +124,13 @@ func _request(msg: Dictionary) -> Variant:
 		if r[0] == id:
 			var reply: Dictionary = r[1]
 			if not reply.get("ok", false):
-				push_error("Backend %s failed: %s" % [msg.get("op"), reply.get("error")])
+				last_error = str(reply.get("error", ""))
+				# A campaign refusal is a game answer ("Maximum three copies of a card."), shown by the screen; only the
+				# duel engine's failures are errors.
+				if msg.get("op") == "campaign":
+					print("Backend campaign refused: ", last_error)
+				else:
+					push_error("Backend %s failed: %s" % [msg.get("op"), reply.get("error")])
 				return null
 			return reply.get("result")
 	return null

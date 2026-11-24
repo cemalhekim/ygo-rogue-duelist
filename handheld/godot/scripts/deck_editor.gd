@@ -12,10 +12,17 @@ signal next_duel
 const DECK_AT := Vector2(43, 256)
 const TILE_W := 106.0
 
-## Sort and filters stay as the player left them while the game runs (web deck-sort-preference.js keeps the sort).
-static var sort := "Newest"
-static var filters := {}
-var tab := "All"
+## The type tab, sort and filters live in Game.deck_view: kept across the run's screens, reset after a duel and for a
+## new run (Game.command), like the web's draftTab / draftSort / deckSearches.draft.
+var tab: String:
+	get: return Game.deck_view.tab
+	set(v): Game.deck_view.tab = v
+var sort: String:
+	get: return Game.deck_view.sort
+	set(v): Game.deck_view.sort = v
+var filters: Dictionary:
+	get: return Game.deck_view.filters
+	set(v): Game.deck_view.filters = v
 var header: DeckHeader
 var deck_pane: DeckPane
 var coll_pane: DeckPane
@@ -25,9 +32,9 @@ var modals: Array[Modal] = []
 ## The pane holding the focus.
 var pane: DeckPane
 var busy := false
-var _toast := ""
-var _toast_t := 0.0
-var _toast_layer: Control
+var _toast: Toast
+## Cards flying between the panes draw here, above both panes (each pane clips its own grid).
+var _fly: Control
 var _was_short := true
 var _in := Spring.new(0.0, 160.0, 19.0)
 var _legend_now: Array = []
@@ -45,12 +52,12 @@ func _ready() -> void:
 	next_button = GameButton.make("", Vector2(1592, 34), Vector2(280, 96))
 	next_button.font_size = 52
 	add_child(next_button)
-	_toast_layer = Control.new()
-	_toast_layer.size = Vector2(1920, 1080)
-	_toast_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_layer.z_index = 40
-	_toast_layer.draw.connect(_draw_toast)
-	add_child(_toast_layer)
+	_fly = Control.new()
+	_fly.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fly.z_index = 10
+	add_child(_fly)
+	_toast = Toast.new()
+	add_child(_toast)
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,14 +80,11 @@ func _process(dt: float) -> void:
 		p.modulate.a = k
 	deck_pane.position.y = DECK_AT.y + (1.0 - float(_in.value)) * 60.0
 	coll_pane.position.y = DECK_AT.y + (1.0 - float(_in.value)) * 90.0
-	if _toast_t > 0.0:
-		_toast_t -= dt
-		_toast_layer.queue_redraw()
 
 ## Rebuilds the panes from the run. `reset` goes back to the first pages (a tab, sort or filter change).
-func _refresh(reset: bool = false, arrivals: Dictionary = {}) -> void:
+func _refresh(reset: bool = false, arrivals: Array = []) -> void:
 	var r := DeckRules.run()
-	var list := DeckRules.order(r, tab, sort, filters)
+	var list := DeckRules.order_marked(r, tab, sort, filters)
 	var sides := DeckRules.split(r, list)
 	deck_pane.set_items(sides[0], reset, arrivals)
 	coll_pane.empty_text = "No Extra Deck cards to add." if tab == "Extra" else "Every card is in your deck."
@@ -97,10 +101,10 @@ func _refresh(reset: bool = false, arrivals: Dictionary = {}) -> void:
 		var copycat := bool(Game.character(int(r.get("character", -1))).get("copycat", false))
 		header.read_only = "Copycat’s borrowed deck is read-only." if copycat else "Dueling Engine’s fixed starter deck is read-only."
 	header.tab = tab
-	header.status = _status(list.size())
+	header.status = DeckHeader.status_line(sort, filters, list.size())
 	next_button.text = "%d/%d+" % [counts[0], minimum]
 	var short := _short()
-	next_button.disabled = short or (not DeckRules.fixed(r) and counts[0] > 60)
+	next_button.disabled = short or _too_many()
 	# web deckReadyFeedback: the count lights up the moment the deck reaches its minimum.
 	if _was_short and not short and not reset:
 		next_button.punch()
@@ -112,18 +116,10 @@ func _short() -> bool:
 	var r := DeckRules.run()
 	return not DeckRules.fixed(r) and DeckRules.counts(r)[0] < DeckRules.minimum(r)
 
-func _status(n: int) -> String:
-	var parts: Array = ["Sort: " + sort]
-	if filters.has("race"):
-		parts.append(filters.race)
-	if filters.has("attribute"):
-		parts.append(filters.attribute)
-	if filters.has("level"):
-		for l in DeckRules.LEVELS:
-			if l[0] == filters.level:
-				parts.append(l[1])
-	parts.append("%d cards" % n)
-	return " · ".join(parts)
+## web: the Next duel arrow is disabled with more than 60 Main Deck cards (no message).
+func _too_many() -> bool:
+	var r := DeckRules.run()
+	return not DeckRules.fixed(r) and DeckRules.counts(r)[0] > 60
 
 func _focus(p: DeckPane, k: int) -> void:
 	for other in [deck_pane, coll_pane]:
@@ -164,27 +160,16 @@ func _update_legend() -> void:
 			paging.append("rt")
 		if not paging.is_empty():
 			list.append([paging, "Page"])
-		list += [["start", "Next duel"], ["b", "Back"]]
+		# A disabled action shows no glyph: Start does nothing over 60 cards (below the minimum it tells why).
+		if not _too_many():
+			list.append(["start", "Next duel"])
+		list.append(["b", "Back"])
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
 
 func toast(text: String) -> void:
-	_toast = text
-	_toast_t = 2.4
-	_toast_layer.queue_redraw()
-
-## A short message over the grid (web toast()).
-func _draw_toast() -> void:
-	if _toast_t <= 0.0:
-		return
-	var a := clampf(_toast_t / 0.3, 0.0, 1.0) * clampf((2.4 - _toast_t) / 0.15, 0.0, 1.0)
-	var f := UIKit.font("text")
-	var fs := UIKit.fit_line(f, _toast, 1200, 32, 18)
-	var w := f.get_string_size(_toast, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var r := Rect2(960 - w / 2.0 - 36, 560 + (1.0 - a) * 16.0, w + 72, 72)
-	_toast_layer.draw_style_box(UIKit.panel(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("ffe09b"), 0.6 * a)), r)
-	_toast_layer.draw_string(f, Vector2(r.position.x + 36, r.position.y + 47), _toast, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, a))
+	_toast.show_text(text)
 
 func pad_dir(d: Vector2i) -> void:
 	if not modals.is_empty():
@@ -216,9 +201,13 @@ func pad_button(name: String) -> void:
 			var i := _focused_index()
 			if i >= 0:
 				pane.focused_tile().punch()
-				_push(CardDialog.new(int(DeckRules.pool(DeckRules.run())[i])))
+				var dialog := DeckCardDialog.new(int(DeckRules.pool(DeckRules.run())[i]))
+				dialog.mark_requested.connect(_cycle_mark)
+				_push(dialog)
 		"y":
-			var menu := DeckMenu.new(sort, filters, DeckRules.races(DeckRules.run()), _count, DeckRules.fixed(DeckRules.run()))
+			var r := DeckRules.run()
+			var has_random := DeckRules.pool(r).any(func(id): return DeckGenres.random_id(int(id)))
+			var menu := DeckMenu.new(sort, filters, DeckRules.races(r), _count, DeckRules.fixed(r), has_random)
 			menu.changed.connect(_on_menu_changed)
 			menu.reset.connect(_on_reset)
 			menu.deselect.connect(_ask_deselect)
@@ -262,14 +251,48 @@ func _toggle() -> void:
 	Sfx.play("press")
 	Pad.rumble(0.35, 0.25, 0.1)
 	busy = true
-	var from := tile.position + pane.position
+	var from := pane.slot_of(i)
+	var to_pane := deck_pane if pane == coll_pane else coll_pane
 	await Game.command("toggle", i)
 	busy = false
 	if not Game.last_ok:
-		toast("The deck could not be changed.")
+		_refuse(tile, Game.last_error if Game.last_error != "" else "The deck could not be changed.")
 		return
-	_refresh(false, {i: from})
+	_refresh(false, [i])
 	_settle_focus()
+	_fly_card(i, from, to_pane)
+
+## The toggled card flies from its old slot to its new one (or toward the other pane when it lands on another page).
+func _fly_card(i: int, from: Rect2, to_pane: DeckPane) -> void:
+	if from.size == Vector2.ZERO:
+		return
+	var ghost := DeckTile.new().setup(i, int(DeckRules.pool(DeckRules.run())[i]), from.position, TILE_W)
+	ghost.appear.value = 1.0
+	ghost.in_deck = to_pane == deck_pane
+	var to := to_pane.slot_of(i)
+	ghost.pos.target = to.position if to.size != Vector2.ZERO else to_pane.position + Vector2(to_pane.size.x / 2.0 - TILE_W / 2.0, 0)
+	_fly.add_child(ghost)
+	ghost.mark = DeckRules.mark(DeckRules.run(), ghost.card_id)
+	get_tree().create_timer(0.3).timeout.connect(ghost.leave)
+
+## Y in the inspection: the card's mark cycles Maybe → Yes → No (web cycleMark → command('mark', [id, next])); the
+## grid repaints without reordering, and the character keeps it when "Save marks from runs" is on (keepRunMark).
+func _cycle_mark(id: int) -> void:
+	if busy:
+		return
+	var r := DeckRules.run()
+	var next := DeckRules.next_mark(DeckRules.mark(r, id))
+	busy = true
+	await Game.command("mark", [id, next])
+	busy = false
+	if not Game.last_ok:
+		toast(Game.last_error if Game.last_error != "" else "The mark could not be changed.")
+		return
+	var settings = DeckRules.keep_run_mark(Game.state.get("settings"), int(DeckRules.run().get("character", -1)), id, next)
+	if settings != null:
+		await Game.command("settings", settings)
+	deck_pane.repaint()
+	coll_pane.repaint()
 
 func _refuse(tile: DeckTile, text: String) -> void:
 	if tile:
@@ -284,13 +307,12 @@ func _next_duel() -> void:
 	if busy:
 		return
 	if next_button.disabled:
-		next_button.scl.kick(-2.0)
 		var r := DeckRules.run()
 		var need: int = DeckRules.minimum(r) - int(DeckRules.counts(r)[0])
+		# Over 60 the web's arrow is simply disabled: nothing happens.
 		if need > 0:
+			next_button.scl.kick(-2.0)
 			_refuse(null, "Your deck needs 1 more card" if need == 1 else "Your deck needs %d more cards" % need)
-		else:
-			_refuse(null, "Your Main Deck holds more than 60 cards.")
 		return
 	next_button.punch()
 	Sfx.play("open")
@@ -327,13 +349,16 @@ func _deselect(confirm: ConfirmDialog) -> void:
 	_settle_focus()
 
 ## A dialog over the editor (Starting deck, inspection, sort / filter): it takes the pad and the legend; closing it
-## restores the focus that opened it.
+## restores the focus that opened it. A dialog under another one shows no focus frame.
 func open_dialog(m: Modal) -> void:
 	_push(m)
 
 func _push(m: Modal) -> void:
+	if not modals.is_empty():
+		modals[-1].covered = true
 	modals.append(m)
 	m.closed.connect(_pop.bind(m))
+	m.legend_changed.connect(_update_legend)
 	add_child(m)
 	move_child(legend, -1)
 	pane.set_focus(pane.focus, false)
@@ -342,6 +367,8 @@ func _push(m: Modal) -> void:
 
 func _pop(m: Modal) -> void:
 	modals.erase(m)
+	if not modals.is_empty():
+		modals[-1].covered = false
 	if modals.is_empty():
 		_settle_focus()
 	_update_legend()

@@ -1,143 +1,240 @@
 class_name DeckMenu
 extends Modal
-## Y in the deck editor (handheld design §6: one menu for sort and filters). The rows hold the web editor's Sort
-## dropdown and the search window's Monster Type, Attribute and Level filters; left/right changes a row's value at
-## once and the grid behind follows. The last rows are the web toolbar's reset (×, "Reset filters") and "Deselect all".
-## Up/down moves, A acts on a button row, B closes.
+## Y in the deck editor (handheld design §6: one menu for sort and filters). It holds the web editor's Sort dropdown
+## and the search window (card-search.js openSearch): Monster Type, Attribute, Level, "Any selected / All selected",
+## the ★ (Marked Yes) and ? (Randomized only) flags and the 48 effect categories as icon toggles; then the web
+## toolbar's reset ("Reset filters") and "Deselect all". Left/right changes a row's value, A toggles an icon or presses
+## a button, the D-pad moves by the focus rule; the grid behind follows every change. B closes.
 
 signal changed(sort: String, filters: Dictionary)
 signal reset
 signal deselect
 
-const ROW_H := 76.0
 const ANY := "—"
+const ROW_H := 60.0
+const CELL := 64.0
+const CELL_GAP := 8.0
+const GRID_Y := 448.0
 
 var sort := "Newest"
 var filters := {}
 var sel := 0
 var buttons: Array[GameButton] = []
-## Counts the cards the current choice shows (web search window's "n cards").
-var count_cards: Callable
 var read_only := false
-var _races: Array = []
+## Counts the cards a choice shows (web search window's "n cards"); called when the choice changes, not per frame.
+var count_cards: Callable
+var _count := 0
 var _rows: Array = []
+## Icon toggles: [key, name, texture or null, symbol] ("marked", "random" or an effect category id).
+var _cells: Array = []
+var _items: Array = []
 var _nudge := Spring.new(0.0, 380.0, 20.0)
 
-func _init(current_sort: String, current: Dictionary, races: Array, counter: Callable, fixed: bool) -> void:
-	super(Vector2(980, 640), "Sort / filter")
+func _init(current_sort: String, current: Dictionary, races: Array, counter: Callable, fixed: bool, has_random: bool) -> void:
+	super(Vector2(1560, 900), "Sort / filter")
 	sort = current_sort
-	filters = current.duplicate()
-	_races = races
+	filters = current.duplicate(true)
 	count_cards = counter
 	read_only = fixed
+	var race_list := races.duplicate()
+	if filters.get("race", "") != "" and not race_list.has(filters.race):
+		race_list.append(filters.race)
 	_rows = [
 		["Sort", "sort", DeckRules.SORTS, DeckRules.SORTS],
-		["Monster Type", "race", [""] + races, [ANY] + races],
+		["Monster Type", "race", [""] + race_list, [ANY] + race_list],
 		["Attribute", "attribute", [""] + DeckRules.ATTRIBUTES, [ANY] + DeckRules.ATTRIBUTES],
 		["Level", "level", [""] + DeckRules.LEVELS.map(func(l): return l[0]), [ANY] + DeckRules.LEVELS.map(func(l): return l[1])],
+		["Match", "all", ["any", "all"], ["Any selected", "All selected"]],
 	]
+	_cells.append(["marked", "Marked Yes", null, "star"])
+	if has_random or filters.get("random", false):
+		_cells.append(["random", "Randomized only", null, "?"])
+	for g in DeckGenres.all():
+		_cells.append([g.id, g.name, Backend.texture("assets/icons/yugipedia/" + str(g.icon)), ""])
 	for i in 2:
-		var b := GameButton.make(["Reset filters", "Deselect all"][i], Vector2(70 + i * 440, 4 * ROW_H + 160), Vector2(400, 76))
-		b.font_size = 36
+		var b := GameButton.make(["Reset filters", "Deselect all"][i], Vector2(card.size.x / 2.0 - 430 + i * 440, 742), Vector2(420, 72))
+		b.font_size = 34
 		b.disabled = i == 1 and read_only
 		buttons.append(b)
 		card.add_child(b)
+	_build_items()
+	_count = int(count_cards.call(sort, filters)) if count_cards.is_valid() else 0
 	_legend()
 
+func _build_items() -> void:
+	_items.clear()
+	for i in _rows.size():
+		_items.append(["row", i, _row_rect(i)])
+	for i in _cells.size():
+		_items.append(["cell", i, _cell_rect(i)])
+	for i in buttons.size():
+		if not buttons[i].disabled:
+			_items.append(["button", i, Rect2(buttons[i].position, buttons[i].size)])
+
 func _legend() -> void:
-	legend_entries = [["dpad", "Change"], ["b", "Close"]] if sel < _rows.size() else [["a", "Choose"], ["b", "Close"]]
+	match _items[sel][0]:
+		"row":
+			set_legend([["dpad", "Change"], ["b", "Close"]])
+		"cell":
+			set_legend([["a", "Toggle"], ["b", "Close"]])
+		_:
+			set_legend([["a", "Choose"], ["b", "Close"]])
 
 func _process(dt: float) -> void:
 	super(dt)
 	_nudge.step(dt)
 	for i in buttons.size():
-		buttons[i].focused = sel == _rows.size() + i
-
-func _value_index(row: Array) -> int:
-	var v: String = sort if row[1] == "sort" else str(filters.get(row[1], ""))
-	return maxi(0, (row[2] as Array).find(v))
+		buttons[i].focused = _items[sel][0] == "button" and _items[sel][1] == i and not covered
 
 func _row_rect(i: int) -> Rect2:
-	return Rect2(60, 110 + i * ROW_H, card.size.x - 120, ROW_H - 12)
+	return Rect2(60, 100 + i * (ROW_H + 8), card.size.x - 120, ROW_H)
+
+func _cell_rect(i: int) -> Rect2:
+	var per_row := int((card.size.x - 120 + CELL_GAP) / (CELL + CELL_GAP))
+	var used := per_row * (CELL + CELL_GAP) - CELL_GAP
+	var x0 := (card.size.x - used) / 2.0
+	return Rect2(x0 + (i % per_row) * (CELL + CELL_GAP), GRID_Y + (i / per_row) * (CELL + CELL_GAP), CELL, CELL)
+
+func _value_index(row: Array) -> int:
+	var v
+	match row[1]:
+		"sort":
+			v = sort
+		"all":
+			v = "all" if filters.get("all", false) else "any"
+		_:
+			v = str(filters.get(row[1], ""))
+	return maxi(0, (row[2] as Array).find(v))
+
+func _cell_on(cell: Array) -> bool:
+	if cell[0] in ["marked", "random"]:
+		return bool(filters.get(cell[0], false))
+	return cell[0] in filters.get("effects", [])
 
 func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	var tf := UIKit.font("text")
+	var focus_kind: String = _items[sel][0]
 	for i in _rows.size():
 		var row: Array = _rows[i]
 		var r := _row_rect(i)
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
-		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 46), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 36, UIKit.TEXT)
+		var on: bool = focus_kind == "row" and _items[sel][1] == i
+		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if on else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
+		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 42), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.TEXT)
 		var label: String = row[3][_value_index(row)]
-		var box := Rect2(r.position.x + 330, r.position.y + 6, r.size.x - 350, r.size.y - 12)
-		var shift: float = _nudge.value * 10.0 if i == sel else 0.0
-		var fs := UIKit.fit_line(tf, label, box.size.x - 110, 30, 18)
+		var box := Rect2(r.position.x + 360, r.position.y + 4, r.size.x - 380, r.size.y - 8)
+		var shift: float = _nudge.value * 10.0 if on else 0.0
+		var fs := UIKit.fit_line(tf, label, box.size.x - 110, 28, 18)
 		var w := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		card.draw_string(tf, Vector2(box.get_center().x - w / 2.0 + shift, box.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if label != ANY else UIKit.MUTED)
-		var arrow := Color(UIKit.TEXT, 1.0 if i == sel else 0.4)
+		var arrow := Color(UIKit.TEXT, 1.0 if on else 0.4)
 		var cy := box.get_center().y
-		card.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 10, cy), Vector2(box.position.x + 30, cy - 14), Vector2(box.position.x + 30, cy + 14)]), arrow)
-		card.draw_colored_polygon(PackedVector2Array([Vector2(box.end.x - 10, cy), Vector2(box.end.x - 30, cy - 14), Vector2(box.end.x - 30, cy + 14)]), arrow)
-		if i == sel:
+		card.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 10, cy), Vector2(box.position.x + 30, cy - 13), Vector2(box.position.x + 30, cy + 13)]), arrow)
+		card.draw_colored_polygon(PackedVector2Array([Vector2(box.end.x - 10, cy), Vector2(box.end.x - 30, cy - 13), Vector2(box.end.x - 30, cy + 13)]), arrow)
+		if on and not covered:
 			UIKit.draw_focus(card, r, 14, t)
-	var n := "%d cards" % int(count_cards.call(sort, filters)) if count_cards.is_valid() else ""
-	UIKit.draw_block(card, tf, Rect2(60, card.size.y - 70, card.size.x - 120, 40), n, 28, Color("cfe0e6"))
+	for i in _cells.size():
+		var cell: Array = _cells[i]
+		var r := _cell_rect(i)
+		var on: bool = _cell_on(cell)
+		# On (web aria-pressed): a gold tile with a bright edge; off: the dark tile.
+		var sb := UIKit.panel(Color("b08a35") if on else Color("183642"), 10, Color("ffe08a") if on else Color("456371"))
+		if on:
+			sb.set_border_width_all(3)
+		card.draw_style_box(sb, r)
+		var inner := r.grow(-14)
+		if cell[2]:
+			card.draw_texture_rect(cell[2], UIKit.contain(cell[2], inner), false)
+		elif cell[3] == "star":
+			DeckTile.draw_mark_symbol(card, r.get_center(), 16.0, 1, Color("ffd46c"))
+		else:
+			var qw := d.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+			card.draw_string(d, Vector2(r.get_center().x - qw / 2.0, r.get_center().y + 14), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("ffd46c"))
+		if focus_kind == "cell" and _items[sel][1] == i and not covered:
+			UIKit.draw_focus(card, r, 10, t)
+	# The focused icon's name (web title), the only text the icons have.
+	var name_line := ""
+	if focus_kind == "cell":
+		var cell: Array = _cells[_items[sel][1]]
+		name_line = "%s · %s" % [cell[1], "On" if _cell_on(cell) else "Off"]
+	UIKit.draw_block(card, tf, Rect2(60, 686, card.size.x - 120, 40), name_line, 26, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	UIKit.draw_block(card, tf, Rect2(60, card.size.y - 60, card.size.x - 120, 40), "%d cards" % _count, 28, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+
+func _rects() -> Array:
+	return _items.map(func(it): return it[2])
 
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing():
 		return
-	var last := _rows.size() + buttons.size() - 1
-	if d.y != 0:
-		var next := sel
-		if sel >= _rows.size() and d.y > 0:
-			return
-		next = clampi(sel + d.y, 0, last)
-		if next >= _rows.size() and d.y > 0:
-			next = _rows.size()
-		while next > _rows.size() - 1 and buttons[next - _rows.size()].disabled:
-			next -= 1
-		if next != sel:
-			sel = next
-			_legend()
-			Sfx.play("tick")
-			Pad.rumble(0.15, 0.0, 0.04)
+	var kind: String = _items[sel][0]
+	if kind == "row" and d.x != 0:
+		_change_row(_items[sel][1], d.x)
 		return
-	if sel >= _rows.size():
-		var next := clampi(sel + d.x, _rows.size(), last)
-		if next != sel and not buttons[next - _rows.size()].disabled:
-			sel = next
-			Sfx.play("tick")
-			Pad.rumble(0.15, 0.0, 0.04)
-		return
-	var row: Array = _rows[sel]
+	var next := FocusNav.nearest(_rects(), sel, d)
+	# Up from the icon grid's first line reaches the last row, which is too wide to sit in the cone of a side icon.
+	if next < 0 and kind == "cell" and d.y < 0:
+		next = _rows.size() - 1
+	if next >= 0 and next != sel:
+		sel = next
+		_legend()
+		Sfx.play("tick")
+		Pad.rumble(0.15, 0.0, 0.04)
+
+func _change_row(i: int, dx: int) -> void:
+	var row: Array = _rows[i]
 	var values: Array = row[2]
-	var v: String = values[(_value_index(row) + d.x + values.size()) % values.size()]
-	if row[1] == "sort":
-		sort = v
-	elif v == "":
-		filters.erase(row[1])
-	else:
-		filters[row[1]] = v
-	_nudge.value = d.x
+	var v: String = values[(_value_index(row) + dx + values.size()) % values.size()]
+	match row[1]:
+		"sort":
+			sort = v
+		"all":
+			filters["all"] = v == "all"
+		_:
+			if v == "":
+				filters.erase(row[1])
+			else:
+				filters[row[1]] = v
+	_nudge.value = dx
 	_nudge.velocity = 0.0
 	_nudge.target = 0.0
 	Sfx.play("tick")
 	Pad.rumble(0.15, 0.0, 0.04)
-	changed.emit(sort, filters.duplicate())
+	_emit()
+
+func _emit() -> void:
+	_count = int(count_cards.call(sort, filters)) if count_cards.is_valid() else 0
+	changed.emit(sort, filters.duplicate(true))
 
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
-	if name == "a" and sel >= _rows.size():
-		var b := buttons[sel - _rows.size()]
-		b.punch()
-		Sfx.play("press")
-		Pad.rumble(0.35, 0.25, 0.1)
-		if sel == _rows.size():
-			sort = "Newest"
-			filters = {}
-			reset.emit()
-		else:
-			deselect.emit()
+	if name == "a":
+		match _items[sel][0]:
+			"cell":
+				var cell: Array = _cells[_items[sel][1]]
+				if cell[0] in ["marked", "random"]:
+					filters[cell[0]] = not filters.get(cell[0], false)
+				else:
+					var effects: Array = filters.get("effects", []).duplicate()
+					if cell[0] in effects:
+						effects.erase(cell[0])
+					else:
+						effects.append(cell[0])
+					filters["effects"] = effects
+				Sfx.play("press")
+				Pad.rumble(0.3, 0.2, 0.08)
+				_emit()
+			"button":
+				var i: int = _items[sel][1]
+				buttons[i].punch()
+				Sfx.play("press")
+				Pad.rumble(0.35, 0.25, 0.1)
+				if i == 0:
+					sort = "Newest"
+					filters = {}
+					reset.emit()
+					_count = int(count_cards.call(sort, filters)) if count_cards.is_valid() else 0
+				else:
+					deselect.emit()
 		return
 	super(name)

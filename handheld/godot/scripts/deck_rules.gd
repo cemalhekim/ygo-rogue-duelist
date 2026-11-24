@@ -126,9 +126,14 @@ static func in_level(c: Dictionary, value: String) -> bool:
 	var lv := int(c.get("level", 0))
 	return lv >= lo and lv <= hi
 
-## card-search.js matchesSearch() for the filters the pad menu offers: Monster Type, Attribute, Level.
-static func matches(c: Dictionary, filters: Dictionary) -> bool:
+## card-search.js matchesSearch() for the filters the pad menu offers: Randomized only, Marked Yes, Monster Type,
+## Attribute, Level and the effect categories (any or all of them). Text search waits for the on-screen keyboard.
+static func matches(c: Dictionary, filters: Dictionary, r: Dictionary = {}) -> bool:
 	if c.is_empty():
+		return false
+	if filters.get("random", false) and not DeckGenres.random_id(int(c.get("id", 0))):
+		return false
+	if filters.get("marked", false) and mark(r, int(c.get("id", 0))) != 1:
 		return false
 	if filters.get("race", "") != "" and str(c.get("race", "")) != filters.race:
 		return false
@@ -136,7 +141,22 @@ static func matches(c: Dictionary, filters: Dictionary) -> bool:
 		return false
 	if filters.get("level", "") != "" and not in_level(c, filters.level):
 		return false
-	return true
+	var effects: Array = filters.get("effects", [])
+	if effects.is_empty():
+		return true
+	var tags := DeckGenres.of(c)
+	if filters.get("all", false):
+		return effects.all(func(e): return e in tags)
+	return effects.any(func(e): return e in tags)
+
+## card-marks.js cardMark(): 1 Yes, -1 No, 0 none (Maybe), from run.card_marks {id: mark}.
+static func mark(r: Dictionary, id: int) -> int:
+	var marks = r.get("card_marks")
+	return int(marks.get(str(id), 0)) if marks is Dictionary and marks.get(str(id)) != null else 0
+
+## card-marks.js nextMark(): Maybe → Yes → No → Maybe.
+static func next_mark(m: int) -> int:
+	return 1 if m == 0 else (-1 if m == 1 else 0)
 
 ## Every Monster Type in the run's collection, sorted (the search window's Monster Type list).
 static func races(r: Dictionary) -> Array:
@@ -155,7 +175,7 @@ static func order(r: Dictionary, tab: String, sort: String, filters: Dictionary)
 	var base: Array = []
 	for i in p.size():
 		var c := Game.card(int(p[i]))
-		if not matches(c, filters):
+		if not matches(c, filters, r):
 			continue
 		if tab != "All" and not (type_bits(c) & int(TAB_BITS[tab])):
 			continue
@@ -204,6 +224,16 @@ static func order(r: Dictionary, tab: String, sort: String, filters: Dictionary)
 		_:
 			base.sort_custom(func(a, b): return _cmp_chain([int(first[_nm(p, a)]) - int(first[_nm(p, b)]), a - b]) < 0)
 	return base
+
+## mobile.js draftSorted(): the sorted order with No-marked cards last, keeping the order otherwise.
+static func order_marked(r: Dictionary, tab: String, sort: String, filters: Dictionary) -> Array:
+	var list := order(r, tab, sort, filters)
+	var p := pool(r)
+	var keep: Array = []
+	var no: Array = []
+	for i in list:
+		(no if mark(r, int(p[i])) == -1 else keep).append(i)
+	return keep + no
 
 ## splitDeckPanes(): [deck side, collection side] of an order.
 static func split(r: Dictionary, list: Array) -> Array:
@@ -267,3 +297,20 @@ static func _cmp_chain(parts: Array) -> int:
 		if v != 0:
 			return v
 	return 0
+
+## web keepRunMark(): with the character's "Save marks from runs" switch on, a mark set in a run also goes to the
+## character's saved marks. Returns the settings to save, or null when nothing changes.
+static func keep_run_mark(settings, index: int, id: int, m: int) -> Variant:
+	if index < 0 or not settings is Dictionary:
+		return null
+	var all = settings.get("characterSettings")
+	var row = all.get(str(index)) if all is Dictionary else null
+	if not row is Dictionary or not row.get("keepRunMarks", false):
+		return null
+	var marks: Dictionary = row.get("marks") if row.get("marks") is Dictionary else {}
+	if m:
+		marks[str(id)] = m
+	else:
+		marks.erase(str(id))
+	row["marks"] = marks
+	return settings

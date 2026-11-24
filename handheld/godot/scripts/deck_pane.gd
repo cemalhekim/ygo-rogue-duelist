@@ -18,6 +18,9 @@ var empty_text := ""
 var items: Array = []
 var page := 0
 var tiles := {}
+## The card area under the heading: it clips the tiles, so a page turn never draws over the panel edge or the other
+## pane.
+var grid: Control
 ## Slot (on the shown page) of the focused card, -1 when the focus is in the other pane. Kept while a dialog is open.
 var focus := -1
 ## False while a dialog covers the editor: the focus frame hides, the slot is remembered.
@@ -31,6 +34,12 @@ func _init(heading: String, at: Vector2, columns: int, row_count: int, card_w: f
 	position = at
 	size = Vector2(PAD * 2 + cols * tile_w + (cols - 1) * GAP, HEAD + PAD * 2 + rows * tile_w * DeckTile.RATIO + (rows - 1) * GAP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid = Control.new()
+	grid.position = Vector2(0, HEAD)
+	grid.size = size - Vector2(0, HEAD)
+	grid.clip_contents = true
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(grid)
 
 func per_page() -> int:
 	return cols * rows
@@ -39,12 +48,25 @@ func pages() -> int:
 	return maxi(1, ceili(items.size() / float(per_page())))
 
 ## New contents. The page is kept when it still exists (a card added or removed), else the last page is shown.
-## `arrivals` maps a pool index to where its tile was in the other pane (editor coordinates): that card flies over.
-func set_items(list: Array, reset_page: bool = false, arrivals: Dictionary = {}) -> void:
+## `arrivals`: pool indices whose card is flying in from the other pane (the editor draws that flight); their tiles
+## wait until it lands.
+func set_items(list: Array, reset_page: bool = false, arrivals: Array = []) -> void:
 	items = list
 	count = list.size()
 	page = 0 if reset_page else clampi(page, 0, pages() - 1)
 	_layout(0, arrivals)
+
+## Repaints the shown tiles (a mark changed) without moving any card (web paintMarks).
+func repaint() -> void:
+	_layout()
+
+## Where pool index `i` sits on the shown page, in the parent's coordinates; an empty rect when it is not shown.
+func slot_of(i: int) -> Rect2:
+	var k := shown().find(i)
+	if k < 0:
+		return Rect2()
+	var r := slot_rect(k)
+	return Rect2(r.position + position, r.size)
 
 func turn(d: int) -> bool:
 	var next := clampi(page + d, 0, pages() - 1)
@@ -71,7 +93,7 @@ func rects() -> Array:
 	return out
 
 ## `slide`: a page turn (cards come in from that side); 0 keeps cards in place.
-func _layout(slide: int = 0, arrivals: Dictionary = {}) -> void:
+func _layout(slide: int = 0, arrivals: Array = []) -> void:
 	var list := shown()
 	var keep := {}
 	for k in list.size():
@@ -92,17 +114,15 @@ func _layout(slide: int = 0, arrivals: Dictionary = {}) -> void:
 	var golden: Array = (r.get("golden_cards") if r.get("golden_cards") is Array else []) + [r.get("golden_card")]
 	for k in list.size():
 		var i := int(list[k])
-		var at := slot_rect(k).position
+		var at := slot_rect(k).position - grid.position
 		var t: DeckTile = tiles.get(i)
 		if t == null:
 			t = DeckTile.new().setup(i, int(p[i]), at + Vector2(slide * 160.0, 0), tile_w)
 			t.appear.velocity = 0.6 - k * 0.04 if slide != 0 else 0.0
-			if arrivals.has(i):
-				t.pos.value = arrivals[i] - position
-				t.appear.value = 1.0
-				t.z_index = 3
+			if i in arrivals:
+				t.hold = 0.3
 			tiles[i] = t
-			add_child(t)
+			grid.add_child(t)
 		t.pos.target = at
 		t.in_deck = deck.has(i)
 		t.fresh = i >= fresh_from
@@ -111,12 +131,14 @@ func _layout(slide: int = 0, arrivals: Dictionary = {}) -> void:
 		var atk := DeckRules.stat(r, i, "atk")
 		var def := DeckRules.stat(r, i, "defense")
 		t.stats = "%s / %s" % ["?" if int(c.get("atk", 0)) < 0 else str(atk), "?" if int(c.get("defense", 0)) < 0 else str(def)] if DeckRules.type_bits(c) & 1 else ""
+		t.mark = DeckRules.mark(r, int(p[i]))
 		t.focused = k == focus and active
 	queue_redraw()
 
 func set_focus(k: int, visible_frame: bool = true) -> void:
 	focus = k
 	active = visible_frame
+	queue_redraw()
 	var list := shown()
 	for n in list.size():
 		var t: DeckTile = tiles.get(int(list[n]))
@@ -140,11 +162,11 @@ func _draw() -> void:
 		var d := UIKit.font("display")
 		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		var x := size.x - PAD - 40.0 - w
-		# A prompt only toward a page that exists, like the pack summary.
-		if page > 0:
+		# A prompt only toward a page that exists, and only on the pane LT/RT page (the one holding the focus).
+		if page > 0 and focus >= 0:
 			UIKit.draw_prompt(self, "lt", Rect2(x - 48.0, 9, 32, 32))
 		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
-		if page < pages() - 1:
+		if page < pages() - 1 and focus >= 0:
 			UIKit.draw_prompt(self, "rt", Rect2(x + w + 10.0, 9, 32, 32))
 	if items.is_empty() and empty_text != "":
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(PAD + 20, HEAD + 40, size.x - PAD * 2 - 40, 120), empty_text, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

@@ -5,10 +5,14 @@ extends Control
 ## Subclasses add their content as children of `card` or draw on it in draw_card().
 
 signal closed
+## The legend entries changed while the dialog is open (the focus moved to a row with other buttons).
+signal legend_changed
 
 var title := ""
 var card: Control
 var legend_entries: Array = []
+## True while another dialog lies on top: a covered layer shows no live focus frame.
+var covered := false
 ## Input is ignored while the modal waits for the backend.
 var busy := false
 ## One line at the bottom of the card ("Starting run…", an error).
@@ -31,6 +35,13 @@ func _init(card_size: Vector2, heading: String) -> void:
 	add_child(card)
 	_shown.target = 1.0
 	Sfx.play("open")
+
+## Replaces the legend entries and tells the host screen to show them.
+func set_legend(list: Array) -> void:
+	if list == legend_entries:
+		return
+	legend_entries = list
+	legend_changed.emit()
 
 func close() -> void:
 	if _closing:

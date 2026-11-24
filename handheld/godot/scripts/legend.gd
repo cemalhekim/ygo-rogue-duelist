@@ -7,9 +7,11 @@ extends Control
 var entries: Array = []
 var _shown := Spring.new(0.0, 160.0, 18.0)
 
+## The bar slides in when a screen first fills it; later changes only swap its contents in place.
 func set_entries(list: Array) -> void:
+	if entries.is_empty():
+		_shown.value = 0.0
 	entries = list
-	_shown.value = 0.0
 	_shown.target = 1.0
 
 func _process(dt: float) -> void:

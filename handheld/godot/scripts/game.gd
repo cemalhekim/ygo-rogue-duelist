@@ -8,6 +8,11 @@ var content: Dictionary = {}
 var state: Dictionary = {}
 ## Whether the last command() got a reply (false when the backend refused it or is not running).
 var last_ok := false
+## Why the last command was refused (the backend's message without its exception type), "" when it was not.
+var last_error := ""
+## The deck editor's view (web draftTab, draftSort, deckSearches.draft): kept across screens of a run; the tab and the
+## filters reset after a duel (web resetDraftFilters(false) on "finish") and for a new run.
+var deck_view := {"tab": "All", "sort": "Newest", "filters": {}}
 ## Testing only (probe.gd "fail:<action>"): the next command with this action is refused without reaching the
 ## backend, so a probe can show the failure feedback.
 var fail_next := ""
@@ -36,8 +41,15 @@ func command(action: String, value: Variant = null) -> Variant:
 		return null
 	var reply = await Backend.campaign(action, value)
 	last_ok = reply is Dictionary
+	last_error = ""
 	if not last_ok:
+		var e := Backend.last_error
+		var colon := e.find(": ")
+		last_error = e.substr(colon + 2) if colon >= 0 and e.substr(0, colon).ends_with("Error") else e
 		return null
+	if action in ["finish", "new", "restart-run"]:
+		deck_view.tab = "All"
+		deck_view.filters = {}
 	if reply.get("partial", false):
 		if reply.get("runPatch") is Dictionary and state.get("run") is Dictionary:
 			state.run.merge(reply.runPatch, true)

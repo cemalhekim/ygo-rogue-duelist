@@ -93,7 +93,7 @@ func _draw_tabs() -> void:
 	for i in rects.size():
 		var t: String = DeckRules.TABS[i]
 		var r: Rect2 = rects[i]
-		var on := t == tab
+		var on: bool = t == tab
 		if on:
 			var k := 1.0 + 0.06 * sin(clampf(_tab_pop.value, 0.0, 1.0) * PI)
 			r = Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
@@ -110,3 +110,28 @@ func _draw_tabs() -> void:
 	var fs := UIKit.fit_line(tf, status, room, 26, 18)
 	var sw := tf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(tf, Vector2(1872.0 - sw, TAB_Y + 38), status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("cfe0e6"))
+
+## The status line (handheld design §6): the active sort and filters and the number of matching cards.
+static func status_line(sort: String, filters: Dictionary, n: int) -> String:
+	var parts: Array = ["Sort: " + sort]
+	if filters.get("marked", false):
+		parts.append("Marked Yes")
+	if filters.get("random", false):
+		parts.append("Randomized only")
+	if filters.has("race"):
+		parts.append(filters.race)
+	if filters.has("attribute"):
+		parts.append(filters.attribute)
+	if filters.has("level"):
+		for l in DeckRules.LEVELS:
+			if l[0] == filters.level:
+				parts.append(l[1])
+	var effects: Array = filters.get("effects", [])
+	if effects.size() == 1:
+		for g in DeckGenres.all():
+			if g.id == effects[0]:
+				parts.append(g.name)
+	elif effects.size() > 1:
+		parts.append("%d effects (%s)" % [effects.size(), "all" if filters.get("all", false) else "any"])
+	parts.append("%d cards" % n)
+	return " · ".join(parts)
