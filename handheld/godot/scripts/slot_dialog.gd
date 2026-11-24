@@ -10,7 +10,6 @@ const GAP := 34.0
 
 var slots: Array = []
 var sel := 0
-var status := ""
 var _pop: Array[Spring] = []
 
 func _init() -> void:
@@ -64,8 +63,6 @@ func draw_card(t: float) -> void:
 		card.draw_string(name_font, Vector2(r.get_center().x - aw / 2.0, r.end.y - 26), action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size, UIKit.GOLD if i == sel else UIKit.TEXT)
 		if i == sel and not busy:
 			UIKit.draw_focus(card, r, 18, t)
-	if status != "":
-		UIKit.draw_block(card, text_font, Rect2(40, card.size.y - 52, card.size.x - 80, 40), status, 24, UIKit.MUTED)
 
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing() or d.x == 0 or slots.is_empty():

@@ -21,6 +21,8 @@ var legend: Legend
 var modals: Array[Modal] = []
 var _legend_now: Array = []
 var _starting := false
+## Entrance: the roster fades in and the details panel slides in from the right.
+var _in := Spring.new(0.0, 170.0, 20.0)
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -50,6 +52,15 @@ func _ready() -> void:
 	legend.z_index = 60
 	add_child(legend)
 	_refresh()
+
+func _process(dt: float) -> void:
+	_in.target = 1.0
+	_in.step(dt)
+	var k := clampf(_in.value, 0.0, 1.0)
+	for t in tiles:
+		t.modulate.a = k
+	panel.modulate.a = k
+	panel.position.x = 1268.0 + (1.0 - float(_in.value)) * 90.0
 
 func _index() -> int:
 	return tiles[sel].index if sel < tiles.size() else 0
@@ -192,15 +203,14 @@ func _begin(slot: int, replace: bool) -> void:
 	for m in modals:
 		m.busy = true
 	var top: Modal = modals[-1]
-	if top is SlotDialog:
-		(top as SlotDialog).status = "Starting run…"
+	top.status = "Starting run…"
 	var i := _index()
 	await Game.command("new", {"character": i, "level": Game.remembered_level(i), "variant": panel.variant, "slot": slot, "replace": replace})
 	_starting = false
 	if Game.last_ok and Game.state.get("run") is Dictionary:
 		started.emit()
 		return
+	# Feedback goes to the dialog the player is looking at (the replace confirmation when replacing).
 	for m in modals:
 		m.busy = false
-	if modals[0] is SlotDialog:
-		(modals[0] as SlotDialog).status = "The run could not be started."
+	top.status = "The run could not be started."

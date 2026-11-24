@@ -3,6 +3,8 @@ extends Node
 ##   wait:1.5   up/down/left/right   a b x y lb rb lt rt start select   shot:/abs/path.png   quit
 ## Each input step waits 0.25 s afterwards so animations can play; tap:<input> sends it without the wait, so a
 ## following shot catches a transition mid-way (tap:start;wait:0.06;shot:...).
+##   until:<ClassName>   waits (up to 20 s) until the active screen is of that class, e.g. until:RunPlaceholder
+##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests)
 
 func _ready() -> void:
 	var script := OS.get_environment("YGO_PROBE")
@@ -19,6 +21,12 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(step.substr(5))
 			print("probe: shot ", step.substr(5))
+		elif step.begins_with("until:"):
+			var deadline := Time.get_ticks_msec() + 20000
+			while Time.get_ticks_msec() < deadline and not (Pad.screen and Pad.screen.get_script() and Pad.screen.get_script().get_global_name() == step.substr(6)):
+				await get_tree().process_frame
+		elif step.begins_with("fail:"):
+			Game.fail_next = step.substr(5)
 		elif step.begins_with("tap:"):
 			Pad.inject(step.substr(4))
 		elif step == "quit":

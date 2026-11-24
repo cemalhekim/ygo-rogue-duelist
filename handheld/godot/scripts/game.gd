@@ -8,6 +8,9 @@ var content: Dictionary = {}
 var state: Dictionary = {}
 ## Whether the last command() got a reply (false when the backend refused it or is not running).
 var last_ok := false
+## Testing only (probe.gd "fail:<action>"): the next command with this action is refused without reaching the
+## backend, so a probe can show the failure feedback.
+var fail_next := ""
 var _card_by_name := {}
 var _card_by_id := {}
 
@@ -24,6 +27,11 @@ func load_content() -> void:
 
 ## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches it.
 func command(action: String, value: Variant = null) -> Variant:
+	if action == fail_next:
+		fail_next = ""
+		last_ok = false
+		await get_tree().create_timer(0.6).timeout
+		return null
 	var reply = await Backend.campaign(action, value)
 	last_ok = reply is Dictionary
 	if not last_ok:

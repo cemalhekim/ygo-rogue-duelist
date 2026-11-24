@@ -154,8 +154,8 @@ func _draw_hero() -> void:
 	if sprite:
 		var k: float = _enter.value
 		var box := Rect2(inner.position + Vector2(40.0 * (1.0 - k), 8), inner.size - Vector2(0, 8))
-		var dest := UIKit.contain(sprite, box, 1.0)
-		draw_texture_rect(sprite, dest, false, Color(1, 1, 1, clampf(k, 0.0, 1.0)))
+		# Clipped to the hero picture: during the entrance the box sits up to 40 px to the right.
+		UIKit.draw_clipped(self, sprite, UIKit.contain(sprite, box, 1.0), inner, Color(1, 1, 1, clampf(k, 0.0, 1.0)))
 	UIKit.draw_fade(self, Rect2(inner.position.x, inner.end.y - 90, inner.size.x, 90), Color(0.016, 0.063, 0.086, 0.9))
 	UIKit.draw_outlined(self, UIKit.font("display"), str(data.get("name", "")), r.get_center().x, r.end.y - 18, r.size.x - 40, 58, UIKit.TEXT, 24)
 	# Challenge level badge (web .level-badge), coloured by level.
@@ -181,12 +181,16 @@ func _draw_packs(r: Rect2) -> void:
 		return
 	var h := r.size.y - 14
 	var w := h / 2.0
-	var step := (r.size.x - w) / maxf(1.0, packs.size() - 1)
+	var mid := (packs.size() - 1) / 2.0
+	# The outer packs lean out by their tilt: their top corner reaches w/2·(1−cos a) + h·sin a (+3 shadow) past the
+	# pivot column, so the fan is inset by that much on both sides and stays inside its rect (and the details card).
+	var outer := mid * 0.07
+	var lean := w / 2.0 * (1.0 - cos(outer)) + h * sin(outer) + 3.0
+	var step := (r.size.x - w - 2.0 * lean) / maxf(1.0, packs.size() - 1)
 	for n in packs.size():
 		var tex := Backend.texture("assets/packs/%s.jpg" % str(packs[n]))
-		var mid := (packs.size() - 1) / 2.0
 		var angle := (n - mid) * 0.07
-		var pivot := Vector2(r.position.x + w / 2.0 + n * step, r.end.y - 4)
+		var pivot := Vector2(r.position.x + lean + w / 2.0 + n * step, r.end.y - 4)
 		draw_set_transform(pivot, angle, Vector2.ONE)
 		var dest := Rect2(-w / 2.0, -h, w, h)
 		draw_rect(dest.grow(3), Color(0, 0, 0, 0.45))

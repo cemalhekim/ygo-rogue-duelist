@@ -11,6 +11,8 @@ var card: Control
 var legend_entries: Array = []
 ## Input is ignored while the modal waits for the backend.
 var busy := false
+## One line at the bottom of the card ("Starting run…", an error).
+var status := ""
 var _shown := Spring.new(0.0, 220.0, 22.0)
 var _closing := false
 var _t := 0.0
@@ -59,6 +61,8 @@ func _draw_card_frame() -> void:
 	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	card.draw_string(f, Vector2((card.size.x - w) / 2.0, 66), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 	draw_card(_t)
+	if status != "":
+		UIKit.draw_block(card, UIKit.font("text"), Rect2(40, card.size.y - 50, card.size.x - 80, 36), status, 24, UIKit.GOLD)
 
 func draw_card_background() -> void:
 	card.draw_style_box(UIKit.panel(Color("0d2029"), 22, Color(1, 1, 1, 0.12)), Rect2(Vector2.ZERO, card.size))

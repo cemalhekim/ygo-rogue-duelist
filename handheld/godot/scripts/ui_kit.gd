@@ -121,6 +121,14 @@ static func contain(tex: Texture2D, rect: Rect2, ay: float = 0.5) -> Rect2:
 	var sz := ts * k
 	return Rect2(rect.position + Vector2((rect.size.x - sz.x) / 2.0, (rect.size.y - sz.y) * ay), sz)
 
+## Draws `tex` stretched over `dest`, showing only the part inside `clip` (the source region is cut to match).
+static func draw_clipped(ci: CanvasItem, tex: Texture2D, dest: Rect2, clip: Rect2, modulate: Color = Color.WHITE) -> void:
+	var shown := dest.intersection(clip)
+	if shown.size.x <= 0.0 or shown.size.y <= 0.0:
+		return
+	var k := tex.get_size() / dest.size
+	ci.draw_texture_rect_region(tex, shown, Rect2((shown.position - dest.position) * k, shown.size * k), modulate)
+
 ## Vertical fade from transparent to `color`, e.g. under a name written on a picture.
 static func draw_fade(ci: CanvasItem, rect: Rect2, color: Color) -> void:
 	var clear := Color(color, 0.0)
