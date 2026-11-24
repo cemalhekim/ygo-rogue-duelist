@@ -11,6 +11,9 @@ const GAP := 36.0
 const ROW_H := 66.0
 
 var card_id := 0
+## The gold name over the facts; a host that already names the card (CardDialog's title) turns it off, as the web
+## hides .inspect-card-name in its short landscape layout.
+var show_name := true
 var card: Dictionary = {}
 var _art: Texture2D
 var _rows: Array = []
@@ -48,12 +51,14 @@ func _draw() -> void:
 		draw_texture_rect(_art, art, false)
 	var x := art.end.x + GAP
 	var w := size.x - x
-	var name_font := UIKit.font("name")
-	var title := str(card.get("name", ""))
-	var ns := UIKit.fit_line(name_font, title, w, 44, 24)
-	draw_string(name_font, Vector2(x, 44), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_GOLD)
+	var y := 0.0
+	if show_name:
+		var name_font := UIKit.font("name")
+		var title := str(card.get("name", ""))
+		var ns := UIKit.fit_line(name_font, title, w, 44, 24)
+		draw_string(name_font, Vector2(x, 44), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_GOLD)
+		y = 74.0
 	# Facts in two columns (web .inspect-facts).
-	var y := 74.0
 	var col_w := (w - 20.0) / 2.0
 	for i in _rows.size():
 		var at := Vector2(x + (i % 2) * (col_w + 20.0), y + (i / 2) * ROW_H)

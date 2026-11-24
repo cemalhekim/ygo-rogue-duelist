@@ -21,6 +21,8 @@ func _ready() -> void:
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Above a dialog's dim (Modal z 50), like the other screens' legends.
+	legend.z_index = 60
 	add_child(legend)
 	legend.set_entries([["b", "Back"]])
 	_in.target = 1.0
@@ -44,7 +46,30 @@ func _draw_content() -> void:
 	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 380, box.size.x - 80, 50), line, 34, Color(UIKit.TEXT, k))
 	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), "The draft screens arrive with the next update.", 24, Color(UIKit.MUTED, k))
 
+var _dialog: Modal
+
+## A dialog over the stand-in (the Starting deck window the web shows over the draft screen): it takes the pad and
+## the legend until B closes it.
+func open_dialog(m: Modal) -> void:
+	_dialog = m
+	m.closed.connect(_on_dialog_closed)
+	add_child(m)
+	move_child(legend, -1)
+	legend.set_entries(m.legend_entries)
+	Pad.lock()
+
+func _on_dialog_closed() -> void:
+	_dialog = null
+	legend.set_entries([["b", "Back"]])
+
+func pad_dir(d: Vector2i) -> void:
+	if _dialog:
+		_dialog.pad_dir(d)
+
 func pad_button(name: String) -> void:
+	if _dialog:
+		_dialog.pad_button(name)
+		return
 	if name == "b":
 		Sfx.play("back")
 		Pad.rumble(0.2, 0.1, 0.05)

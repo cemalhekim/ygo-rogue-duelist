@@ -30,8 +30,6 @@ func _draw() -> void:
 	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.82), 26, Color(1, 1, 1, 0.06)), r)
 	var x := r.position.x + 18
 	for i in entries.size():
-		var tex := UIKit.glyph(entries[i][0])
-		if tex:
-			draw_texture_rect(tex, Rect2(x, r.position.y + 8, 36, 36), false)
+		UIKit.draw_prompt(self, entries[i][0], Rect2(x, r.position.y + 8, 36, 36))
 		draw_string(f, Vector2(x + 44, r.position.y + 37), entries[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
 		x += widths[i]

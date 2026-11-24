@@ -13,6 +13,9 @@ const FILL := {
 const GLOW := {"rare": Color("ffc658"), "super": Color("b89bdf"), "ultra": Color("af65ff")}
 const BADGE := {"rare": [Color("ffe497"), Color("271805")], "super": [Color("c9aff1"), Color("291c37")], "ultra": [Color("b8feff"), Color("231139")]}
 
+const NAME_START := 20
+const NAME_MIN := 18
+
 var id := 0
 var tier := ""
 var fresh := false
@@ -51,6 +54,45 @@ func setup(card_id: int, card_tier: String, at: Vector2, card_w: float, name_hei
 	if _face == null:
 		_face = _back
 	return self
+
+## The name box height (two or three lines) in which every one of `titles` fits a `card_w` wide tile at 18 px or more.
+static func name_height(titles: Array, card_w: float) -> float:
+	var f := UIKit.font("text")
+	for lines_h in [62.0, 90.0]:
+		var box := Vector2(card_w, lines_h - 4.0)
+		var ok := true
+		for t in titles:
+			var fs := UIKit.fit_block(f, str(t), box, NAME_START, NAME_MIN)
+			if f.get_multiline_string_size(str(t), HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, UIKit.WRAP).y > box.y:
+				ok = false
+				break
+		if ok:
+			return lines_h
+	return 118.0
+
+## The web's pack grid (.pack-pulls, `cols` columns) centred in `area`: the largest cards whose names all fit at 18 px.
+## {w: card width, name_h: name box height, rects: one tile rect per card}.
+static func grid(ids: Array, area: Rect2, cols: int, gap: float) -> Dictionary:
+	var rows := ceili(ids.size() / float(cols))
+	var titles: Array = []
+	for id in ids:
+		titles.append(Game.card(int(id)).get("name", ""))
+	var name_h := 62.0
+	var w := 0.0
+	for attempt in 3:
+		w = minf((area.size.y - (rows - 1) * gap) / rows - name_h - 12.0, 240.0 * RATIO) / RATIO
+		w = minf(w, (area.size.x - (cols - 1) * gap) / cols - 12.0)
+		var need := name_height(titles, w)
+		if need <= name_h:
+			break
+		name_h = need
+	var tile := Vector2(w + 12.0, w * RATIO + 12.0 + name_h)
+	var block := Vector2(cols * tile.x + (cols - 1) * gap, rows * tile.y + (rows - 1) * gap)
+	var origin := area.position + (area.size - block) / 2.0
+	var rects: Array = []
+	for i in ids.size():
+		rects.append(Rect2(origin + Vector2((i % cols) * (tile.x + gap), (i / cols) * (tile.y + gap)), tile))
+	return {"w": w, "name_h": name_h, "rects": rects}
 
 ## Turns the card face up; `instant` skips the flip (Open all and Reveal all show the cards as they are).
 func turn(instant: bool = false) -> void:
@@ -107,18 +149,20 @@ func _draw() -> void:
 	draw_texture_rect(_face if face_up else _back, img, false)
 	var name_box := Rect2(6, img.end.y + 2, size.x - 12, name_h - 4)
 	if face_up and name_h >= 20.0:
-		# Two lines of the name fit at this size; a longer name shrinks.
-		UIKit.draw_block(self, UIKit.font("text"), name_box, title, clampi(int(name_box.size.y / 2.85), 18, 22), UIKit.TEXT)
+		# The theatre sizes the name box so every name of the pack fits at 18 px or more (name_height()).
+		UIKit.draw_block(self, UIKit.font("text"), name_box, title, NAME_START, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
 	if face_up:
 		_draw_foil(img)
 		if t == "ultra":
 			_draw_sparkles(img)
+		# Badges sit on the foot of the picture, never on the card's printed name bar (the web puts them top left/right,
+		# where they hide the name). On a tile too narrow for both, NEW goes above the rarity.
+		var foot := img.end.y - 32.0
 		var used := 0.0
 		if t != "":
-			used = _draw_badge(Rarity.label(t), BADGE[t][0], BADGE[t][1], img.position + Vector2(4, 4), false)
+			used = _draw_badge(Rarity.label(t), BADGE[t][0], BADGE[t][1], Vector2(img.position.x + 4, foot), false)
 		if fresh:
-			# Top right as on the web; on a tile too narrow for both badges it drops to the picture's bottom corner.
-			var y := img.position.y + 4 if used + _badge_w("NEW") + 12.0 <= img.size.x else img.end.y - 32.0
+			var y := foot if used + _badge_w("NEW") + 12.0 <= img.size.x else foot - 32.0
 			_draw_badge("NEW", Color("fbe487"), Color("15212b"), Vector2(img.end.x - 4, y), true)
 	else:
 		UIKit.draw_block(self, UIKit.font("display"), name_box, "?", 34, UIKit.MUTED)

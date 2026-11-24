@@ -26,7 +26,10 @@ func show_run() -> void:
 	var packs: Array = run.get("packs") if run.get("packs") is Array else []
 	var ids: Array = run.get("pack_ids") if run.get("pack_ids") is Array else []
 	if packs.is_empty() or ids.size() < packs.size() or _fixed_deck(run):
-		show_placeholder()
+		var p := show_placeholder()
+		# web showStartingDeck(): a deck-building run without packs starts from a preconstructed deck.
+		if not _fixed_deck(run) and packs.is_empty() and str(run.get("engine_deck", "")) not in ["", "<null>"]:
+			p.open_dialog(StartingDeckDialog.new(str(run.engine_deck)))
 		return
 	var list: Array = []
 	for i in packs.size():
@@ -35,10 +38,11 @@ func show_run() -> void:
 	theatre.done.connect(show_placeholder)
 	_swap(theatre)
 
-func show_placeholder() -> void:
+func show_placeholder() -> RunPlaceholder:
 	var p := RunPlaceholder.new()
 	p.back.connect(show_title)
 	_swap(p)
+	return p
 
 ## deck-minimum.js fixedDeck(): Copycat, or the Dueling Engine without its variant, plays a deck it does not build.
 func _fixed_deck(run: Dictionary) -> bool:

@@ -6,14 +6,13 @@ extends Control
 ## pack says "Continue"). "Open all" shows every remaining pack's cards at once. Presentation only: the cards were
 ## awarded and saved by `new`, so no campaign command is sent here.
 ## Pad: closed/opening A reveals (OPEN PACK, Open all, Reveal all), B closes; revealed A next pack, X inspects the focused
-## card, D-pad moves between the cards and the button (left/right in card order).
+## card, D-pad moves between the cards and the button (left/right in card order), LT/RT page the summary.
 
 signal done
 
 const PULL_AREA := Rect2(160, 150, 1600, 740)
 const COLS := 5
 const GAP := 20.0
-const NAME_H := 62.0
 const PACK_SOUNDS := ["pack-rustle", "card-reveal", "rare-shimmer", "pack-rare"]
 
 ## [{id, cards}] in the web's reveal order.
@@ -82,9 +81,6 @@ func _ready() -> void:
 		_open_all()
 	else:
 		_show()
-		# Theatre entrance: the backdrop and header fade in first, then the first pack drops in.
-		opener.enter.target = 0.0
-		get_tree().create_timer(0.35).timeout.connect(func(): opener.enter.target = 1.0)
 
 func _info() -> Dictionary:
 	return Rarity.pack_info(packs[index].id)
@@ -99,12 +95,20 @@ func _show() -> void:
 	_clear_pulls()
 	var info := _info()
 	opener.show_pack(Backend.texture("assets/packs/%s.jpg" % info.id) if not info.is_empty() else null)
+	# The pack (and Open all with it) drops in only once the backdrop has faded in (entrance) or the previous pack's
+	# cards have faded out (next pack), so nothing is drawn over their names.
+	opener.enter.target = 0.0
+	get_tree().create_timer(0.35).timeout.connect(_drop_pack.bind(_gen))
 	var left := packs.size() - index
 	open_all.visible = left > 1
 	open_all.text = "Open all (%d)" % left
 	action.visible = false
 	focus = "open"
 	_refresh()
+
+func _drop_pack(gen: int) -> void:
+	if gen == _gen and state == "closed":
+		opener.enter.target = 1.0
 
 ## The dealt cards of the previous pack fade away while the next pack drops in.
 func _clear_pulls() -> void:
@@ -123,7 +127,10 @@ func _open(instant: bool = false) -> void:
 	fx.burst(opener.pack_rect().get_center())
 	Sfx.play("pack-rustle")
 	Pad.rumble(0.4, 0.3, 0.12)
+	# Reveal all is there from the tear on, so A always has a focused target.
 	focus = "skip"
+	action.text = "Reveal all"
+	action.visible = true
 	_refresh()
 	if instant:
 		_deal(true)
@@ -132,29 +139,18 @@ func _on_torn() -> void:
 	if state == "dealing":
 		_deal(false)
 
-func _pull_rect(i: int, n: int) -> Rect2:
-	var rows := ceili(n / float(COLS))
-	var w := minf(240.0, (PULL_AREA.size.y - (rows - 1) * GAP) / rows - NAME_H - 12.0)
-	w = minf(w / PackPull.RATIO, (PULL_AREA.size.x - (COLS - 1) * GAP) / COLS - 12.0)
-	var tile := Vector2(w + 12.0, w * PackPull.RATIO + 12.0 + NAME_H)
-	var block := Vector2(COLS * tile.x + (COLS - 1) * GAP, rows * tile.y + (rows - 1) * GAP)
-	var origin := PULL_AREA.position + (PULL_AREA.size - block) / 2.0
-	return Rect2(origin + Vector2((i % COLS) * (tile.x + GAP), (i / COLS) * (tile.y + GAP)), tile)
-
 func _deal(instant: bool) -> void:
 	state = "revealing"
 	opener.visible = false
 	var ids: Array = packs[index].cards
 	var info := _info()
+	var grid := PackPull.grid(ids, PULL_AREA, COLS, GAP)
 	for i in ids.size():
-		var r := _pull_rect(i, ids.size())
-		var pull := PackPull.new().setup(int(ids[i]), Rarity.tier(info, int(ids[i])), r.position, r.size.x - 12.0, NAME_H)
+		var pull := PackPull.new().setup(int(ids[i]), Rarity.tier(info, int(ids[i])), grid.rects[i].position, grid.w, grid.name_h)
 		pull.appear.target = 1.0
 		pull.appear.velocity = 0.6 - i * 0.12
 		pulls.append(pull)
 		_cards.add_child(pull)
-	action.text = "Reveal all"
-	action.visible = true
 	_refresh()
 	if instant:
 		_reveal_all()
@@ -288,14 +284,17 @@ func _refresh() -> void:
 	var tiles := _tiles()
 	for i in tiles.size():
 		tiles[i].focused = open and focus == "card" and card == i
-	if summary:
-		summary.caption = tiles[card].title if focus == "card" and card < tiles.size() else ""
 	if not open:
 		_set_legend(modals[-1].legend_entries)
 	elif state in ["revealed", "summary"]:
 		var list: Array = [["a", action.text]]
 		if focus == "card":
 			list.append(["x", "Inspect"])
+		# Paging prompts only while a page lies that way (a disabled action has no glyph).
+		if state == "summary" and summary.page > 0:
+			list.append(["lt", "Previous page"])
+		if state == "summary" and summary.page < summary.pages - 1:
+			list.append(["rt", "Next page"])
 		list.append(["b", "Close"])
 		_set_legend(list)
 	else:
@@ -365,6 +364,8 @@ func pad_button(name: String) -> void:
 		"a":
 			match state:
 				"closed":
+					if opener.enter.target == 0.0:
+						return
 					if focus == "all":
 						open_all.punch()
 						Sfx.play("press")
@@ -382,6 +383,16 @@ func pad_button(name: String) -> void:
 			if state in ["revealed", "summary"] and focus == "card" and card < tiles.size():
 				tiles[card].scl.kick(-2.0)
 				_push(CardDialog.new(tiles[card].id))
+		"lt", "rt":
+			if state == "summary":
+				var p := summary.page + (1 if name == "rt" else -1)
+				if p >= 0 and p < summary.pages:
+					summary.show_page(p)
+					if focus == "card":
+						card = mini(card, summary.tiles.size() - 1)
+					Sfx.play("tick")
+					Pad.rumble(0.15, 0.0, 0.04)
+					_refresh()
 		"b":
 			close_button.punch()
 			Sfx.play("back")

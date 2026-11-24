@@ -5,6 +5,8 @@ extends Node
 ## following shot catches a transition mid-way (tap:start;wait:0.06;shot:...).
 ##   until:<ClassName>   waits (up to 20 s) until the active screen is of that class, e.g. until:RunPlaceholder
 ##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests)
+##   cmd:<action>=<value>  sends a campaign command and waits for it, e.g. cmd:cheat=alteregos (unlocks for a probe;
+##                       the saves are the probe's own YGO_SAVES directory)
 
 func _ready() -> void:
 	var script := OS.get_environment("YGO_PROBE")
@@ -25,6 +27,9 @@ func _ready() -> void:
 			var deadline := Time.get_ticks_msec() + 20000
 			while Time.get_ticks_msec() < deadline and not (Pad.screen and Pad.screen.get_script() and Pad.screen.get_script().get_global_name() == step.substr(6)):
 				await get_tree().process_frame
+		elif step.begins_with("cmd:"):
+			var parts := step.substr(4).split("=", true, 1)
+			await Game.command(parts[0], parts[1] if parts.size() > 1 else null)
 		elif step.begins_with("fail:"):
 			Game.fail_next = step.substr(5)
 		elif step.begins_with("tap:"):

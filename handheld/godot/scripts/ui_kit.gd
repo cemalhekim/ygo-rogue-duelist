@@ -48,6 +48,23 @@ static func glyph(button: String) -> Texture2D:
 	_glyphs[button] = tex
 	return tex
 
+## A button prompt in `rect`: the controller glyph, or, for a button without a glyph file (the triggers: the shipped
+## Kenney set has no xbox-lt / xbox-rt), a dark pill with the button's name in the same size.
+static func draw_prompt(ci: CanvasItem, button: String, rect: Rect2) -> void:
+	var tex := glyph(button)
+	if tex:
+		ci.draw_texture_rect(tex, rect, false)
+		return
+	var pill := rect.grow_individual(4, 0, 4, 0)
+	var sb := panel(Color("e8eef2"), int(rect.size.y / 2.0), Color(0, 0, 0, 0))
+	sb.shadow_size = 0
+	ci.draw_style_box(sb, pill)
+	var f := font("display")
+	var label := button.to_upper()
+	var fs := fit_line(f, label, pill.size.x - 8, int(rect.size.y * 0.72), 12)
+	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(f, Vector2(pill.get_center().x - w / 2.0, pill.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("1b2328"))
+
 ## A panel style: rounded, inner border, drop shadow.
 static func panel(color: Color = PANEL, radius: int = 16, border: Color = Color(1, 1, 1, 0.08)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -105,9 +122,10 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 	return fs
 
 ## Draws wrapped text centred (or `align`ed across) inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
-## `top` starts the text at the top of the box instead of centring it (card text).
-static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false) -> void:
-	var fs := fit_block(f, text, rect.size, start)
+## `top` starts the text at the top of the box instead of centring it (card text); `smallest` is the size it never
+## shrinks below (callers that size their box for it pass 18, the stage's minimum).
+static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false, smallest: int = 12) -> void:
+	var fs := fit_block(f, text, rect.size, start, smallest)
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
 	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
 	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, align, rect.size.x, fs, -1, color, WRAP)
