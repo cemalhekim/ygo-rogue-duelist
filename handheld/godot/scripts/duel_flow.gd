@@ -17,6 +17,8 @@ var running := false
 ## True while the engine waits for your answer; `shown` once the screen shows that prompt.
 var yours := false
 var shown := false
+## Answers the engine refused in a row for the prompt you hold (reset when one is taken).
+var refusals := 0
 var ended := false
 ## web chainMode (the toggle arrives with the prompt screens).
 var chain_mode := "sometimes"
@@ -38,19 +40,23 @@ func answer(response: Dictionary) -> bool:
 	shown = false
 	running = true
 	screen.answered()
-	var before := session.snap
+	var kind := int(session.pending().get("type", -1))
 	var ok := await session.respond(response)
-	if not ok and session.snap == before:
+	if not ok and session.failure == "refused":
 		# web respond(): "Selection could not resolve: …", the board is drawn again and the prompt stays.
+		refusals += 1
+		print("duel: answer refused (prompt %d): %s — %s" % [kind, JSON.stringify(response), session.error])
 		screen.toast("Selection could not resolve: " + session.error)
 		running = false
 		await _hand_over()
 		return false
+	refusals = 0
+	print("duel: answer accepted (prompt %d): %s" % [kind, JSON.stringify(response)])
 	await _run(true)
 	return true
 
 func _wait(seconds: float) -> void:
-	await screen.get_tree().create_timer(seconds).timeout
+	await screen.wait(seconds)
 
 func _run(player_action: bool) -> void:
 	running = true
@@ -74,8 +80,7 @@ func _run(player_action: bool) -> void:
 		var plan = await Backend.duel("playerPlan", [chain_mode, _setting("autoPlacement", true), _setting("autoPickSingle", true), clampi(int(_setting("manualResponseWindow", 200)), 0, 2000)])
 		if plan is Dictionary and plan.get("response") is Dictionary:
 			await _wait(float(plan.get("delay", 50)) / 1000.0)
-			var was := session.snap
-			if not await session.respond(plan.response) and session.snap == was:
+			if not await session.respond(plan.response) and session.failure == "refused":
 				screen.toast("Selection could not resolve: " + session.error)
 				break
 			continue
@@ -111,16 +116,19 @@ func _cpu(m: Dictionary) -> bool:
 	if not passing:
 		var damage = await Backend.duel_get("inDamageStep")
 		await _wait(0.05 if damage == true else 0.12)
-	if await session.respond(r):
-		return true
-	if session.snap != {} and session.pending() != m:
+	# Taken (recorded or not, the duel moved on): the loop goes on. Only a refusal tries the other choices.
+	if await session.respond(r) or session.failure != "refused":
 		return true
 	return await _cpu_fallback()
 
+## The engine refused its own pick: its listed choices for that same prompt are tried in turn, and the first one it
+## takes ends the search (a taken answer moves the duel to a new prompt, so nothing more is sent to the old one).
 func _cpu_fallback() -> bool:
 	var choices = await Backend.duel("choices")
 	for c in choices if choices is Array else []:
-		if c is Dictionary and c.get("response") is Dictionary and await session.respond(c.response):
+		if not c is Dictionary or not c.get("response") is Dictionary:
+			continue
+		if await session.respond(c.response) or session.failure != "refused":
 			return true
 	screen.toast("Opponent paused: " + session.error)
 	return false

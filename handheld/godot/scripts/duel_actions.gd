@@ -47,7 +47,13 @@ const BATTLE_ATTACK := 1
 const BATTLE_TO_M2 := 2
 const BATTLE_TO_EP := 3
 
+## Piles and the engine location of their cards.
+const PILE_LOC := {"deck": 1, "grave": 16, "banished": 32, "extra": 64}
+
 var session: DuelSession
+## web battleBlockedUntil: a cancelled prompt keeps the Battle Phase out of reach for 500 ms (ticks in ms), so the
+## press that cancelled cannot also enter it.
+var battle_blocked_until := 0
 ## The engine's choices for the pending command prompt: [{label, response, code}] (answers as the host encoded them).
 var choices: Array = []
 
@@ -97,6 +103,8 @@ func for_card(p: int, loc: int, seq: int, code: int) -> Array:
 ## web phaseAction: the answer that goes to the Battle Phase (8), Main Phase 2 (256) or the End Phase (512) from the
 ## prompt you hold, null when the engine does not offer it.
 func phase_action(phase: int) -> Variant:
+	if phase == 8 and Time.get_ticks_msec() < battle_blocked_until:
+		return null
 	for a in choices:
 		if not a is Dictionary or int(a.get("code", 0)) != 0 or not a.get("response") is Dictionary:
 			continue
@@ -110,6 +118,34 @@ func phase_action(phase: int) -> Variant:
 		if phase == 512 and ((t == R_IDLECMD and action == IDLE_TO_EP) or (t == R_BATTLECMD and action == BATTLE_TO_EP)):
 			return r
 	return null
+
+## web guardBattleAfterCancel.
+func guard_battle() -> void:
+	battle_blocked_until = Time.get_ticks_msec() + 500
+
+## web pileSummons + showPile's pile actions: the cards of your pile that have an action now, as
+## [{code, seq, actions}] (the Deck lists only its cards that can Special Summon themselves from it).
+func pile_cards(kind: String) -> Array:
+	var out: Array = []
+	if not command_prompt() or not PILE_LOC.has(kind):
+		return out
+	var loc: int = PILE_LOC[kind]
+	var m := session.pending()
+	var seen := {}
+	for key in IDLE_LISTS.values() + BATTLE_LISTS.values():
+		for c in m.get(key, []):
+			if not c is Dictionary or int(c.get("location", -1)) != loc or int(c.get("controller", 0)) != 0:
+				continue
+			if kind == "deck" and key != "special_summons":
+				continue
+			var seq := int(c.get("sequence", -1))
+			if seen.has(seq):
+				continue
+			seen[seq] = true
+			var list := for_card(0, loc, seq, int(c.get("code", 0)))
+			if not list.is_empty():
+				out.append({"code": int(c.get("code", 0)), "seq": seq, "actions": list})
+	return out
 
 ## The engine's label for a phase answer ("Enter battle phase", "Main phase 2", "End turn").
 func phase_label(phase: int) -> String:

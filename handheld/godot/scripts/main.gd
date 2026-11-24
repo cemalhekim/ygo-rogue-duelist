@@ -71,9 +71,21 @@ func show_duel(resume: bool) -> DuelScreen:
 	d.failed.connect(func(message: String): show_route_map().toast(message))
 	# web completeDuel: after "finish" a secret challenge returns to the title, every other run goes on to its next
 	# stage (shop or ending), whose screens are not built yet.
-	d.finished.connect(func(to_title: bool): show_title() if to_title else show_placeholder())
+	d.finished.connect(_after_duel)
 	_swap(d)
 	return d
+
+## web completeDuel's routing: a secret challenge returns to the title; every other run goes on to its next stage
+## (shop, ending), not built yet: the stand-in names the duel's result and that stage.
+func _after_duel(to: String, note: String, won: bool) -> void:
+	if to == "title":
+		show_title()
+		return
+	var p := show_placeholder()
+	p.heading = "Duel won" if won else "Duel lost"
+	p.note = "The next screen (%s) is not in this build yet." % str(Game.state.run.get("stage", "?")) if Game.state.get("run") is Dictionary else "The next screen is not in this build yet."
+	if note != "":
+		p.toast(note)
 
 ## The stand-in for the screens not built yet. B returns to `back_to` (the title by default).
 func show_placeholder(back_to: Callable = Callable()) -> RunPlaceholder:

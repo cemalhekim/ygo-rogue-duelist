@@ -23,6 +23,8 @@ const DEFENSE := 12
 
 var snap: Dictionary = {}
 var error := ""
+## Why the last respond() returned false: "refused" or "unsaved" ("" after a recorded answer).
+var failure := ""
 ## Final Countdown copies that resolved: [{player, turn}] (MobileDuel.finalCountdowns).
 var countdowns: Array = []
 ## Opponent's hand cards you have seen through an effect: {"<controller>:<sequence>": code} (MobileDuel.revealedHands[0]).
@@ -112,12 +114,16 @@ func hand_revealed(c: Dictionary) -> bool:
 ## The answer is sent and saved as the host gave it (BigInts as "123n", web encode); JSON floats that are whole numbers
 ## go back as integers so the save matches the web's. A save that fails is reported (web: toast "Selection could not
 ## resolve: …") and returns false, so the caller never carries on as if it was recorded.
+## `failure` tells the two ways it can return false apart: "refused" (the engine did not take the answer, the duel is
+## unchanged) and "unsaved" (the engine took it and the duel moved on, but the run could not record it).
 func respond(response: Dictionary) -> bool:
 	response = _ints(response)
+	failure = ""
 	var before := [int(snap.get("turn", 0)), int(snap.get("phase", 0))]
 	var s = await Backend.duel("respond", [response])
 	if not s is Dictionary:
 		error = Backend.last_error
+		failure = "refused"
 		return false
 	snap = s
 	await _read_extras()
@@ -126,6 +132,7 @@ func respond(response: Dictionary) -> bool:
 		await Game.command("response", {"response": response, "checkpoint": before != [int(s.get("turn", 0)), int(s.get("phase", 0))]})
 		saved = Game.last_ok
 		if not saved:
+			failure = "unsaved"
 			error = Game.last_error if Game.last_error != "" else "the answer could not be saved"
 			save_failed.emit("Selection could not resolve: " + error)
 	changed.emit()

@@ -13,8 +13,6 @@ const SIZE := Vector2(1560, 860)
 const ROWS := 7
 const TILE := Vector2(150, 219)
 const TILE_COLS := 8
-const RACES := ["Warrior", "Spellcaster", "Fairy", "Fiend", "Zombie", "Machine", "Aqua", "Pyro", "Rock", "Winged Beast", "Plant", "Insect", "Thunder", "Dragon", "Beast", "Beast-Warrior", "Dinosaur", "Fish", "Sea Serpent", "Reptile", "Psychic", "Divine-Beast", "Creator God", "Wyrm", "Cyberse"]
-const ATTRIBUTES := ["EARTH", "WATER", "FIRE", "WIND", "LIGHT", "DARK", "DIVINE"]
 const NAMES := {15: "Choose card(s)", 20: "Choose tribute(s)", 23: "Choose materials", 26: "Choose materials", 12: "Activate effect?", 19: "Choose position", 14: "Choose effect"}
 
 var m: Dictionary
@@ -33,43 +31,38 @@ var status_line := ""
 var valid := false
 var _buttons: Array[GameButton] = []
 var _textures := {}
+## web placeSet: the zones a several-zone place prompt still needs (0: an ordinary list).
+var place_count := 0
+## The answer sent was a cancel / decline (the screen guards the Battle Phase after it, web guardBattleAfterCancel).
+var cancelled := false
+var _sum_asked := 0
 
-func _init(prompt: Dictionary, prompt_info: Dictionary) -> void:
+## `refused`: how many answers the engine refused for this same prompt; from two on, a last row offers the engine's
+## own legal answer, so no prompt can dead-end.
+func _init(prompt: Dictionary, prompt_info: Dictionary, refused: int = 0) -> void:
 	m = prompt
 	info = prompt_info
 	kind = int(m.get("type", 0))
 	super(SIZE, _heading())
 	var choices: Array = info.get("choices", []) if info.get("choices") is Array else []
-	if kind in [DuelActions.M_CARD, DuelActions.M_TRIBUTE, DuelActions.M_SUM]:
+	if kind in [DuelActions.M_CARD, DuelActions.M_TRIBUTE, DuelActions.M_SUM, DuelActions.M_RACE, DuelActions.M_ATTRIB]:
 		mode = "pick"
-		var known: Array = info.get("known", [])
-		var list: Array = m.get("selects", [])
-		for i in list.size():
-			var c: Dictionary = list[i]
-			var k: bool = i < known.size() and known[i] == true
-			var label: String = str(Game.card(int(c.get("code", 0))).get("name", "")) if k else "Face-down card"
-			if kind == DuelActions.M_SUM:
-				var amount := int(c.get("amount", 0))
-				label += "\nValue %d%s" % [amount & 65535, (" / %d" % (amount >> 16)) if amount >> 16 else ""]
-			tiles.append({"code": int(c.get("code", 0)) if k else 0, "label": label, "badge": _place(c), "p": int(c.get("controller", 0))})
-	elif kind == DuelActions.M_RACE or kind == DuelActions.M_ATTRIB:
-		mode = "pick"
-		var names: Array = RACES if kind == DuelActions.M_RACE else ATTRIBUTES
-		var available := int(m.get("available", 0))
-		for b in names.size():
-			if available & (1 << b):
-				tiles.append({"code": 0, "label": names[b], "badge": "", "value": 1 << b, "text_only": true})
+		tiles = DuelPromptParts.tiles_for(kind, m, info)
 	elif choices.is_empty():
 		mode = "auto"
 	if info.get("direct", false) and choices.size() >= 2:
 		# web: "Attack directly?" with its own two buttons.
 		rows = [{"label": "Confirm direct attack", "response": choices[0].response}, {"label": "No — choose monster", "response": choices[1].response}]
 	elif mode == "list":
-		for c in choices:
-			if c is Dictionary:
-				rows.append({"label": str(c.get("label", "")), "response": c.get("response", {})})
+		rows = DuelPromptParts.rows_for(kind, m, info, choices)
+		# web placeSet: a prompt for several zones collects them, then "Confirm placement" answers with all of them.
+		if kind in [DuelActions.M_PLACE, DuelActions.M_DISFIELD] and int(m.get("count", 1)) > 1:
+			place_count = int(m.get("count", 1))
+			rows.append({"label": "Confirm placement", "confirm_places": true})
 	elif mode == "auto":
 		rows = [{"label": "Confirm counters" if kind == DuelActions.M_COUNTER else "Resolve effect", "auto": true}]
+	if refused >= 2 and mode != "auto":
+		rows.append({"label": "Use the engine’s choice", "auto": true})
 	_check()
 	_build()
 
@@ -82,21 +75,25 @@ func _heading() -> String:
 		return "Reroll?" if int(m.get("description", 0)) == 0x7f34a1 else "Confirm effect"
 	if kind == DuelActions.M_OPTION and info.get("timeWizard", false):
 		return "Call heads or tails"
+	if kind == DuelActions.M_PLACE or kind == DuelActions.M_DISFIELD:
+		# web placePromptMarkup.
+		var count := int(m.get("count", 1))
+		var kinds := {}
+		for c in info.get("choices", []) if info.get("choices") is Array else []:
+			var places = c.get("response", {}).get("places", []) if c is Dictionary and c.get("response") is Dictionary else []
+			if places is Array and not places.is_empty():
+				kinds[int(places[0].get("location", 0))] = true
+		if count > 1:
+			return "Choose %d zones." % count
+		if kind == DuelActions.M_PLACE and kinds.size() == 1 and kinds.has(DuelSession.MZONE):
+			return "Choose a Monster Zone."
+		if kind == DuelActions.M_PLACE and kinds.size() == 1 and kinds.has(DuelSession.SZONE):
+			return "Choose a Spell & Trap Zone."
+		return "Choose a zone."
 	if kind == DuelActions.M_RACE or kind == DuelActions.M_ATTRIB:
 		var n := int(m.get("count", 1))
 		return "Choose %d %s%s" % [n, "Type" if kind == DuelActions.M_RACE else "Attribute", "s" if n > 1 else ""]
 	return NAMES.get(kind, "Resolve effect")
-
-## web placeBadge (selection-feedback.js cardPlace): "Hand", "Your GY", "Opp Field"…
-static func _place(c: Dictionary) -> String:
-	var loc := int(c.get("location", 0))
-	var own := int(c.get("controller", c.get("player", 0))) == 0
-	var private: String = {DuelSession.DECK: "Deck", DuelSession.HAND: "Hand", DuelSession.EXTRA: "Extra"}.get(loc, "")
-	var shared: String = "Material" if loc & 0x80 else {DuelSession.MZONE: "Field", DuelSession.SZONE: "Field", DuelSession.GRAVE: "GY", DuelSession.REMOVED: "Banished"}.get(loc, "")
-	var name := private if private != "" else shared
-	if name == "":
-		return ""
-	return ("Opp " + name) if not own else (name if private != "" else "Your " + name)
 
 func cancellable() -> bool:
 	if mode == "pick":
@@ -149,11 +146,10 @@ func _build() -> void:
 		b.queue_free()
 	_buttons.clear()
 	if mode == "pick":
-		var labels := ["Confirm selection"]
-		if m.get("can_cancel", false) == true:
-			labels.append("Cancel")
-		for i in labels.size():
-			var b := GameButton.make(labels[i], Vector2(SIZE.x / 2.0 - labels.size() * 210.0 + i * 420.0 + 10.0, SIZE.y - 104), Vector2(400, 72))
+		for i in _pick_labels().size():
+			var labels := _pick_labels()
+			var w := 400.0 if labels.size() < 3 else 360.0
+			var b := GameButton.make(labels[i], Vector2(SIZE.x / 2.0 - labels.size() * (w + 20.0) / 2.0 + i * (w + 20.0) + 10.0, SIZE.y - 104), Vector2(w, 72))
 			b.font_size = 34
 			b.tint = Color("1f6f5a") if i == 0 else Color(0, 0, 0, 0)
 			b.disabled = i == 0 and not valid
@@ -166,10 +162,22 @@ func _build() -> void:
 			b.font_size = 30
 			if _is_decline(shown[i]):
 				b.tint = Color("4a2630")
+			b.active = picked.has(page * ROWS + i)
+			b.disabled = shown[i].get("confirm_places", false) and picked.size() != place_count
 			_buttons.append(b)
 			card.add_child(b)
 	sel = clampi(sel, 0, maxi(0, _items().size() - 1))
 	_update_legend()
+
+## The pick window's buttons: Confirm selection, Cancel when the engine allows it, the engine's own answer after two
+## refusals.
+func _pick_labels() -> Array:
+	var labels := ["Confirm selection"]
+	if m.get("can_cancel", false) == true:
+		labels.append("Cancel")
+	for r in rows:
+		labels.append(str(r.label))
+	return labels
 
 func _update_legend() -> void:
 	var list: Array = [["a", "Select" if _focused_tile() >= 0 else "Choose"]]
@@ -202,7 +210,8 @@ func _check() -> void:
 	if kind == DuelActions.M_SUM:
 		valid = false
 		_refresh_confirm()
-		_check_sum.call_deferred(indices)
+		_sum_asked += 1
+		_check_sum.call_deferred(indices, _sum_asked)
 		return
 	var units := 0
 	for i in indices:
@@ -212,7 +221,8 @@ func _check() -> void:
 	_refresh_confirm()
 
 ## A Sum prompt asks the engine whether the marked cards make the total (MobileDuel.sumValid).
-func _check_sum(indices: Array) -> void:
+## A reply to an older pick (the marks changed while it was on its way) is dropped.
+func _check_sum(indices: Array, asked: int) -> void:
 	var low := 0
 	var high := 0
 	for i in indices:
@@ -222,6 +232,8 @@ func _check_sum(indices: Array) -> void:
 		low += mini(x, y)
 		high += maxi(x, y)
 	var ok = await Backend.duel("sumValid", [indices])
+	if asked != _sum_asked:
+		return
 	valid = ok == true
 	status_line = "Selected Levels: %s / %d%s. %s" % [str(low) if low == high else "%d–%d" % [low, high], int(m.get("amount", 0)), " or more" if m.get("select_max", false) else "", "Valid materials." if valid else "Choose a valid combination; extra unnecessary materials cannot be used."]
 	_refresh_confirm()
@@ -283,6 +295,7 @@ func pad_button(name: String) -> void:
 		"b":
 			if cancellable():
 				Sfx.play("back")
+				cancelled = true
 				_send(_cancel_response())
 
 func _press() -> void:
@@ -304,20 +317,53 @@ func _press() -> void:
 	var b: int = it.button
 	_buttons[b].punch()
 	if mode == "pick":
+		var label: String = _pick_labels()[b]
 		if b == 0:
 			if not valid:
 				Sfx.play("back")
 				return
 			Sfx.play("press")
 			_send(_response_for_pick())
-		else:
+		elif label == "Cancel":
 			Sfx.play("back")
+			cancelled = true
 			_send(_cancel_response())
+		else:
+			Sfx.play("press")
+			_send({"auto": true})
 		return
-	var row: Dictionary = rows[page * ROWS + b]
+	var index := page * ROWS + b
+	var row: Dictionary = rows[index]
+	if row.get("confirm_places", false):
+		if picked.size() != place_count:
+			Sfx.play("back")
+			return
+		Sfx.play("press")
+		_send(_places_response())
+		return
+	if place_count > 0 and not row.get("auto", false):
+		# A zone of a several-zone prompt is marked (again: unmarked) until the count is reached.
+		if picked.has(index):
+			picked.erase(index)
+		elif picked.size() < place_count:
+			picked[index] = true
+		Sfx.play("tick")
+		_build()
+		return
 	Sfx.play("press")
 	Pad.rumble(0.35, 0.25, 0.1)
+	cancelled = _is_decline(row)
 	_send({"auto": true} if row.get("auto", false) else row.response)
+
+## web confirm-places: every marked zone in one answer (each listed choice carries one place).
+func _places_response() -> Dictionary:
+	var indices: Array = picked.keys()
+	indices.sort()
+	var places: Array = []
+	var first: Dictionary = rows[indices[0]].response
+	for i in indices:
+		places.append(rows[i].response.places[0])
+	return {"type": first.get("type"), "places": places}
 
 func _send(response: Dictionary) -> void:
 	if response.is_empty():
@@ -346,30 +392,7 @@ func draw_card(_time: float) -> void:
 
 func _draw_tiles() -> void:
 	var items := _items()
-	var first := page * per_page()
-	var tf := UIKit.font("text")
-	for slot in range(0, mini(per_page(), tiles.size() - first)):
-		var i := first + slot
-		var t: Dictionary = tiles[i]
-		var r := _tile_rect(slot)
-		var pic := Rect2(r.position, TILE)
-		if t.get("text_only", false):
-			card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if picked.has(i) else UIKit.PANEL, 10, Color(1, 1, 1, 0.16)), pic)
-			UIKit.draw_block(card, UIKit.font("display"), pic.grow(-12), str(t.label), 30, UIKit.TEXT)
-		else:
-			var path: String = Game.card_image(int(t.code)) if int(t.code) > 0 else DuelLook.back_for(int(t.p))
-			if not _textures.has(path):
-				_textures[path] = Backend.texture(path)
-			if _textures[path]:
-				card.draw_texture_rect(_textures[path], pic, false, Color(1, 1, 1, 1) if picked.has(i) or picked.is_empty() else Color(0.8, 0.8, 0.8))
-			if str(t.badge) != "":
-				var bw := tf.get_string_size(str(t.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 12
-				card.draw_style_box(UIKit.panel(Color("172330eb"), 5, Color("9ac2b4")), Rect2(pic.position + Vector2(4, 4), Vector2(bw, 26)))
-				card.draw_string(tf, pic.position + Vector2(10, 23), str(t.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIKit.TEXT)
-			UIKit.draw_block(card, tf, Rect2(r.position.x - 6, pic.end.y + 4, r.size.x + 12, 50), str(t.label), 20, UIKit.TEXT)
-		if picked.has(i):
-			card.draw_style_box(UIKit.panel(Color(0, 0, 0, 0), 8, UIKit.GOLD), pic.grow(3))
-			card.draw_circle(pic.position + Vector2(pic.size.x - 20, 20), 16, UIKit.GOLD)
-			card.draw_polyline(PackedVector2Array([pic.position + Vector2(pic.size.x - 29, 20), pic.position + Vector2(pic.size.x - 22, 28), pic.position + Vector2(pic.size.x - 10, 12)]), UIKit.INK, 4.0, true)
+	var focus := Rect2()
 	if sel < items.size() and items[sel].has("tile") and not covered and not busy:
-		UIKit.draw_focus(card, (items[sel].rect as Rect2).grow(6), 10, _t)
+		focus = items[sel].rect
+	DuelPromptParts.draw_tiles(card, tiles, picked, page * per_page(), per_page(), _tile_rect, TILE, _textures, focus, _t)

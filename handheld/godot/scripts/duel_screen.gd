@@ -11,8 +11,9 @@ extends Control
 
 signal left
 signal failed(message: String)
-## The duel is over and recorded (`to_title`: a secret challenge returns to the title).
-signal finished(to_title: bool)
+## The duel is over and recorded: `to` "title" (a secret challenge) or "next" (the run's next stage), `note` a toast
+## for the next screen; `won` whether you won.
+signal finished(to: String, note: String, won: bool)
 
 var resume := false
 var session := DuelSession.new()
@@ -42,9 +43,13 @@ var _frame_pos := Spring.new(Vector2.ZERO, 420.0, 30.0)
 var _frame_size := Spring.new(Vector2.ZERO, 420.0, 30.0)
 var _legend_now: Array = []
 var _t := 0.0
+## The game is closing (drain): nothing waits any more.
+var closing := false
+var _timers: Array[Timer] = []
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_to_group("drain_on_close")
 	_bg = DuelBackdrop.new()
 	add_child(_bg)
 	lp_bar = DuelLpBar.new()
@@ -77,7 +82,7 @@ func _ready() -> void:
 	add_child(peek)
 	ending = DuelEnd.new()
 	ending.session = session
-	ending.done.connect(func(to_title: bool): finished.emit(to_title))
+	ending.done.connect(func(to: String, note: String): finished.emit(to, note, ending.winner == 0))
 	add_child(ending)
 	_loading = Control.new()
 	_loading.size = Vector2(1920, 1080)
@@ -122,6 +127,48 @@ func _start() -> void:
 	_apply_focus(true)
 	flow.begin()
 
+## Waits on a Timer child (tracked), never a SceneTree timer: when the game closes, drain() fires them all.
+func wait(seconds: float) -> void:
+	if closing:
+		return
+	var t := _timer(seconds)
+	await t.timeout
+	t.queue_free()
+
+## Calls `callback` after `seconds` (a tracked Timer child; at once once the game is closing).
+func after(seconds: float, callback: Callable) -> void:
+	if closing:
+		callback.call()
+		return
+	var t := _timer(seconds)
+	t.timeout.connect(func():
+		callback.call()
+		t.queue_free())
+
+func _timer(seconds: float) -> Timer:
+	var t := Timer.new()
+	t.one_shot = true
+	t.wait_time = maxf(seconds, 0.001)
+	t.timeout.connect(func(): _timers.erase(t))
+	_timers.append(t)
+	add_child(t)
+	t.start()
+	return t
+
+## The game is closing (Backend.shutdown calls this after answering every request still on its way): the waits fire
+## at once and later ones do not wait, so the duel's loop and cue player run to their end instead of being left
+## suspended at exit.
+func drain() -> void:
+	closing = true
+	for i in 100:
+		if _timers.is_empty():
+			break
+		for t in _timers.duplicate():
+			_timers.erase(t)
+			if is_instance_valid(t):
+				t.stop()
+				t.timeout.emit()
+
 func toast(text: String) -> void:
 	_toast.show_text(text)
 
@@ -146,7 +193,7 @@ func sync() -> void:
 func answered() -> void:
 	busy = true
 	for m in modals.duplicate():
-		if m is DuelActionMenu or m is DuelPhaseBar or m is DuelPromptDialog:
+		if m is DuelActionMenu or m is DuelPhaseBar or m is DuelPromptDialog or m is DuelPileDialog or m is CardDialog:
 			m.close()
 	commands.glow()
 	hand.focus = -1
@@ -222,7 +269,7 @@ func _update_legend() -> void:
 			list.append(["rt", "Page"])
 	elif not busy:
 		var it := focus.current()
-		if DuelPlaces.listable(it):
+		if places.listable(it):
 			list.append(["a", "Open"])
 		elif not commands.entries(it).is_empty():
 			list.append(["a", "Actions"])
@@ -275,7 +322,7 @@ func pad_button(name: String) -> void:
 	var it := focus.current()
 	match name:
 		"a":
-			if DuelPlaces.listable(it):
+			if places.listable(it):
 				busy = true
 				await places.list_pile(int(it.p), str(it.pile))
 				busy = false

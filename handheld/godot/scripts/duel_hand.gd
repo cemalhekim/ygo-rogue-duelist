@@ -28,8 +28,7 @@ func refresh(entering: bool = false) -> void:
 func _sync(list: Array[DuelCard], hand: Array, p: int, entering: bool) -> void:
 	while list.size() > hand.size():
 		var gone: DuelCard = list.pop_back()
-		gone.fade.target = 0.0
-		gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
+		gone.vanish()
 	for i in hand.size():
 		var c: Dictionary = hand[i]
 		var up := p == 0 or session.hand_revealed(c)

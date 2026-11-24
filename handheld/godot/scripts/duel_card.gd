@@ -43,6 +43,7 @@ var _face: Texture2D
 var _back: Texture2D
 var _old: Texture2D
 var _dressed := false
+var _vanishing := false
 var _dirty := true
 
 func setup(card_code: int, up: bool, back: String) -> DuelCard:
@@ -106,6 +107,11 @@ func set_focused(v: bool) -> void:
 	scl.target = 1.05 if v else 1.0
 	_dirty = true
 
+## Fades out and frees itself once invisible (no timer is left waiting if the game closes meanwhile).
+func vanish() -> void:
+	fade.target = 0.0
+	_vanishing = true
+
 func mark_dirty() -> void:
 	_dirty = true
 
@@ -125,6 +131,9 @@ func slot_rect() -> Rect2:
 	return Rect2(pos.target - b / 2.0, b)
 
 func _process(dt: float) -> void:
+	if _vanishing and fade.value < 0.03:
+		queue_free()
+		return
 	var was := moving()
 	for s in [pos, dims, rot, turn, scl, fade, flip]:
 		s.step(dt)

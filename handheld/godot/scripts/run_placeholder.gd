@@ -5,9 +5,21 @@ extends Control
 
 signal back
 
+## The heading and the line under the stage (a run just started, or a duel's result).
+var heading := "Run started"
+var note := "This screen arrives with the next update."
 var _in := Spring.new(0.0, 160.0, 18.0)
 var legend: Legend
 var _content: Control
+var _toast: Toast
+var _pending_toast := ""
+
+## A message for the player as the stand-in opens (web toast after a screen change).
+func toast(text: String) -> void:
+	if _toast:
+		_toast.show_text(text)
+	else:
+		_pending_toast = text
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -25,6 +37,10 @@ func _ready() -> void:
 	legend.z_index = 60
 	add_child(legend)
 	legend.set_entries([["b", "Back"]])
+	_toast = Toast.new()
+	add_child(_toast)
+	if _pending_toast != "":
+		_toast.show_text(_pending_toast)
 	_in.target = 1.0
 
 func _process(dt: float) -> void:
@@ -41,10 +57,10 @@ func _draw_content() -> void:
 	if sprite:
 		_content.draw_texture_rect(sprite, UIKit.contain(sprite, Rect2(box.position + Vector2(250, 30), Vector2(300, 260))), false, Color(1, 1, 1, k))
 	var f := UIKit.font("display")
-	UIKit.draw_outlined(_content, f, "Run started", box.get_center().x, box.position.y + 350, box.size.x - 60, 64, Color(UIKit.TEXT, k), 24)
+	UIKit.draw_outlined(_content, f, heading, box.get_center().x, box.position.y + 350, box.size.x - 60, 64, Color(UIKit.TEXT, k), 24)
 	var line := "%s · Stage: %s" % [str(c.get("name", "?")), str(run.get("stage", "?"))]
 	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 380, box.size.x - 80, 50), line, 34, Color(UIKit.TEXT, k))
-	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), "This screen arrives with the next update.", 24, Color(UIKit.MUTED, k))
+	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), note, 24, Color(UIKit.MUTED, k))
 
 var _dialog: Modal
 

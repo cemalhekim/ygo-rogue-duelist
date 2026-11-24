@@ -6,6 +6,8 @@ extends Node
 
 signal connected
 signal _reply(id: int, msg: Dictionary)
+## Request ids still waiting for the host's reply.
+var _waiting := {}
 
 ## Repository root: the game data, the campaign and the host live there. In a packaged build the repo layout sits in a
 ## "game" folder next to the executable.
@@ -113,16 +115,25 @@ func _process(_delta: float) -> void:
 			_reply.emit(int(msg.get("id", 0)), msg)
 
 func _request(msg: Dictionary, refusable: bool = false) -> Variant:
+	if _stopping:
+		return null
 	if not ready_ok:
 		await connected
+		if _stopping:
+			return null
 	_next += 1
 	var id := _next
 	msg["id"] = id
+	_waiting[id] = true
 	_peer.put_data((JSON.stringify(msg) + "\n").to_utf8_buffer())
 	while true:
 		var r: Array = await _reply
 		if r[0] == id:
+			_waiting.erase(id)
 			var reply: Dictionary = r[1]
+			if _stopping:
+				last_error = "the game is closing"
+				return null
 			if not reply.get("ok", false):
 				last_error = str(reply.get("error", ""))
 				# A rule refusal (the campaign raises ValueError with the player-facing message, "Maximum three copies of a
@@ -168,16 +179,25 @@ func texture(rel: String) -> Texture2D:
 ## Clean shutdown: stopping the host closes its pipes, which ends the two reader threads; they are joined before the
 ## engine frees them (a thread destroyed while blocked in a read crashed the game on exit).
 func _exit_tree() -> void:
-	shutdown()
+	shutdown(false)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		shutdown()
 
-func shutdown() -> void:
+## `release`: every request still waiting for the host gets a null reply now (before the screens are freed), so no
+## coroutine is left pending at exit; later requests return null at once.
+func shutdown(release: bool = true) -> void:
 	if _stopping:
 		return
 	_stopping = true
+	if release:
+		for id in _waiting.keys():
+			_reply.emit(int(id), {"id": id, "ok": false, "error": "the game is closing"})
+		_waiting.clear()
+		connected.emit()
+		# Screens with coroutines still waiting (the duel's loop and cues) let them run out now, while they exist.
+		get_tree().call_group("drain_on_close", "drain")
 	ready_ok = false
 	# Closing the socket is the host's signal to stop its campaign process and exit; force it only if it lingers.
 	if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:

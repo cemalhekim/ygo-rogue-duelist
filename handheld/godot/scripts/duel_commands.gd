@@ -19,7 +19,7 @@ func your_prompt() -> void:
 		s._apply_focus()
 		return
 	var info = await Backend.duel("promptInfo")
-	var ui := DuelPrompts.ui_for(s.session.pending(), info if info is Dictionary else {})
+	var ui := DuelPrompts.ui_for(s.session.pending(), info if info is Dictionary else {}, s.flow.refusals)
 	ui.answer.connect(_prompt_answer.bind(ui))
 	s.busy = false
 	s.push(ui)
@@ -28,6 +28,9 @@ func _prompt_answer(response: Dictionary, ui: Modal) -> void:
 	if response.get("auto", false):
 		var r = await Backend.duel("auto")
 		response = r if r is Dictionary else {}
+	if ui.get("cancelled") == true:
+		s.actions.guard_battle()
+		s.after(0.51, s._update_legend)
 	if response.is_empty():
 		s.toast("Selection could not resolve: " + Backend.last_error)
 		ui.busy = false
@@ -57,6 +60,9 @@ func glow() -> void:
 		var parts: PackedStringArray = str(key).split(":")
 		var c := s.session.at(int(parts[0]), int(parts[1]), int(parts[2]))
 		s.board.cards[key].glow = on and int(parts[0]) == 0 and not s.actions.for_card(0, int(parts[1]), int(parts[2]), int(c.get("code", 0))).is_empty()
+	for kind in DuelActions.PILE_LOC:
+		s.board.pile_glow["0" + kind] = on and not s.actions.pile_cards(kind).is_empty()
+	s.board.queue_redraw()
 
 ## The focused card's action menu entries: the engine's legal actions for it, then Inspect when it shows a card.
 func entries(it: Dictionary) -> Array:
@@ -94,6 +100,20 @@ func open_menu(it: Dictionary) -> void:
 			s.flow.answer(e.response))
 	s.push(menu)
 
+## A on a pile card that has actions: the same action menu (its actions, then Inspect) beside the tile.
+func open_pile_menu(entry: Dictionary, rect: Rect2) -> void:
+	var list: Array = (entry.get("actions", []) as Array).duplicate()
+	list.append({"label": "Inspect", "inspect": int(entry.id)})
+	var menu := DuelActionMenu.new(list, rect)
+	menu.chosen.connect(func(i: int):
+		var e: Dictionary = list[i]
+		if e.has("inspect"):
+			menu.close()
+			s.push(CardDialog.new(int(e.inspect)))
+		else:
+			s.flow.answer(e.response))
+	s.push(menu)
+
 ## Start: web Options (Save / Menu: the duel is saved, then "Duel saved" offers the title; Surrender ends the run).
 func options() -> void:
 	var dialog := DuelOptionsDialog.new()
@@ -111,6 +131,7 @@ func options() -> void:
 			s.push(saved)
 		else:
 			var sure := ConfirmDialog.new("Surrender this run?", "This ends the current run.", "Confirm surrender", "Keep dueling")
+			sure.cancel_first()
 			sure.confirmed.connect(func(): s.finish(1))
 			s.push(sure))
 	s.push(dialog)

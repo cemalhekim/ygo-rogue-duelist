@@ -30,7 +30,8 @@ func banner(text: String, life: float, turn: bool = false) -> void:
 ## web .float-lp: the amount rises by that player's LP bar and fades in 1.8 s.
 func float_lp(p: int, amount: int) -> void:
 	var lane := _floats.filter(func(x): return x.p == p).size() % 3
-	var at := Vector2(FIELD_CENTER.x - 120 + lane * 120, 300.0 if p == 1 else 690.0)
+	# The opponent's amounts rise below the chain panel (it ends at y 280), yours above your hand.
+	var at := Vector2(FIELD_CENTER.x - 120 + lane * 120, 400.0 if p == 1 else 690.0)
 	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0})
 
 ## web .attack-beam: a streak from the attacker to its target for the attack's window.
@@ -89,28 +90,33 @@ func _draw() -> void:
 		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, 8, Color(0, 0, 0, col.a * 0.9))
 		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, col)
 
+## The banner wipes open from its middle and closes back, always opaque: nothing under it (the phase row) ever shows
+## through its text, and the text shows only while the band is wide enough to hold it.
 func _draw_banner() -> void:
 	var life: float = _banner.life
 	var age: float = _banner.age
-	var a := clampf(minf(age / 0.12, (life - age) / 0.25), 0.0, 1.0)
+	var k := clampf(minf(age / 0.12, (life - age) / 0.2), 0.0, 1.0)
+	var open := 1.0 - pow(1.0 - k, 3.0)
 	var f := UIKit.font("display")
 	var turn: bool = _banner.turn
 	var fs := 72 if turn else 36
 	var text: String = _banner.text
 	fs = UIKit.fit_line(f, text, 1100, fs, 24)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	# The band covers the phase row it crosses, so no label shows through the caption.
 	var bh := maxf(fs * 1.5, 80.0)
-	var band := Rect2(FIELD_CENTER.x - w / 2.0 - 60, FIELD_CENTER.y - bh / 2.0, w + 120, bh)
-	draw_rect(band, Color(0.02, 0.05, 0.08, 0.94 * a))
-	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, 0.8 * a))
-	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, 0.8 * a))
+	var full := Rect2(FIELD_CENTER.x - w / 2.0 - 60, FIELD_CENTER.y - bh / 2.0, w + 120, bh)
+	var band := Rect2(FIELD_CENTER.x - full.size.x * open / 2.0, full.position.y, full.size.x * open, bh)
+	draw_rect(band, Color(0.02, 0.05, 0.08))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
+	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
+	if open < 0.97:
+		return
 	if turn:
 		var sweep := fmod(age / maxf(life, 0.01), 1.0)
-		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y, 80, band.size.y), Color(1, 1, 1, 0.12 * a))
+		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12))
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
-	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9 * a))
-	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8, a))
+	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9))
+	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8))
 
 func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)

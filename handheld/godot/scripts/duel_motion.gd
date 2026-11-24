@@ -7,7 +7,7 @@ extends RefCounted
 ## snapshot again afterwards, so whatever a cue did not move settles there with springs.
 
 ## Emitted as a cue starts (the probe waits on these to catch frames mid-way).
-signal cue_started(kind: String, player: int)
+signal cue_started(cue: Dictionary)
 
 const PILE_KIND := {1: "deck", 16: "grave", 32: "banished", 64: "extra"}
 const MOVE_TO := {2: "hand", 1: "Deck", 16: "Graveyard", 32: "banished cards", 64: "Extra Deck", 4: "monster zone", 8: "Spell/Trap zone"}
@@ -52,7 +52,7 @@ func window(cue: Dictionary) -> float:
 
 func _wait(seconds: float) -> void:
 	if seconds > 0.0:
-		await screen.get_tree().create_timer(seconds).timeout
+		await screen.wait(seconds)
 
 ## Plays the cues in order. `player_action`: they follow your own answer (phase banners show then, as on the web).
 func play(cues: Array, player_action: bool) -> void:
@@ -64,7 +64,7 @@ func play(cues: Array, player_action: bool) -> void:
 		# Any other board action takes the stage back from the chain panel (web retireChainPanel).
 		if kind not in ["chain", "effect-action", "flip-reveal", "flip-hide", "relic", "relic-ask"]:
 			fx.retire_chain()
-		cue_started.emit(kind, _player_of(cue))
+		cue_started.emit(cue)
 		match kind:
 			"move", "draw":
 				await _move(cue)
@@ -110,7 +110,8 @@ func play(cues: Array, player_action: bool) -> void:
 				pass
 	playing = false
 
-func _player_of(cue: Dictionary) -> int:
+## The player a cue is about (the card's controller, else the cue's player; -1 when neither).
+static func player_of(cue: Dictionary) -> int:
 	for k in ["to", "from", "card"]:
 		if cue.get(k) is Dictionary and cue[k].get("controller") != null:
 			return int(cue[k].controller)
@@ -171,9 +172,8 @@ func _move(cue: Dictionary) -> void:
 		_arrive_later(node, tp, kind, code if up else 0)
 	else:
 		# A token leaving the field: it fades where it is.
-		node.fade.target = 0.0
-		screen.get_tree().create_timer(0.3).timeout.connect(node.queue_free)
-	screen.get_tree().create_timer(0.4).timeout.connect(func(): flying -= 1)
+		node.vanish()
+	screen.after(0.4, func(): flying -= 1)
 	await _wait(maxf(window(cue), flight))
 
 ## The node that leaves a place: the hand's or the zone's own card; a pile hands out a new one on top of itself.
@@ -204,10 +204,10 @@ func _spawn(at: Vector2, box: Vector2, code: int, p: int, up: bool) -> DuelCard:
 
 ## A card that flew to a pile joins it as it arrives and leaves the screen.
 func _arrive_later(node: DuelCard, p: int, kind: String, code: int) -> void:
-	screen.get_tree().create_timer(0.24).timeout.connect(func():
+	screen.after(0.24, func():
 		board.land_pile(p, kind, code)
-		node.fade.target = 0.0
-		screen.get_tree().create_timer(0.15).timeout.connect(node.queue_free))
+		if is_instance_valid(node):
+			node.vanish())
 
 ## web summonImpact: the summoned or Set card lands with a bump.
 func _land(cue: Dictionary) -> void:

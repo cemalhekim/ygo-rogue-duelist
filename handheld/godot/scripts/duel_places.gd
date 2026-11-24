@@ -4,7 +4,7 @@ extends RefCounted
 ## previewMarkup / data-preview; hidden cards keep their secret), its stat forecast, whether X can inspect it, whether
 ## A lists it as a pile (web showPile) and the pile list itself.
 
-const PILE_TITLES := {"extra": "Extra Deck", "grave": "Graveyard", "banished": "Banished cards"}
+const PILE_TITLES := {"extra": "Extra Deck", "grave": "Graveyard", "banished": "Banished cards", "deck": "Deck"}
 
 var screen: DuelScreen
 ## Stat forecasts already asked for this snapshot, by focus key.
@@ -83,17 +83,32 @@ func inspectable(it: Dictionary) -> int:
 	var d := describe(it)
 	return 0 if d.get("hidden", false) else int(d.get("code", 0))
 
-## A pile A can list (web showPile): Graveyards, banished piles and your Extra Deck; the Deck and their Extra Deck
-## are hidden.
-static func listable(it: Dictionary) -> bool:
-	return str(it.get("pile", "")) in ["grave", "banished"] or (it.get("pile", "") == "extra" and int(it.p) == 0)
+## A pile A can list (web showPile): Graveyards, banished piles and your Extra Deck; your Deck only while one of its
+## cards can Special Summon itself from it; their Deck and Extra Deck stay hidden.
+func listable(it: Dictionary) -> bool:
+	var pile := str(it.get("pile", ""))
+	if pile in ["grave", "banished"]:
+		return true
+	if int(it.get("p", 1)) != 0:
+		return false
+	return pile == "extra" or (pile == "deck" and not screen.actions.pile_cards("deck").is_empty())
 
-## web showPile: the pile's cards in a grid; a face-down banished card of the opponent shows only its back.
+## web showPile: the pile's cards in a grid; a face-down banished card of the opponent shows only its back. Your cards
+## with an action now carry the "can act" rim and A opens their action menu (web pile-action buttons). The Deck lists
+## only its cards that can Special Summon themselves ("Special Summon from your Deck").
 func list_pile(p: int, kind: String) -> void:
 	Sfx.play("open")
 	Pad.rumble(0.3, 0.2, 0.08)
+	var acting := {}
+	if p == 0:
+		for x in screen.actions.pile_cards(kind):
+			acting[int(x.seq)] = x.actions
 	var cards: Array
-	if kind == "extra":
+	var title: String = ("Opponent’s " if p == 1 else "Your ") + PILE_TITLES.get(kind, "")
+	if kind == "deck":
+		title = "Special Summon from your Deck"
+		cards = screen.actions.pile_cards("deck").map(func(x): return {"code": x.code, "sequence": x.seq, "position": 5})
+	elif kind == "extra":
 		var rows = await screen.session.extra_cards()
 		if rows == null:
 			var failed_grid := CardGridDialog.new("Your Extra Deck")
@@ -104,12 +119,15 @@ func list_pile(p: int, kind: String) -> void:
 		cards = rows
 	else:
 		cards = screen.session.pile_cards(p, kind)
-	var grid := CardGridDialog.new(("Opponent’s " if p == 1 else "Your ") + PILE_TITLES[kind])
+	var grid := DuelPileDialog.new(title)
 	var list: Array = []
-	for c in cards:
+	for i in cards.size():
+		var c: Dictionary = cards[i]
 		var public: bool = p == 0 or kind == "grave" or DuelSession.face_up(c)
-		list.append({"id": int(c.get("code", 0)), "hidden": not public})
+		var seq := int(c.get("sequence", i))
+		list.append({"id": int(c.get("code", 0)), "hidden": not public, "actions": acting.get(seq, []) if public else [], "loc": DuelActions.PILE_LOC[kind]})
 	grid.inspect.connect(func(id): screen.push(CardDialog.new(id)))
+	grid.act.connect(func(i: int, rect: Rect2): screen.commands.open_pile_menu(list[i], rect))
 	screen.push(grid)
 	grid.message = "This pile is empty."
 	grid.set_entries(list)

@@ -26,6 +26,8 @@ var _pile_tex := {}
 ## What each pile shows: {"<p><kind>": {count, top}}. Read from the snapshot at refresh; while cues play, cards leave
 ## and land one by one (take_pile / land_pile), so a pile never shows a card that is still in the air.
 var _piles := {}
+## Your piles holding a card with an action now ("0grave": true): they carry the "can act" rim.
+var pile_glow := {}
 ## The lit phase; a phase cue lights the next one before the snapshot is read again.
 var shown_phase := 0
 
@@ -91,8 +93,7 @@ func refresh(entering: bool = false) -> void:
 		if not seen.has(key):
 			var gone: DuelCard = cards[key]
 			cards.erase(key)
-			gone.fade.target = 0.0
-			gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
+			gone.vanish()
 	_piles.clear()
 	for e in PILES:
 		_piles[str(e[0]) + str(e[1])] = {"count": session.pile_count(int(e[0]), str(e[1])), "top": pile_top(int(e[0]), str(e[1]))}
@@ -112,8 +113,7 @@ func put(node: DuelCard, p: int, loc: int, seq: int) -> void:
 	var key := "%d:%d:%d" % [p, loc, seq]
 	var old: DuelCard = cards.get(key)
 	if old != null and old != node:
-		old.fade.target = 0.0
-		old.get_tree().create_timer(0.3).timeout.connect(old.queue_free)
+		old.vanish()
 	if node.get_parent() != layer:
 		node.reparent(layer, true)
 	cards[key] = node
@@ -269,6 +269,15 @@ func _draw_pile(p: int, kind: String) -> void:
 	sb.border_color = Color("d9bd66")
 	draw_style_box(sb, r)
 	var pk := str(p) + kind
+	if pile_glow.get(pk, false):
+		var rim := StyleBoxFlat.new()
+		rim.bg_color = Color(0, 0, 0, 0)
+		rim.set_corner_radius_all(6)
+		rim.set_border_width_all(3)
+		rim.border_color = Color("fff4b8")
+		rim.shadow_color = Color("fff4b8", 0.75)
+		rim.shadow_size = 10
+		draw_style_box(rim, r.grow(2.0))
 	if not _pile_tex.has(pk):
 		var path := _pile_image(p, kind)
 		_pile_tex[pk] = Backend.texture(path) if path != "" else null

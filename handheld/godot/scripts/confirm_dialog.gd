@@ -8,6 +8,7 @@ signal confirmed
 var message := ""
 var buttons: Array[GameButton] = []
 var sel := 0
+var _swapped := false
 
 func _init(heading: String, text: String, yes: String, no: String = "Cancel") -> void:
 	# Without a message (web dialogs that hold only their buttons, e.g. Confirm Reveal) the card is just tall enough.
@@ -27,6 +28,15 @@ func _process(dt: float) -> void:
 	for i in buttons.size():
 		buttons[i].focused = i == sel and not busy and not covered
 
+## An irreversible choice (Surrender) takes a deliberate step (handheld design §1.7, web order): the safe button sits
+## first and holds the focus, the confirming one second.
+func cancel_first() -> void:
+	var left := buttons[0].position
+	buttons[0].position = buttons[1].position
+	buttons[1].position = left
+	_swapped = true
+	sel = 1
+
 ## The primary (confirming) button: the screen styles it (tint, price icon) like the web's primary button.
 func primary() -> GameButton:
 	return buttons[0]
@@ -39,7 +49,7 @@ func draw_card(_time: float) -> void:
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing() or d.x == 0:
 		return
-	var next := clampi(sel + d.x, 0, 1)
+	var next := clampi(sel + (-d.x if _swapped else d.x), 0, 1)
 	if next != sel:
 		buttons[sel].focused = false
 		sel = next

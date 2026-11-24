@@ -6,14 +6,17 @@ extends Control
 ## follows (the full result and reward screens arrive later): the coins a win earned (web victory receipt total), A to
 ## continue. Surrender (web "Confirm surrender") ends the duel the same way as a loss.
 
-## The run moved on: `to_title` when the duel was a secret challenge (web: back to the title).
-signal done(to_title: bool)
+## The run moved on (web completeDuel's routing after "finish"): `to` is "title" (a secret challenge) or "next" (the
+## run's next stage); `note` a toast for the next screen (a beaten relicless challenge).
+signal done(to: String, note: String)
 
 var session: DuelSession
 var winner := -1
-## "", "defeat" (overlay), "saving", "result"
+## "", "defeat" / "won" (overlay), "saving", "failed" (A tries again), "result"
 var stage := ""
 var result_text := ""
+var _route := "next"
+var _note := ""
 var _shown := Spring.new(0.0, 160.0, 18.0)
 var _t := 0.0
 
@@ -36,22 +39,43 @@ func finish(who: int) -> void:
 	Sfx.play("open")
 	Pad.rumble(0.5, 0.5, 0.2)
 	# web: the DEFEAT overlay plays 1.4 s (+150 ms); a win waits 1150 ms.
-	await get_tree().create_timer(1.55 if who != 0 else 1.15).timeout
+	await get_parent().wait(1.55 if who != 0 else 1.15)
+	await _record()
+
+## web completeDuel: the summary events, then "finish". The routing reads the run after the command, with the
+## relicless flag taken before it (a won relicless challenge hands the run back: shop, with its toast). Rewards depend
+## on the summary, so a failed read is retried once, then reported and offered again with A — never sent empty.
+func _record() -> void:
 	stage = "saving"
 	var lp: Array = session.snap.get("lp", [0, 0])
 	var fin = session.snap.get("finished")
 	var events = await Backend.duel("summary")
-	var secret := str(session.run().get("secret_challenge", "")) not in ["", "<null>"]
-	await Game.command("finish", {"winner": who, "lp": int(lp[0]) if lp.size() > 0 else 0, "reason": int(fin.get("reason", 0)) if fin is Dictionary else 0, "events": events if events is Array else []})
-	await Backend.duel("destroy")
+	if not events is Array:
+		events = await Backend.duel("summary")
+	if not events is Array:
+		push_error("Duel summary could not be read: " + Backend.last_error)
+		result_text = "The duel summary could not be read, so the result is not recorded yet: " + Backend.last_error
+		stage = "failed"
+		return
+	if session.unsaved:
+		# A debug duel (probe duel:custom) is not the run's duel: nothing is recorded.
+		result_text = "Debug duel: nothing recorded."
+		_route = "title"
+		stage = "result"
+		return
+	var relicless := str(session.run().get("secret_challenge", "")) == "relicless"
+	await Game.command("finish", {"winner": winner, "lp": int(lp[0]) if lp.size() > 0 else 0, "reason": int(fin.get("reason", 0)) if fin is Dictionary else 0, "events": events})
 	if not Game.last_ok:
-		result_text = "The duel result could not be saved: " + Game.last_error
-	elif who == 0:
-		result_text = "+%s coins" % _thousands(int(session.run().get("last_gold", 0)))
-	else:
-		result_text = ""
+		push_error("Duel result could not be recorded: " + Game.last_error)
+		result_text = "The duel result could not be recorded: " + Game.last_error
+		stage = "failed"
+		return
+	await Backend.duel("destroy")
+	var secret := str(session.run().get("secret_challenge", "")) not in ["", "<null>"]
+	_route = "title" if secret else "next"
+	_note = "Angry Grandpa is beaten! Your run continues with your relics." if relicless and not secret else ""
+	result_text = "+%s coins" % _thousands(int(session.run().get("last_gold", 0))) if winner == 0 else ""
 	stage = "result"
-	set_meta("secret", secret)
 
 static func _thousands(n: int) -> String:
 	var s := str(n)
@@ -62,14 +86,21 @@ static func _thousands(n: int) -> String:
 	return s + out
 
 func legend() -> Array:
+	if stage == "failed":
+		return [["a", "Try again"]]
 	return [["a", "Continue"]] if stage == "result" else []
 
 func pad_button(name: String) -> void:
-	if stage == "result" and name == "a":
+	if name != "a":
+		return
+	if stage == "failed":
+		Sfx.play("press")
+		_record()
+	elif stage == "result":
 		Sfx.play("press")
 		Pad.rumble(0.35, 0.25, 0.1)
 		stage = "left"
-		done.emit(bool(get_meta("secret", false)))
+		done.emit(_route, _note)
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -84,11 +115,15 @@ func _draw() -> void:
 	var f := UIKit.font("display")
 	var cx := 1171.0
 	if lost:
+		# An opaque band behind the title, so the phase row under it never shows through.
+		# Columns 3 to 7 only, so the piles' labels either side stay whole.
+		draw_rect(Rect2(845, 340, 672, 260), Color(0.06, 0.0, 0.02, 0.96 * a))
 		UIKit.draw_outlined(self, f, "DUEL LOST", cx, 400, 1200, 46, Color(1.0, 0.75, 0.75, a), 46)
-		draw_rect(Rect2(cx - 300, 430, 600, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
+		draw_rect(Rect2(cx - 280, 430, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
 		UIKit.draw_outlined(self, f, "DEFEAT", cx, 540, 1200, 120, Color(1.0, 0.33, 0.3, a), 120)
-		draw_rect(Rect2(cx - 300, 570, 600, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
-	if stage == "result" and result_text != "":
-		var box := Rect2(cx - 420, 640 if lost else 420, 840, 150)
+		draw_rect(Rect2(cx - 280, 570, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
+	if stage in ["result", "failed"] and result_text != "":
+		# Between the Graveyard columns (2 and 8) so no pile label is cut.
+		var box := Rect2(cx - 300, 640 if lost else 400, 600, 130)
 		draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.95), 18, Color(1.0, 0.84, 0.3, 0.7)), box)
 		UIKit.draw_block(self, f, box.grow(-24), result_text, 56, UIKit.GOLD if not lost else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
