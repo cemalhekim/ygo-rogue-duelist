@@ -1,0 +1,182 @@
+class_name PackPull
+extends Control
+## One card of an opened pack (web .pack-pull and .pack-summary-card): dealt face down, turned over with a flip, then
+## the picture, the name and the rarity treatment: Rare gold, Super Rare lilac, Ultra Rare cyan with a looping foil and
+## sparkles. A "NEW" badge marks a card the player did not own before (Open all summary). Grows on focus.
+
+const RATIO := 420.0 / 288.0
+const BORDER := {"": Color("6d719a"), "rare": Color("ffdb79"), "super": Color("d6c4f4"), "ultra": Color("a5f5ff")}
+const FILL := {
+	"": [Color("101725"), Color("101725")], "rare": [Color("59422c"), Color("131326")],
+	"super": [Color("443755"), Color("171528")], "ultra": [Color("362462"), Color("143747")],
+}
+const GLOW := {"rare": Color("ffc658"), "super": Color("b89bdf"), "ultra": Color("af65ff")}
+const BADGE := {"rare": [Color("ffe497"), Color("271805")], "super": [Color("c9aff1"), Color("291c37")], "ultra": [Color("b8feff"), Color("231139")]}
+
+var id := 0
+var tier := ""
+var fresh := false
+var title := ""
+var turned := false
+var focused := false:
+	set(v):
+		if v and not focused:
+			scl.kick(1.2)
+		focused = v
+var name_h := 52.0
+## 0 face down, 1 face up; the card squashes to its edge and opens again on the other side.
+var flip := Spring.new(0.0, 190.0, 19.0)
+## Dealing in: scale and fade from nothing.
+var appear := Spring.new(0.0, 210.0, 18.0)
+var scl := Spring.new(1.0, 320.0, 18.0)
+var _face: Texture2D
+var _back: Texture2D
+var _t := 0.0
+var _turned_t := -1.0
+
+func setup(card_id: int, card_tier: String, at: Vector2, card_w: float, name_height: float) -> PackPull:
+	id = card_id
+	tier = card_tier
+	title = str(Game.card(id).get("name", ""))
+	name_h = name_height
+	position = at
+	size = Vector2(card_w + 12.0, card_w * RATIO + 12.0 + name_h)
+	pivot_offset = size / 2.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Drawn as it deals in from its very first frame (before the first _process).
+	modulate.a = 0.0
+	scale = Vector2.ONE * 0.7
+	_face = Backend.texture("assets/cards/%d.jpg" % id)
+	_back = Backend.texture("assets/card-back.jpg")
+	if _face == null:
+		_face = _back
+	return self
+
+## Turns the card face up; `instant` skips the flip (Open all and Reveal all show the cards as they are).
+func turn(instant: bool = false) -> void:
+	turned = true
+	flip.target = 1.0
+	if instant:
+		flip.value = 1.0
+		appear.value = 1.0
+		appear.target = 1.0
+		modulate.a = 1.0
+		scale = Vector2.ONE
+	_turned_t = _t
+
+func _process(dt: float) -> void:
+	_t += dt
+	flip.step(dt)
+	appear.step(dt)
+	scl.target = 1.06 if focused else 1.0
+	scl.step(dt)
+	var a := clampf(appear.value, 0.0, 1.0)
+	scale = Vector2.ONE * scl.value * lerpf(0.7, 1.0, a)
+	modulate.a = a
+	z_index = 3 if focused else 0
+	queue_redraw()
+
+func image_rect() -> Rect2:
+	var w := size.x - 12.0
+	return Rect2(6, 6, w, w * RATIO)
+
+func _draw() -> void:
+	var f := clampf(flip.value, 0.0, 1.0)
+	var face_up := f >= 0.5
+	# The flip squashes the whole tile across its centre (web pack-flip).
+	var sx := maxf(0.02, absf(cos(f * PI)))
+	draw_set_transform(Vector2(size.x * (1.0 - sx) / 2.0, 0), 0.0, Vector2(sx, 1.0))
+	var r := Rect2(Vector2.ZERO, size)
+	var t := tier if face_up else ""
+	if face_up and GLOW.has(t):
+		for i in 4:
+			var g := 4.0 + i * 5.0
+			draw_style_box(_soft(Color(GLOW[t], 0.16 - i * 0.035), 6 + g), r.grow(g))
+	_draw_fill(r, FILL[t][0], FILL[t][1])
+	var bw := 3 if t == "ultra" else (2 if t != "" else 1)
+	var border: Color = BORDER[t]
+	if t == "ultra":
+		border = border.lerp(Color("d7adff"), 0.5 + 0.5 * sin(_t * 2.1))
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(6)
+	sb.border_color = border
+	draw_style_box(sb, r)
+	var img := image_rect()
+	draw_texture_rect(_face if face_up else _back, img, false)
+	var name_box := Rect2(6, img.end.y + 2, size.x - 12, name_h - 4)
+	if face_up and name_h >= 20.0:
+		# Two lines of the name fit at this size; a longer name shrinks.
+		UIKit.draw_block(self, UIKit.font("text"), name_box, title, clampi(int(name_box.size.y / 2.85), 18, 22), UIKit.TEXT)
+	if face_up:
+		_draw_foil(img)
+		if t == "ultra":
+			_draw_sparkles(img)
+		var used := 0.0
+		if t != "":
+			used = _draw_badge(Rarity.label(t), BADGE[t][0], BADGE[t][1], img.position + Vector2(4, 4), false)
+		if fresh:
+			# Top right as on the web; on a tile too narrow for both badges it drops to the picture's bottom corner.
+			var y := img.position.y + 4 if used + _badge_w("NEW") + 12.0 <= img.size.x else img.end.y - 32.0
+			_draw_badge("NEW", Color("fbe487"), Color("15212b"), Vector2(img.end.x - 4, y), true)
+	else:
+		UIKit.draw_block(self, UIKit.font("display"), name_box, "?", 34, UIKit.MUTED)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if focused:
+		UIKit.draw_focus(self, r, 6, _t)
+
+func _soft(c: Color, radius: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(int(radius))
+	s.anti_aliasing = true
+	return s
+
+## Diagonal gradient (web linear-gradient(140deg, …)).
+func _draw_fill(r: Rect2, a: Color, b: Color) -> void:
+	var m := a.lerp(b, 0.5)
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, m, b, m]))
+
+## A light band sweeping across the picture: once when a rare turns (1.2 s), every 3 s on an ultra.
+func _draw_foil(img: Rect2) -> void:
+	if tier == "" or _turned_t < 0.0:
+		return
+	var since := _t - _turned_t
+	var p := since / 1.2 if tier != "ultra" else fmod(since, 3.0) / 1.2
+	if p > 1.0:
+		return
+	var cx := lerpf(img.position.x - img.size.x * 0.6, img.end.x + img.size.x * 0.6, 1.0 - pow(1.0 - p, 2.0))
+	var half := img.size.x * 0.18
+	var lean := img.size.y * 0.36
+	var band := PackedVector2Array([
+		Vector2(cx - half + lean, img.position.y), Vector2(cx + half + lean, img.position.y),
+		Vector2(cx + half - lean, img.end.y), Vector2(cx - half - lean, img.end.y)])
+	var box := PackedVector2Array([img.position, Vector2(img.end.x, img.position.y), img.end, Vector2(img.position.x, img.end.y)])
+	for poly in Geometry2D.intersect_polygons(band, box):
+		draw_colored_polygon(poly, Color(1, 1, 1, 0.32 * sin(p * PI)))
+
+## Twinkling four-point stars over an Ultra Rare (web .card-sparkles).
+func _draw_sparkles(img: Rect2) -> void:
+	var spots := [Vector2(0.86, 0.12), Vector2(0.14, 0.78), Vector2(0.78, 0.86)]
+	for i in spots.size():
+		var k := 0.5 + 0.5 * sin(_t * 3.0 + i * 2.1)
+		var c: Vector2 = img.position + img.size * spots[i]
+		var s := (8.0 + 6.0 * k) * img.size.x / 200.0
+		var pts := PackedVector2Array()
+		for j in 8:
+			var rad := s if j % 2 == 0 else s * 0.28
+			pts.append(c + Vector2.from_angle(j * PI / 4.0 - PI / 2.0) * rad)
+		draw_colored_polygon(pts, Color(Color("fff7cb"), 0.45 + 0.55 * k))
+
+func _badge_w(text: String) -> float:
+	return UIKit.font("display").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12.0
+
+## A small label on the picture (web .pack-pull b, .new-card-marker); returns its width.
+func _draw_badge(text: String, bg: Color, ink: Color, at: Vector2, right: bool) -> float:
+	var f := UIKit.font("display")
+	var w := _badge_w(text)
+	var box := Rect2(at - Vector2(w if right else 0.0, 0), Vector2(w, 28.0))
+	draw_style_box(_soft(bg, 4), box)
+	draw_string(f, Vector2(box.position.x + 6, box.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+	return w

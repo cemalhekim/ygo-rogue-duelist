@@ -1,11 +1,18 @@
 extends Node
 ## UI sounds (handheld design §4): a soft paper tick on every focus move at a random pitch (0.9-1.1, Balatro),
-## a press sound, an open sound. The game's own duel sounds (android/web/sound) are reused.
+## a press sound, an open sound. The game's own sounds (android/web/sound, android/web/assets/sfx) are reused; the pack
+## opening plays the web's pack sounds (mobile.js packSound).
 
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
-const FILES := {"tick": "flip.wav", "press": "set.wav", "open": "activate.wav", "back": "shuffle.wav"}
-const VOLUME := {"tick": -14.0, "press": -8.0, "open": -6.0, "back": -12.0}
+var _playing := {}
+## Paths relative to android/web.
+const FILES := {
+	"tick": "sound/flip.wav", "press": "sound/set.wav", "open": "sound/activate.wav", "back": "sound/shuffle.wav",
+	"pack-rustle": "assets/sfx/pack-rustle.wav", "card-reveal": "assets/sfx/card-reveal.wav",
+	"rare-shimmer": "assets/sfx/rare-shimmer.wav", "pack-rare": "assets/sfx/pack-rare.mp3",
+}
+const VOLUME := {"tick": -14.0, "press": -8.0, "open": -6.0, "back": -12.0, "rare-shimmer": -9.0, "card-reveal": -7.0, "pack-rustle": -6.0, "pack-rare": -6.0}
 
 func _ready() -> void:
 	for i in 8:
@@ -13,16 +20,24 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 
+func _load(name: String) -> AudioStream:
+	var path: String = FILES.get(name, FILES.tick)
+	var bytes := FileAccess.get_file_as_bytes(Backend.asset(path))
+	if bytes.is_empty():
+		return null
+	if path.ends_with(".mp3"):
+		return AudioStreamMP3.load_from_buffer(bytes)
+	# Some of the game's WAVs end in an odd-sized chunk without its RIFF pad byte (activate.wav: a 603-byte "bext"
+	# chunk); Godot's reader then seeks past the end and logs errors, so the missing pad byte is added back and the
+	# RIFF size updated to match.
+	if bytes.size() % 2 == 1:
+		bytes.append(0)
+		bytes.encode_u32(4, bytes.size() - 8)
+	return AudioStreamWAV.load_from_buffer(bytes)
+
 func play(name: String) -> void:
 	if not _streams.has(name):
-		# Some of the game's WAVs end in an odd-sized chunk without its RIFF pad byte (activate.wav: a 603-byte "bext"
-		# chunk); Godot's reader then seeks past the end and logs errors, so the missing pad byte is added back and the
-		# RIFF size updated to match.
-		var bytes := FileAccess.get_file_as_bytes(Backend.repo.path_join("android/web/sound").path_join(FILES.get(name, "flip.wav")))
-		if bytes.size() % 2 == 1:
-			bytes.append(0)
-			bytes.encode_u32(4, bytes.size() - 8)
-		_streams[name] = AudioStreamWAV.load_from_buffer(bytes) if bytes.size() else null
+		_streams[name] = _load(name)
 	var stream: AudioStream = _streams[name]
 	if stream == null:
 		return
@@ -32,4 +47,11 @@ func play(name: String) -> void:
 			p.volume_db = VOLUME.get(name, -10.0)
 			p.pitch_scale = randf_range(0.9, 1.1) if name == "tick" else 1.0
 			p.play()
+			_playing[p] = name
 			return
+
+## Stops every player of these sounds (web stopPackSounds when a pack closes or the next one shows).
+func stop(names: Array) -> void:
+	for p in _players:
+		if p.playing and _playing.get(p, "") in names:
+			p.stop()

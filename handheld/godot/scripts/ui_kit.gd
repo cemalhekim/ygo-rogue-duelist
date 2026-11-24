@@ -24,6 +24,17 @@ static func font(name: String) -> Font:
 	_fonts[name] = f
 	return f
 
+static var _spaced := {}
+## A font with extra space between letters (CSS letter-spacing), e.g. the pack theatre's "BOOSTER 1 / 4".
+static func spaced(name: String, px: int) -> Font:
+	var key := "%s:%d" % [name, px]
+	if not _spaced.has(key):
+		var v := FontVariation.new()
+		v.base_font = font(name)
+		v.spacing_glyph = px
+		_spaced[key] = v
+	return _spaced[key]
+
 static var _glyphs := {}
 ## Xbox button glyph (Kenney Input Prompts, CC0, shipped with the game): a b x y lb rb select start dpad.
 static func glyph(button: String) -> Texture2D:
@@ -77,18 +88,28 @@ static func fit_line(f: Font, text: String, width: float, start: int, smallest: 
 		fs -= 1
 	return fs
 
-## Largest font size at which wrapped `text` fits a width x height box.
+## Largest font size at which wrapped `text` fits a width x height box, its longest word included (a word wider than
+## the box would otherwise be cut, not wrapped).
 static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest: int = 12) -> int:
+	var longest := ""
+	var widest := 0.0
+	for part in text.replace("\n", " ").split(" ", false):
+		var w := f.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, start).x
+		if w > widest:
+			widest = w
+			longest = part
 	var fs := start
-	while fs > smallest and f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y:
+	while fs > smallest and (f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y \
+			or f.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.x):
 		fs -= 1
 	return fs
 
 ## Draws wrapped text centred (or `align`ed across) inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
-static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
+## `top` starts the text at the top of the box instead of centring it (card text).
+static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false) -> void:
 	var fs := fit_block(f, text, rect.size, start)
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
-	var y := rect.position.y + (rect.size.y - h) / 2.0 + f.get_ascent(fs)
+	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
 	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, align, rect.size.x, fs, -1, color, WRAP)
 
 ## Challenge level colours (mobile.css level-badge / completed portrait): [gradient from, gradient to, border].

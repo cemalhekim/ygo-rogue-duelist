@@ -18,11 +18,32 @@ func show_characters() -> void:
 	s.started.connect(show_run)
 	_swap(s)
 
-## The run screens arrive with Task 2; until then a placeholder names the started run.
+## After `new` (web beginNew): a run with packs to open starts in the pack opening theatre (web openDraftPack(0));
+## a fixed deck (Copycat, the Dueling Engine's standard variant) skips it. The deck editor and the route map are not
+## built yet: the placeholder names the run instead.
 func show_run() -> void:
+	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
+	var packs: Array = run.get("packs") if run.get("packs") is Array else []
+	var ids: Array = run.get("pack_ids") if run.get("pack_ids") is Array else []
+	if packs.is_empty() or ids.size() < packs.size() or _fixed_deck(run):
+		show_placeholder()
+		return
+	var list: Array = []
+	for i in packs.size():
+		list.append({"id": str(ids[i]), "cards": packs[i]})
+	var theatre := PackTheatre.new(list)
+	theatre.done.connect(show_placeholder)
+	_swap(theatre)
+
+func show_placeholder() -> void:
 	var p := RunPlaceholder.new()
 	p.back.connect(show_title)
 	_swap(p)
+
+## deck-minimum.js fixedDeck(): Copycat, or the Dueling Engine without its variant, plays a deck it does not build.
+func _fixed_deck(run: Dictionary) -> bool:
+	var c := Game.character(int(run.get("character", -1)))
+	return bool(c.get("copycat", false)) or (bool(c.get("engine_deck", false)) and not run.get("variant", 0))
 
 func _swap(next: Control) -> void:
 	if current:
