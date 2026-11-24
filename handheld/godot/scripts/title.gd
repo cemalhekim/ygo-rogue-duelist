@@ -48,6 +48,7 @@ func _ready() -> void:
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	legend.z_index = 60
 	add_child(legend)
 	Game.load_content()
 	await Game.command("init")
@@ -92,7 +93,26 @@ func _layout(snap := false) -> void:
 			c.pos.value = c.pos.target; c.scl.value = c.scl.target; c.tilt.value = c.tilt.target; c.fade.value = c.fade.target
 	close_button.focused = on_close
 
+var _dialog: Modal
+
+## A dialog over the title (Resume a saved run): it takes the pad and the legend until it closes.
+func open_dialog(m: Modal) -> void:
+	_dialog = m
+	m.closed.connect(_on_dialog_closed.bind(m))
+	add_child(m)
+	move_child(legend, -1)
+	legend.set_entries(m.legend_entries)
+	Pad.lock()
+
+func _on_dialog_closed(m: Modal) -> void:
+	if _dialog == m:
+		_dialog = null
+		legend.set_entries([["dpad", "Browse"], ["a", "Open"]])
+
 func pad_dir(d: Vector2i) -> void:
+	if _dialog:
+		_dialog.pad_dir(d)
+		return
 	if cards.is_empty():
 		return
 	if on_close:
@@ -113,6 +133,9 @@ func pad_dir(d: Vector2i) -> void:
 		_layout()
 
 func pad_button(name: String) -> void:
+	if _dialog:
+		_dialog.pad_button(name)
+		return
 	if name != "a" or cards.is_empty():
 		return
 	if on_close:

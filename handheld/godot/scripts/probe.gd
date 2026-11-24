@@ -7,6 +7,10 @@ extends Node
 ##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests)
 ##   cmd:<action>=<value>  sends a campaign command and waits for it, e.g. cmd:cheat=alteregos (unlocks for a probe;
 ##                       the saves are the probe's own YGO_SAVES directory)
+## Every step is printed ("probe: <step> (<screen class>)"). A shot waits for the next drawn frame; when the window does
+## not draw (covered by a full-screen app on macOS) it draws the frame itself.
+
+var _no_draw := false
 
 func _ready() -> void:
 	var script := OS.get_environment("YGO_PROBE")
@@ -17,10 +21,21 @@ func _ready() -> void:
 		var step := raw.strip_edges()
 		if step == "":
 			continue
+		print("probe: ", step, " (", Pad.screen.get_script().get_global_name() if Pad.screen and Pad.screen.get_script() else "", ")")
 		if step.begins_with("wait:"):
 			await get_tree().create_timer(float(step.substr(5))).timeout
 		elif step.begins_with("shot:"):
-			await RenderingServer.frame_post_draw
+			# macOS skips drawing while the window is covered (another app full screen); the shot then draws the frame itself.
+			# Once the window turned out not to draw, later shots draw at once, so a mid-animation shot stays mid-way.
+			var drawn := [false]
+			if not _no_draw:
+				RenderingServer.frame_post_draw.connect(func(): drawn[0] = true, CONNECT_ONE_SHOT)
+				var until := Time.get_ticks_msec() + 500
+				while not drawn[0] and Time.get_ticks_msec() < until:
+					await get_tree().process_frame
+			if not drawn[0]:
+				_no_draw = true
+				RenderingServer.force_draw(false)
 			get_viewport().get_texture().get_image().save_png(step.substr(5))
 			print("probe: shot ", step.substr(5))
 		elif step.begins_with("until:"):

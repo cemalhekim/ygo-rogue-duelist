@@ -1,0 +1,150 @@
+class_name DeckPane
+extends Control
+## One side of the wide deck editor (web .deck-split-pane): a titled panel ("DECK 23", "COLLECTION 41") holding a
+## fixed grid of card tiles. What does not fit is paged with LT/RT ("Page n/m" in the heading), never scrolled.
+## Tiles are kept per pool index, so a card that stays on the page springs to its new place instead of popping.
+
+const HEAD := 52.0
+const PAD := 16.0
+const GAP := 12.0
+
+var title := ""
+var count := 0
+var cols := 6
+var rows := 4
+var tile_w := 104.0
+## The text shown when the pane has no card (web splitDeckMarkup's empty line).
+var empty_text := ""
+var items: Array = []
+var page := 0
+var tiles := {}
+## Slot (on the shown page) of the focused card, -1 when the focus is in the other pane. Kept while a dialog is open.
+var focus := -1
+## False while a dialog covers the editor: the focus frame hides, the slot is remembered.
+var active := true
+
+func _init(heading: String, at: Vector2, columns: int, row_count: int, card_w: float) -> void:
+	title = heading
+	cols = columns
+	rows = row_count
+	tile_w = card_w
+	position = at
+	size = Vector2(PAD * 2 + cols * tile_w + (cols - 1) * GAP, HEAD + PAD * 2 + rows * tile_w * DeckTile.RATIO + (rows - 1) * GAP)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func per_page() -> int:
+	return cols * rows
+
+func pages() -> int:
+	return maxi(1, ceili(items.size() / float(per_page())))
+
+## New contents. The page is kept when it still exists (a card added or removed), else the last page is shown.
+## `arrivals` maps a pool index to where its tile was in the other pane (editor coordinates): that card flies over.
+func set_items(list: Array, reset_page: bool = false, arrivals: Dictionary = {}) -> void:
+	items = list
+	count = list.size()
+	page = 0 if reset_page else clampi(page, 0, pages() - 1)
+	_layout(0, arrivals)
+
+func turn(d: int) -> bool:
+	var next := clampi(page + d, 0, pages() - 1)
+	if next == page:
+		return false
+	page = next
+	_layout(d)
+	return true
+
+## Pool indices on the shown page.
+func shown() -> Array:
+	return items.slice(page * per_page(), (page + 1) * per_page())
+
+func slot_rect(k: int) -> Rect2:
+	var at := Vector2(PAD + (k % cols) * (tile_w + GAP), HEAD + PAD + (k / cols) * (tile_w * DeckTile.RATIO + GAP))
+	return Rect2(at, Vector2(tile_w, tile_w * DeckTile.RATIO))
+
+## Rects of the shown cards in the parent's coordinates (for focus moves across panes).
+func rects() -> Array:
+	var out: Array = []
+	for k in shown().size():
+		var r := slot_rect(k)
+		out.append(Rect2(r.position + position, r.size))
+	return out
+
+## `slide`: a page turn (cards come in from that side); 0 keeps cards in place.
+func _layout(slide: int = 0, arrivals: Dictionary = {}) -> void:
+	var list := shown()
+	var keep := {}
+	for k in list.size():
+		keep[int(list[k])] = k
+	for i in tiles.keys():
+		if not keep.has(i) or slide != 0:
+			var t: DeckTile = tiles[i]
+			if slide != 0:
+				t.pos.target = t.pos.value - Vector2(slide * 160.0, 0)
+			t.leave()
+			tiles.erase(i)
+	var r := DeckRules.run()
+	var p := DeckRules.pool(r)
+	var deck := {}
+	for i in DeckRules.selected(r):
+		deck[i] = true
+	var fresh_from := int(r.get("new_cards_from")) if r.get("new_cards_from") != null else p.size()
+	var golden: Array = (r.get("golden_cards") if r.get("golden_cards") is Array else []) + [r.get("golden_card")]
+	for k in list.size():
+		var i := int(list[k])
+		var at := slot_rect(k).position
+		var t: DeckTile = tiles.get(i)
+		if t == null:
+			t = DeckTile.new().setup(i, int(p[i]), at + Vector2(slide * 160.0, 0), tile_w)
+			t.appear.velocity = 0.6 - k * 0.04 if slide != 0 else 0.0
+			if arrivals.has(i):
+				t.pos.value = arrivals[i] - position
+				t.appear.value = 1.0
+				t.z_index = 3
+			tiles[i] = t
+			add_child(t)
+		t.pos.target = at
+		t.in_deck = deck.has(i)
+		t.fresh = i >= fresh_from
+		t.golden = int(p[i]) in golden.map(func(v): return int(v) if v != null else -1)
+		var c := Game.card(int(p[i]))
+		var atk := DeckRules.stat(r, i, "atk")
+		var def := DeckRules.stat(r, i, "defense")
+		t.stats = "%s / %s" % ["?" if int(c.get("atk", 0)) < 0 else str(atk), "?" if int(c.get("defense", 0)) < 0 else str(def)] if DeckRules.type_bits(c) & 1 else ""
+		t.focused = k == focus and active
+	queue_redraw()
+
+func set_focus(k: int, visible_frame: bool = true) -> void:
+	focus = k
+	active = visible_frame
+	var list := shown()
+	for n in list.size():
+		var t: DeckTile = tiles.get(int(list[n]))
+		if t:
+			t.focused = n == k and active
+
+func focused_tile() -> DeckTile:
+	var list := shown()
+	return tiles.get(int(list[focus])) if focus >= 0 and focus < list.size() else null
+
+func _draw() -> void:
+	draw_style_box(UIKit.panel(Color("0b1d26b3"), 12, Color("53798477")), Rect2(Vector2.ZERO, size))
+	draw_line(Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), 2.0)
+	var f := UIKit.spaced("display", 2)
+	var head := title.to_upper()
+	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("ffe2a3"))
+	var hw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	draw_string(UIKit.font("display"), Vector2(PAD + 4 + hw + 12, 38), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("cfe0e6"))
+	if pages() > 1:
+		var text := "Page %d/%d" % [page + 1, pages()]
+		var d := UIKit.font("display")
+		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		var x := size.x - PAD - 40.0 - w
+		# A prompt only toward a page that exists, like the pack summary.
+		if page > 0:
+			UIKit.draw_prompt(self, "lt", Rect2(x - 48.0, 9, 32, 32))
+		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
+		if page < pages() - 1:
+			UIKit.draw_prompt(self, "rt", Rect2(x + w + 10.0, 9, 32, 32))
+	if items.is_empty() and empty_text != "":
+		UIKit.draw_block(self, UIKit.font("text"), Rect2(PAD + 20, HEAD + 40, size.x - PAD * 2 - 40, 120), empty_text, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

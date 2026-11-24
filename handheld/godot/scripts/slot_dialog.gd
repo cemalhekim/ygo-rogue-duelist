@@ -2,6 +2,7 @@ class_name SlotDialog
 extends Modal
 ## "Choose a save slot" (web showRunSlots(true)): the three save slots side by side, each with the slot number and
 ## duelist, the portrait, the run's progress and the action. Left/right moves, A picks.
+## With `resume` it is "Resume a saved run" (web showRunSlots() from Continue): empty slots are disabled and skipped.
 
 signal chosen(slot: int, occupied: bool)
 
@@ -10,11 +11,19 @@ const GAP := 34.0
 
 var slots: Array = []
 var sel := 0
+var resume := false
 var _pop: Array[Spring] = []
 
-func _init() -> void:
-	super(Vector2(3 * SLOT_W + 2 * GAP + 120, 640), "Choose a save slot")
+func _init(resume_run: bool = false) -> void:
+	super(Vector2(3 * SLOT_W + 2 * GAP + 120, 640), "Resume a saved run" if resume_run else "Choose a save slot")
+	resume = resume_run
 	slots = Game.state.get("slots", [])
+	if resume:
+		sel = -1
+		for i in slots.size():
+			if _usable(i) and (sel < 0 or int(slots[i].get("slot", 0)) == int(Game.state.get("activeSlot", -1))):
+				sel = i
+		sel = maxi(sel, 0)
 	for i in slots.size():
 		_pop.append(Spring.new(1.0, 320.0, 18.0))
 	legend_entries = [["a", "Choose"], ["b", "Back"]]
@@ -58,17 +67,26 @@ func draw_card(t: float) -> void:
 			detail = "Loop %d · Duel %d/9\n%s LP\nLast played: %s" % [_num(run.get("loop")) + 1, mini(9, _num(run.get("round")) + 1), _thousands(_num(run.get("lp"))), _last_played(run.get("last_played_at"))]
 		UIKit.draw_block(card, text_font, Rect2(r.position.x + 14, p.end.y + 12, r.size.x - 28, 112), detail, 24, UIKit.TEXT if run is Dictionary else UIKit.MUTED)
 		var action := "Replace this run" if run is Dictionary else "Start here"
+		if resume:
+			action = "Resume" if run is Dictionary else "Empty"
 		var action_size := UIKit.fit_line(name_font, action, r.size.x - 28, 34, 18)
 		var aw := name_font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size).x
 		card.draw_string(name_font, Vector2(r.get_center().x - aw / 2.0, r.end.y - 26), action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size, UIKit.GOLD if i == sel else UIKit.TEXT)
+		if not _usable(i):
+			# A disabled slot (web button:disabled) is greyed over.
+			var dim := UIKit.panel(Color(0.02, 0.05, 0.07, 0.5), 18, Color(0, 0, 0, 0))
+			dim.shadow_size = 0
+			card.draw_style_box(dim, r)
 		if i == sel and not busy:
 			UIKit.draw_focus(card, r, 18, t)
 
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing() or d.x == 0 or slots.is_empty():
 		return
-	var next := clampi(sel + d.x, 0, slots.size() - 1)
-	if next != sel:
+	var next := sel + d.x
+	while next >= 0 and next < slots.size() and not _usable(next):
+		next += d.x
+	if next >= 0 and next < slots.size() and next != sel:
 		sel = next
 		_pop[sel].kick(1.2)
 		Sfx.play("tick")
@@ -77,7 +95,7 @@ func pad_dir(d: Vector2i) -> void:
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
-	if name == "a" and not slots.is_empty():
+	if name == "a" and not slots.is_empty() and _usable(sel):
 		_pop[sel].kick(-2.5)
 		Sfx.play("press")
 		Pad.rumble(0.3, 0.2, 0.08)
@@ -85,6 +103,10 @@ func pad_button(name: String) -> void:
 		chosen.emit(int(s.get("slot", sel + 1)), bool(s.get("occupied", false)))
 		return
 	super(name)
+
+## A slot the dialog lets you pick: any slot for a new run, only a saved run when resuming.
+func _usable(i: int) -> bool:
+	return not resume or slots[i].get("run") is Dictionary
 
 ## JSON numbers arrive as floats and missing ones as null (web: r.loop||0).
 static func _num(v, fallback: int = 0) -> int:

@@ -25,7 +25,9 @@ func load_content() -> void:
 			_card_by_name[c.name] = c
 			_card_by_id[int(c.id)] = c
 
-## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches it.
+## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches
+## it as the web's applyCommandUpdate (state-update.js) does: runPatch merges into the run, settings replace the settings,
+## a duelResponse joins the mobile duel's responses.
 func command(action: String, value: Variant = null) -> Variant:
 	if action == fail_next:
 		fail_next = ""
@@ -37,9 +39,12 @@ func command(action: String, value: Variant = null) -> Variant:
 	if not last_ok:
 		return null
 	if reply.get("partial", false):
-		for k in reply:
-			if k not in ["partial", "persist", "result"]:
-				state[k] = reply[k]
+		if reply.get("runPatch") is Dictionary and state.get("run") is Dictionary:
+			state.run.merge(reply.runPatch, true)
+		if reply.has("settings") and reply.settings != null:
+			state["settings"] = reply.settings
+		if reply.has("duelResponse") and state.get("run") is Dictionary and state.run.get("mobile_duel") is Dictionary:
+			state.run.mobile_duel.get("responses", []).append(reply.duelResponse)
 	else:
 		state = reply
 	changed.emit()
