@@ -45,7 +45,9 @@ func _draw() -> void:
 	# Name bar.
 	var bar := Rect2(18, 16, SIZE.x - 36, 58)
 	draw_style_box(UIKit.panel(frame.darkened(0.45), 8, Color(1, 1, 1, 0.12)), bar)
-	draw_string(UIKit.font("name"), bar.position + Vector2(14, 41), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, bar.size.x - 20, 30, UIKit.TEXT)
+	var name_font := UIKit.font("name")
+	var name_size := UIKit.fit_line(name_font, label.to_upper(), bar.size.x - 28, 30, 16)
+	draw_string(name_font, Vector2(bar.position.x + 14, bar.position.y + bar.size.y / 2.0 + name_font.get_ascent(name_size) / 2.0 - 3), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, UIKit.TEXT)
 	# Art: the card picture's artwork window (standard frame proportions).
 	var art_rect := Rect2(28, 88, SIZE.x - 56, SIZE.x - 56)
 	draw_rect(art_rect.grow(4), Color(0, 0, 0, 0.5))
@@ -56,7 +58,7 @@ func _draw() -> void:
 	# Description box.
 	var box := Rect2(28, art_rect.end.y + 16, SIZE.x - 56, SIZE.y - art_rect.end.y - 34)
 	draw_style_box(UIKit.panel(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)
-	draw_multiline_string(UIKit.font("text"), box.position + Vector2(12, 30), description, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 24, 21, 3, Color("2a1d12"))
+	UIKit.draw_block(self, UIKit.font("text"), box.grow_individual(-12, -8, -12, -8), description, 22, Color("2a1d12"))
 	if front:
 		UIKit.draw_focus(self, r, 14, _t)
 

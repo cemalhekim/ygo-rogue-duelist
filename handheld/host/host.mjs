@@ -6,11 +6,15 @@
 //   -> {"id":1,"op":"campaign","action":"init","value":null}     <- {"id":1,"ok":true,"result":{...}}
 //   -> {"id":2,"op":"duel","method":"start","args":[...]}        <- {"id":2,"ok":true,"result":{...}}
 //   -> {"id":3,"op":"duel.get","path":"pending"}                 <- {"id":3,"ok":true,"result":{...}}
-// It prints "READY <port>" once listening, and exits when the client disconnects (the game closed).
+// It prints "READY <port> <token>" once listening, and exits when the client disconnects (the game closed).
+// Only the process that started the host can read that token, and a connection must present it in its first line
+// ({"op":"hello","token":...}) before any command runs: other local programs, or a web page probing local ports,
+// get nothing.
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import readline from 'node:readline';
+import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -47,13 +51,22 @@ async function engine() {
   duel = await new MobileDuel(readJson('data/cards.json')).init([readJson('android/web/engine-data.json'), readJson('android/web/scripts.json')]);
   return duel;
 }
-const at = (obj, dotted) => dotted.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+// The client may call these engine methods and read plain data paths; nothing else on the object is reachable.
+const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary', 'query', 'choices', 'deckCount', 'destroy']);
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
+  if (BLOCKED_KEYS.has(k)) throw new Error('path not allowed');
+  const v = o == null ? o : o[k];
+  if (typeof v === 'function') throw new Error('path not allowed');
+  return v;
+}, obj);
 
 async function handle(msg) {
   switch (msg.op) {
     case 'ping': return 'pong';
     case 'campaign': return campaign(msg.action, msg.value ?? null);
     case 'duel': {
+      if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const d = await engine(), fn = d[msg.method];
       if (typeof fn !== 'function') throw new Error(`no duel method ${msg.method}`);
       return fn.apply(d, msg.args || []);
@@ -64,18 +77,29 @@ async function handle(msg) {
 }
 
 // ---- socket ----
+const token = crypto.randomBytes(24).toString('hex');
+const sameToken = given => typeof given === 'string' && given.length === token.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token));
 const server = net.createServer(socket => {
-  log('client connected');
+  let trusted = false;
   readline.createInterface({input: socket}).on('line', async line => {
     let msg;
-    try { msg = JSON.parse(line); } catch { return; }
+    try { msg = JSON.parse(line); } catch { if (!trusted) socket.destroy(); return; }
+    if (!trusted) {
+      if (msg?.op !== 'hello' || !sameToken(msg.token)) { log('rejected a connection without the token'); socket.destroy(); return; }
+      trusted = true;
+      log('client connected');
+      socket.write(toJson({id: msg.id, ok: true, result: 'hello'}) + '\n');
+      return;
+    }
     let reply;
     try { reply = {id: msg.id, ok: true, result: await handle(msg)}; }
     catch (e) { log('error', msg.op, e.stack || e); reply = {id: msg.id, ok: false, error: String(e.message || e)}; }
     socket.write(toJson(reply) + '\n');
   });
-  socket.on('close', () => { log('client left, shutting down'); py.kill(); process.exit(0); });
+  socket.on('close', () => { if (!trusted) return; log('client left, shutting down'); py.kill(); process.exit(0); });
 });
+// A stopped host never leaves its campaign process behind.
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { py.kill(); process.exit(0); });
 server.listen(Number(process.env.YGO_PORT || 0), '127.0.0.1', () => {
-  process.stdout.write(`READY ${server.address().port}\n`);
+  process.stdout.write(`READY ${server.address().port} ${token}\n`);
 });

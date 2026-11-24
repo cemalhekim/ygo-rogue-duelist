@@ -23,7 +23,7 @@ func _ready() -> void:
 	var node := OS.get_environment("YGO_NODE")
 	if node == "":
 		node = repo.path_join("runtime/ai/node.exe") if OS.get_name() == "Windows" and FileAccess.file_exists(repo.path_join("runtime/ai/node.exe")) else "node"
-	# The host prints "READY <port>" once it listens; connecting earlier is refused (and macOS reports the refused
+	# The host prints "READY <port> <token>" once it listens; connecting earlier is refused (and macOS reports the refused
 	# socket as connected for a moment). A thread reads the host's output, so its log never fills the pipe.
 	var proc := OS.execute_with_pipe(node, [repo.path_join("handheld/host/host.mjs")], false)
 	if proc.is_empty():
@@ -38,21 +38,30 @@ func _ready() -> void:
 var _out_thread: Thread
 var _err_thread: Thread
 
+var _stopping := false
+
+## Pipe reads return at once with nothing when the host is quiet, so the readers nap between looks and stop as soon as
+## the game shuts down.
 func _read_host(pipe: FileAccess) -> void:
-	while pipe.is_open() and not pipe.eof_reached():
+	while not _stopping and pipe.is_open():
 		var line := pipe.get_line()
 		if line.begins_with("READY "):
-			_connect.call_deferred(int(line.substr(6)))
+			var parts := line.split(" ")
+			_connect.call_deferred(int(parts[1]), parts[2] if parts.size() > 2 else "")
 		elif line != "":
 			print("[host] ", line)
+		else:
+			OS.delay_msec(15)
 
 func _drain(pipe: FileAccess) -> void:
-	while pipe.is_open() and not pipe.eof_reached():
+	while not _stopping and pipe.is_open():
 		var line := pipe.get_line()
 		if line != "":
 			printerr(line)
+		else:
+			OS.delay_msec(15)
 
-func _connect(port: int) -> void:
+func _connect(port: int, token: String) -> void:
 	_port = port
 	_peer = StreamPeerTCP.new()
 	_peer.connect_to_host("127.0.0.1", port)
@@ -60,6 +69,8 @@ func _connect(port: int) -> void:
 	while Time.get_ticks_msec() < deadline:
 		_peer.poll()
 		if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			# The host only obeys a connection that opens with the token it printed to us.
+			_peer.put_data((JSON.stringify({"id": 0, "op": "hello", "token": token}) + "\n").to_utf8_buffer())
 			ready_ok = true
 			connected.emit()
 			return
@@ -138,8 +149,29 @@ func texture(rel: String) -> Texture2D:
 	_textures[rel] = tex
 	return tex
 
+## Clean shutdown: stopping the host closes its pipes, which ends the two reader threads; they are joined before the
+## engine frees them (a thread destroyed while blocked in a read crashed the game on exit).
+func _exit_tree() -> void:
+	shutdown()
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if _pid > 0:
-			OS.kill(_pid)
-			_pid = -1
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		shutdown()
+
+func shutdown() -> void:
+	if _stopping:
+		return
+	_stopping = true
+	ready_ok = false
+	# Closing the socket is the host's signal to stop its campaign process and exit; force it only if it lingers.
+	if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+		_peer.disconnect_from_host()
+	var deadline := Time.get_ticks_msec() + 1500
+	while _pid > 0 and OS.is_process_running(_pid) and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(20)
+	if _pid > 0 and OS.is_process_running(_pid):
+		OS.kill(_pid)
+	_pid = -1
+	for t in [_out_thread, _err_thread]:
+		if t and t.is_started():
+			t.wait_to_finish()

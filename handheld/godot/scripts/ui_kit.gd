@@ -1,6 +1,8 @@
 class_name UIKit
 ## Shared look for every interactive thing (handheld design §4): colours, fonts, the gold focus frame and helpers.
 
+## Wrapped text never starts a line with the space it broke on.
+const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
 const GOLD := Color("ffd54a")
 const INK := Color("081923")
 const PANEL := Color("10252f")
@@ -67,3 +69,24 @@ static func draw_focus(ci: CanvasItem, rect: Rect2, radius: float, t: float) -> 
 	core.border_color = GOLD
 	core.anti_aliasing = true
 	core.draw(ci.get_canvas_item(), rect.grow(2))
+
+## Largest font size (from `start` down to `smallest`) at which one line of `text` fits `width`.
+static func fit_line(f: Font, text: String, width: float, start: int, smallest: int = 12) -> int:
+	var fs := start
+	while fs > smallest and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		fs -= 1
+	return fs
+
+## Largest font size at which wrapped `text` fits a width x height box.
+static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest: int = 12) -> int:
+	var fs := start
+	while fs > smallest and f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y:
+		fs -= 1
+	return fs
+
+## Draws wrapped text centred both ways inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
+static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color) -> void:
+	var fs := fit_block(f, text, rect.size, start)
+	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
+	var y := rect.position.y + (rect.size.y - h) / 2.0 + f.get_ascent(fs)
+	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, color, WRAP)
