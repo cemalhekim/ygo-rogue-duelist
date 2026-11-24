@@ -217,7 +217,8 @@ import {shopTourAfterRender,startShopTour,closeShopTour} from './shop-tour.js';
 import {installHandDrag,resetHandDrag} from './hand-drag.js';
 import {installCardNav,cardNavAttach,closeCardArt,noteCardNavSource} from './card-nav.js';
 import {lpText} from './lp-cap.js';
-import {installConsoleMode} from './console-mode.js';
+import {installConsoleMode,CONSOLE} from './console-mode.js';
+import {installPadAim} from './pad-aim.js';
 installConsoleMode();
 
 const app=document.querySelector('#app'),modal=document.querySelector('#modal');
@@ -1670,6 +1671,14 @@ const attackDrag=installAttackDrag({M,L,root:()=>app,
  declare:(choice,seq)=>{removeActions();const c=snapshot.players[0].monsters[seq];stageChoice(choice.response,choice.label,c?.code||0,{controller:0,location:L.MZONE,sequence:seq})},
  answerYesNo:yes=>{const i=engine.choices().findIndex(a=>a.response.yes===yes);if(i>=0)action('response',{dataset:{response:String(i)}})},
  chooseTarget:i=>chooseTarget(i),onStart:()=>removeActions()});
+// Console mode: the attack drag's arrow, steered by the controller selection while you pick the attack target
+// (selection hint 549) or answer "Attack directly?" (description 31, aimed at the opponent).
+if(CONSOLE)installPadAim({state:()=>{
+ const p=screen==='duel'&&engine?.pending,a=engine?.attacker;if(!p||p.player!==0||a?.player!==0)return null;
+ const direct=[M.SELECT_YESNO,M.SELECT_EFFECTYN].includes(p.type)&&Number(p.description)===31,pick=p.type===M.SELECT_CARD&&engine.selectionHint===549;
+ if(!direct&&!pick)return null;
+ const from=app.querySelector(`.zone[data-zone="0,${L.MZONE},${a.sequence}"]`);
+ return from?{from,to:direct?app.querySelector('.field-character:not(.own),.life.enemy'):null}:null}});
 // Drag a hand card onto your field to play it (hand-drag.js, user 2026-11-22). It replays the taps: one legal action plays,
 // several open the action buttons where it was dropped, and the dropped zone answers the zone prompt that follows.
 const handDrag=installHandDrag({M,L,I,root:()=>app,

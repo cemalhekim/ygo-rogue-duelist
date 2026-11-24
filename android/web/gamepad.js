@@ -149,6 +149,8 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   // A new menu screen with no selected item starts on its main action (the route list's Start duel swords) rather than
   // whatever sat nearest the last screen's selection: the run map started on the Victories strip, where left and right
   // led nowhere (handheld fork, 2026-11-24). The duel places its own selection.
+  // A duel opens on your hand (the middle card), not on whatever pile sat nearest the Start duel button.
+  if(!top&&moved&&screen()==='duel'){const hand=list.filter(el=>el.matches('.hand [data-hand]'));if(hand.length)return setFocus(hand[hand.length>>1],{scroll:false})}
   if(!top&&moved&&screen()!=='duel'&&!list.some(el=>el.matches(PREFERRED))){const main=list.find(el=>el.matches(MAIN));if(main)return setFocus(main,{scroll:false})}
   if(!(top&&moved)){const same=list.find(el=>signature(el)===memo.sig);if(same)return setFocus(same,{scroll:false})}
   let pick=list[0];
@@ -165,7 +167,10 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   // A card's action menu (Summon, Set, Inspect) keeps the D-pad on its own buttons until it closes (B or a choice):
   // the zones under it lined up with Summon and Inspect, so Set took diagonal moves to reach (Discord, 2026-11-15).
   const pop=!layer()&&document.querySelector('.action-pop'),inPop=pop&&pop.contains(focus);
-  const from=focus.getBoundingClientRect(),list=candidates().filter(el=>el!==focus&&(!inPop||pop.contains(el))).map(el=>({el,r:el.getBoundingClientRect()})).filter(({el,r})=>!under(el,r));
+  const from=focus.getBoundingClientRect();let list=candidates().filter(el=>el!==focus&&(!inPop||pop.contains(el))).map(el=>({el,r:el.getBoundingClientRect()})).filter(({el,r})=>!under(el,r));
+  // Console mode: while the duel asks for a target (an attack, an effect), the D-pad steps only between the choices
+  // the engine marked .selectable and the prompt's own buttons, so the selection never rests on an empty zone.
+  if(CONSOLE&&!layer()&&!inPop&&screen()==='duel'){const picks=new Set(document.querySelectorAll('.duel .selectable'));if(picks.size){const only=list.filter(({el})=>picks.has(el)||el.closest('.prompt')||el.matches('.duel-confirm,.duel-cancel,.reaction-confirm,.reaction-decline'));list=only}}
   // A screen can fix where a direction leads (down from the duel phase buttons goes to your own side).
   const next=(!inPop&&steer(focus,dx,dy,from))||nearest(from,list,dx,dy);if(!next)return;
   setFocus(next);

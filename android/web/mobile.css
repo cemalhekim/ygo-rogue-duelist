@@ -4285,3 +4285,16 @@ html.console .pad-legend{backdrop-filter:blur(6px)}
 @media (prefers-reduced-motion:reduce){html.console .pad-cursor::before,html.console .pad-cursor::after{animation:none}}
 /* Long lists end above the button guide, so the last row can be selected without the guide covering it. */
 html.console :is(.draft-card-scroll,.deck-split-scroll,.roster,.routes,.shop-layout,.settings-pane,.collector-content,.character-stats-wrap,.cde-pool,.cde-library,.tag-lobby){padding-bottom:56px!important;scroll-padding-bottom:56px}
+/* Controller attack aim (pad-aim.js): a glowing, flowing arrow from the attacker to the selected target. */
+@property --aim-angle{syntax:'<angle>';inherits:true;initial-value:0rad}
+@property --aim-length{syntax:'<length>';inherits:true;initial-value:0px}
+.pad-aim{position:fixed;width:0;height:0;z-index:211;pointer-events:none;opacity:0;transform:rotate(var(--aim-angle));transition:--aim-angle 170ms cubic-bezier(.2,.9,.25,1.05),--aim-length 170ms cubic-bezier(.2,.9,.25,1.05),opacity 140ms}
+.pad-aim.on{opacity:1}
+.pad-aim-trail{position:absolute;left:0;top:-5px;height:10px;width:var(--aim-length);border-radius:5px;background:repeating-linear-gradient(90deg,rgba(255,226,122,.95) 0 14px,rgba(255,138,76,.75) 14px 24px);background-size:24px 100%;box-shadow:0 0 14px rgba(255,138,76,.85);transform-origin:left center;transform:scaleX(0);animation:pad-aim-flow 420ms linear infinite;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%)}
+.pad-aim.on .pad-aim-trail{transform:scaleX(1);transition:transform 240ms cubic-bezier(.2,.9,.25,1)}
+.pad-aim-head{position:absolute;left:var(--aim-length);top:0;width:0;height:0;border-left:22px solid #ffe27a;border-top:13px solid transparent;border-bottom:13px solid transparent;transform:translate(-6px,-50%);filter:drop-shadow(0 0 8px rgba(255,138,76,.95))}
+.pad-aim.on-enemy .pad-aim-head{border-left-color:#fff4c2;animation:pad-aim-pulse 600ms ease-in-out infinite}
+@keyframes pad-aim-flow{to{background-position:24px 0}}
+@keyframes pad-aim-pulse{50%{filter:drop-shadow(0 0 16px rgba(255,200,90,1))}}
+.duel .zone.pad-aim-source{outline:3px solid #ff8a4c;outline-offset:2px;box-shadow:0 0 18px rgba(255,138,76,.7);transition:box-shadow 200ms}
+@media (prefers-reduced-motion:reduce){.pad-aim-trail,.pad-aim-head{animation:none}}
