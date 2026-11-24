@@ -1,0 +1,111 @@
+class_name SlotDialog
+extends Modal
+## "Choose a save slot" (web showRunSlots(true)): the three save slots side by side, each with the slot number and
+## duelist, the portrait, the run's progress and the action. Left/right moves, A picks.
+
+signal chosen(slot: int, occupied: bool)
+
+const SLOT_W := 330.0
+const GAP := 34.0
+
+var slots: Array = []
+var sel := 0
+var status := ""
+var _pop: Array[Spring] = []
+
+func _init() -> void:
+	super(Vector2(3 * SLOT_W + 2 * GAP + 120, 640), "Choose a save slot")
+	slots = Game.state.get("slots", [])
+	for i in slots.size():
+		_pop.append(Spring.new(1.0, 320.0, 18.0))
+	legend_entries = [["a", "Choose"], ["b", "Back"]]
+
+func _process(dt: float) -> void:
+	super(dt)
+	for i in _pop.size():
+		_pop[i].target = 1.04 if i == sel else 1.0
+		_pop[i].step(dt)
+
+func _slot_rect(i: int) -> Rect2:
+	var r := Rect2(60 + i * (SLOT_W + GAP), 110, SLOT_W, 470)
+	var k: float = _pop[i].value if i < _pop.size() else 1.0
+	return Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
+
+func draw_card(t: float) -> void:
+	var name_font := UIKit.font("display")
+	var text_font := UIKit.font("text")
+	for i in slots.size():
+		var s: Dictionary = slots[i]
+		var r := _slot_rect(i)
+		var run = s.get("run")
+		var c: Dictionary = Game.character(_num(run.get("character"), -1)) if run is Dictionary else {}
+		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 18, Color(1, 1, 1, 0.08)), r)
+		var head := "Slot %d" % int(s.get("slot", i + 1))
+		if not c.is_empty():
+			head += " · " + str(c.get("name", ""))
+		var hs := UIKit.fit_line(name_font, head, r.size.x - 28, 34, 18)
+		var hw := name_font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
+		card.draw_string(name_font, Vector2(r.get_center().x - hw / 2.0, r.position.y + 48), head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UIKit.TEXT)
+		# Portrait (web .slot-portrait): rounded square, gold border when focused.
+		var p := Rect2(r.get_center().x - 100, r.position.y + 66, 200, 200)
+		card.draw_style_box(UIKit.panel(Color("163845"), 20, Color("ffe19a") if i == sel else Color("86a9b6")), p)
+		if not c.is_empty():
+			var tex := Backend.texture("assets/" + str(c.get("sprite", "")))
+			if tex:
+				var inner := p.grow(-6)
+				card.draw_texture_rect_region(tex, inner, UIKit.cover(tex, inner.size))
+		var detail := "Empty"
+		if run is Dictionary:
+			detail = "Loop %d · Duel %d/9\n%s LP\nLast played: %s" % [_num(run.get("loop")) + 1, mini(9, _num(run.get("round")) + 1), _thousands(_num(run.get("lp"))), _last_played(run.get("last_played_at"))]
+		UIKit.draw_block(card, text_font, Rect2(r.position.x + 14, p.end.y + 12, r.size.x - 28, 112), detail, 24, UIKit.TEXT if run is Dictionary else UIKit.MUTED)
+		var action := "Replace this run" if run is Dictionary else "Start here"
+		var action_size := UIKit.fit_line(name_font, action, r.size.x - 28, 34, 18)
+		var aw := name_font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size).x
+		card.draw_string(name_font, Vector2(r.get_center().x - aw / 2.0, r.end.y - 26), action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size, UIKit.GOLD if i == sel else UIKit.TEXT)
+		if i == sel and not busy:
+			UIKit.draw_focus(card, r, 18, t)
+	if status != "":
+		UIKit.draw_block(card, text_font, Rect2(40, card.size.y - 52, card.size.x - 80, 40), status, 24, UIKit.MUTED)
+
+func pad_dir(d: Vector2i) -> void:
+	if busy or is_closing() or d.x == 0 or slots.is_empty():
+		return
+	var next := clampi(sel + d.x, 0, slots.size() - 1)
+	if next != sel:
+		sel = next
+		_pop[sel].kick(1.2)
+		Sfx.play("tick")
+		Pad.rumble(0.15, 0.0, 0.04)
+
+func pad_button(name: String) -> void:
+	if busy or is_closing():
+		return
+	if name == "a" and not slots.is_empty():
+		_pop[sel].kick(-2.5)
+		Sfx.play("press")
+		Pad.rumble(0.3, 0.2, 0.08)
+		var s: Dictionary = slots[sel]
+		chosen.emit(int(s.get("slot", sel + 1)), bool(s.get("occupied", false)))
+		return
+	super(name)
+
+## JSON numbers arrive as floats and missing ones as null (web: r.loop||0).
+static func _num(v, fallback: int = 0) -> int:
+	return int(v) if v is float or v is int else fallback
+
+static func _thousands(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	return ("-" if n < 0 else "") + digits + out
+
+## Web lastPlayed(): local month, day and time, or "Not recorded".
+static func _last_played(value) -> String:
+	if not (value is float or value is int) or float(value) <= 0.0:
+		return "Not recorded"
+	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d := Time.get_datetime_dict_from_unix_time(int(float(value)) + bias)
+	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%s %d, %02d:%02d" % [months[int(d.month) - 1], int(d.day), int(d.hour), int(d.minute)]

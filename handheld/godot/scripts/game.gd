@@ -6,6 +6,8 @@ signal changed
 
 var content: Dictionary = {}
 var state: Dictionary = {}
+## Whether the last command() got a reply (false when the backend refused it or is not running).
+var last_ok := false
 var _card_by_name := {}
 var _card_by_id := {}
 
@@ -23,7 +25,8 @@ func load_content() -> void:
 ## Runs a campaign command. A full reply replaces the state; a partial reply ({partial:true, result, ...patch}) patches it.
 func command(action: String, value: Variant = null) -> Variant:
 	var reply = await Backend.campaign(action, value)
-	if not (reply is Dictionary):
+	last_ok = reply is Dictionary
+	if not last_ok:
 		return null
 	if reply.get("partial", false):
 		for k in reply:
@@ -67,3 +70,33 @@ func unlock_text(index: int) -> String:
 		if row.get("id", "") == "character:%d" % index:
 			return str(row.get("description", ""))
 	return ""
+
+## The alternate variant is open after Challenge LVL 2 or a relicless (LVL -1) clear (difficulty-preference.js
+## alternateUnlocked).
+func alternate_unlocked(index: int) -> bool:
+	var p := profile()
+	return bool(p.get("variants_unlocked", false)) or character_level(index) >= 2 or relicless_clear(index)
+
+## A finished run on Challenge LVL -1 (difficulty-preference.js hasReliclessClear).
+func relicless_clear(index: int) -> bool:
+	var p := profile()
+	if p.get("testing_all_clears", false):
+		return true
+	for r in p.get("run_history", []):
+		if r is Dictionary and int(r.get("character", -99)) == index and int(r.get("challenge_level", 0)) == -1 \
+				and r.get("result", "") == "complete" and int(r.get("round", 0)) >= 9:
+			return true
+	return false
+
+## The challenge level the duelist was last started on, if it is still allowed (difficulty-preference.js
+## rememberedLevel).
+func remembered_level(index: int) -> int:
+	var p := profile()
+	var last = p.get("character_last_levels", {})
+	var level := 0
+	if last is Dictionary:
+		level = int(last.get(str(index), 0))
+	var top := mini(6, character_level(index) + 1)
+	if level == -1:
+		return -1 if p.get("relicless_unlocked", false) else 0
+	return level if level >= 0 and level <= top else 0

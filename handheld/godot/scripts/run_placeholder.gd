@@ -1,0 +1,51 @@
+class_name RunPlaceholder
+extends Control
+## Stand-in for the run screens (the draft arrives in Task 2): names the run's duelist and stage from Game.state.run.
+## B returns to the title.
+
+signal back
+
+var _in := Spring.new(0.0, 160.0, 18.0)
+var legend: Legend
+var _content: Control
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(Backdrop.new())
+	# Drawn by a child above the backdrop (a parent's own drawing sits under its children).
+	_content = Control.new()
+	_content.size = Vector2(1920, 1080)
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.draw.connect(_draw_content)
+	add_child(_content)
+	legend = Legend.new()
+	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
+	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(legend)
+	legend.set_entries([["b", "Back"]])
+	_in.target = 1.0
+
+func _process(dt: float) -> void:
+	_in.step(dt)
+	_content.queue_redraw()
+
+func _draw_content() -> void:
+	var run: Dictionary = Game.state.get("run", {}) if Game.state.get("run") is Dictionary else {}
+	var c := Game.character(int(run.get("character", -1)))
+	var box := Rect2(560, 250 + (1.0 - _in.value) * 60, 800, 520)
+	var k := clampf(_in.value, 0.0, 1.0)
+	_content.draw_style_box(UIKit.panel(Color(UIKit.PANEL, k), 22, Color(1, 1, 1, 0.12 * k)), box)
+	var sprite := Backend.texture("assets/" + str(c.get("sprite", ""))) if not c.is_empty() else null
+	if sprite:
+		_content.draw_texture_rect(sprite, UIKit.contain(sprite, Rect2(box.position + Vector2(250, 30), Vector2(300, 260))), false, Color(1, 1, 1, k))
+	var f := UIKit.font("display")
+	UIKit.draw_outlined(_content, f, "Run started", box.get_center().x, box.position.y + 350, box.size.x - 60, 64, Color(UIKit.TEXT, k), 24)
+	var line := "%s · Stage: %s" % [str(c.get("name", "?")), str(run.get("stage", "?"))]
+	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 380, box.size.x - 80, 50), line, 34, Color(UIKit.TEXT, k))
+	UIKit.draw_block(_content, UIKit.font("text"), Rect2(box.position.x + 40, box.position.y + 440, box.size.x - 80, 50), "The draft screens arrive with the next update.", 24, Color(UIKit.MUTED, k))
+
+func pad_button(name: String) -> void:
+	if name == "b":
+		Sfx.play("back")
+		Pad.rumble(0.2, 0.1, 0.05)
+		back.emit()

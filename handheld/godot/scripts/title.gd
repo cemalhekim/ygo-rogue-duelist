@@ -49,10 +49,11 @@ func _ready() -> void:
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(legend)
-	var state = await Backend.campaign("init")
+	Game.load_content()
+	await Game.command("init")
 	var has_save := false
-	if state is Dictionary:
-		for s in state.get("slots", []):
+	if Game.last_ok:
+		for s in Game.state.get("slots", []):
 			has_save = has_save or bool(s.get("occupied", false))
 		status.text = "v0.2.43 · Fan Experiment · EDOPro core · Progress saved on this device"
 	else:

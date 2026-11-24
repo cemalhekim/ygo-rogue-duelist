@@ -15,7 +15,14 @@ func _ready() -> void:
 
 func play(name: String) -> void:
 	if not _streams.has(name):
-		_streams[name] = AudioStreamWAV.load_from_file(Backend.repo.path_join("android/web/sound").path_join(FILES.get(name, "flip.wav")))
+		# Some of the game's WAVs end in an odd-sized chunk without its RIFF pad byte (activate.wav: a 603-byte "bext"
+		# chunk); Godot's reader then seeks past the end and logs errors, so the missing pad byte is added back and the
+		# RIFF size updated to match.
+		var bytes := FileAccess.get_file_as_bytes(Backend.repo.path_join("android/web/sound").path_join(FILES.get(name, "flip.wav")))
+		if bytes.size() % 2 == 1:
+			bytes.append(0)
+			bytes.encode_u32(4, bytes.size() - 8)
+		_streams[name] = AudioStreamWAV.load_from_buffer(bytes) if bytes.size() else null
 	var stream: AudioStream = _streams[name]
 	if stream == null:
 		return

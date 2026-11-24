@@ -84,9 +84,62 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 		fs -= 1
 	return fs
 
-## Draws wrapped text centred both ways inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
-static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color) -> void:
+## Draws wrapped text centred (or `align`ed across) inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
+static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	var fs := fit_block(f, text, rect.size, start)
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
 	var y := rect.position.y + (rect.size.y - h) / 2.0 + f.get_ascent(fs)
-	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, color, WRAP)
+	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, align, rect.size.x, fs, -1, color, WRAP)
+
+## Challenge level colours (mobile.css level-badge / completed portrait): [gradient from, gradient to, border].
+const LEVEL := {
+	-1: ["5d7283", "2b3948", "c5d6e3"], 0: ["31966c", "104a36", "72deb1"], 1: ["368cd0", "173c89", "85c9ff"],
+	2: ["9860cf", "4b2379", "d5a5ff"], 3: ["d14f70", "7d183c", "ff95b1"], 4: ["dc853d", "8b3c12", "ffc18c"],
+	5: ["fff0a0", "bc791c", "ffe182"], 6: ["ff4f8b", "45c8ff", "ffffff"],
+}
+
+## Fill and border of a challenge level box; level 6 cycles through the rainbow like the web badge.
+static func level_colors(level: int, t: float) -> Array:
+	var c: Array = LEVEL.get(clampi(level, -1, 6))
+	var fill := Color(c[0]).lerp(Color(c[1]), 0.5)
+	if level >= 6:
+		fill = Color.from_hsv(fmod(t * 0.12, 1.0), 0.65, 0.95)
+	return [fill, Color(c[2])]
+
+## Source region of `tex` that fills a box of `box` size without distortion (CSS object-fit: cover). `ay` places the
+## crop vertically: 0 keeps the top, 0.5 the middle.
+static func cover(tex: Texture2D, box: Vector2, ay: float = 0.5) -> Rect2:
+	var ts := tex.get_size()
+	var k := maxf(box.x / ts.x, box.y / ts.y)
+	var src := box / k
+	return Rect2(Vector2((ts.x - src.x) / 2.0, (ts.y - src.y) * ay), src)
+
+## The largest rect with the texture's aspect inside `rect` (object-fit: contain), centred across, `ay` down.
+static func contain(tex: Texture2D, rect: Rect2, ay: float = 0.5) -> Rect2:
+	var ts := tex.get_size()
+	var k := minf(rect.size.x / ts.x, rect.size.y / ts.y)
+	var sz := ts * k
+	return Rect2(rect.position + Vector2((rect.size.x - sz.x) / 2.0, (rect.size.y - sz.y) * ay), sz)
+
+## Vertical fade from transparent to `color`, e.g. under a name written on a picture.
+static func draw_fade(ci: CanvasItem, rect: Rect2, color: Color) -> void:
+	var clear := Color(color, 0.0)
+	ci.draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]), PackedColorArray([clear, clear, color, color]))
+
+## Text with a dark outline (the web roster's stroked names), one line, shrunk to `width` and centred on `center_x`.
+static func draw_outlined(ci: CanvasItem, f: Font, text: String, center_x: float, baseline: float, width: float, start: int, color: Color, smallest: int = 12) -> void:
+	var fs := fit_line(f, text, width, start, smallest)
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2(center_x - w / 2.0, baseline)
+	ci.draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 6), Color("061014"))
+	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+
+static var _grey: ShaderMaterial
+## Greyscale material for locked pictures (web: filter grayscale(1)).
+static func grey_material() -> ShaderMaterial:
+	if _grey == null:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tfloat l = dot(c.rgb, vec3(0.299, 0.587, 0.114));\n\tCOLOR = vec4(vec3(l), c.a);\n}\n"
+		_grey = ShaderMaterial.new()
+		_grey.shader = sh
+	return _grey

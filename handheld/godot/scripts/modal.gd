@@ -1,0 +1,83 @@
+class_name Modal
+extends Control
+## A dialog layer (web dialog()): dims the screen and springs a centred card in. The screen that opens it forwards the
+## pad to the top modal; B (back()) closes it, and the screen restores the focus that opened it when `closed` fires.
+## Subclasses add their content as children of `card` or draw on it in draw_card().
+
+signal closed
+
+var title := ""
+var card: Control
+var legend_entries: Array = []
+## Input is ignored while the modal waits for the backend.
+var busy := false
+var _shown := Spring.new(0.0, 220.0, 22.0)
+var _closing := false
+var _t := 0.0
+
+func _init(card_size: Vector2, heading: String) -> void:
+	title = heading
+	size = Vector2(1920, 1080)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z_index = 50
+	card = Control.new()
+	card.size = card_size
+	card.position = (Vector2(1920, 1080) - card_size) / 2.0 - Vector2(0, 30)
+	card.pivot_offset = card_size / 2.0
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.draw.connect(_draw_card_frame)
+	add_child(card)
+	_shown.target = 1.0
+	Sfx.play("open")
+
+func close() -> void:
+	if _closing:
+		return
+	_closing = true
+	_shown.target = 0.0
+	Pad.lock()
+	closed.emit()
+	await get_tree().create_timer(0.22).timeout
+	queue_free()
+
+func _process(dt: float) -> void:
+	_t += dt
+	_shown.step(dt)
+	var k := clampf(_shown.value, 0.0, 1.2)
+	card.scale = Vector2.ONE * lerpf(0.86, 1.0, k)
+	card.modulate.a = clampf(_shown.value * 1.4, 0.0, 1.0)
+	queue_redraw()
+	card.queue_redraw()
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.05, 0.72 * clampf(_shown.value, 0.0, 1.0)))
+
+func _draw_card_frame() -> void:
+	draw_card_background()
+	var f := UIKit.font("display")
+	var fs := UIKit.fit_line(f, title, card.size.x - 80, 54, 24)
+	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	card.draw_string(f, Vector2((card.size.x - w) / 2.0, 66), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+	draw_card(_t)
+
+func draw_card_background() -> void:
+	card.draw_style_box(UIKit.panel(Color("0d2029"), 22, Color(1, 1, 1, 0.12)), Rect2(Vector2.ZERO, card.size))
+
+## Content drawing on `card` (subclasses).
+func draw_card(_time: float) -> void:
+	pass
+
+## Default B: close the dialog.
+func pad_button(name: String) -> void:
+	if busy or _closing:
+		return
+	if name == "b":
+		Sfx.play("back")
+		Pad.rumble(0.2, 0.1, 0.05)
+		close()
+
+func pad_dir(_d: Vector2i) -> void:
+	pass
+
+func is_closing() -> bool:
+	return _closing

@@ -1,0 +1,109 @@
+class_name PortraitTile
+extends Control
+## One duelist of the character select roster (web .portrait): the sprite on a background coloured by the highest
+## challenge level completed, the name on a bar at the bottom, greyed when locked, gold when LVL 5 is completed and a
+## star for a relicless clear. Grows on focus with a spring.
+
+var index := 0
+var title := ""
+var locked := false
+var completed := -1
+var star := false
+var focused := false:
+	set(v):
+		if v and not focused:
+			scl.kick(1.4)
+		focused = v
+## The duelist shown in the panel while the focus is elsewhere (variant picker, START RUN).
+var selected := false
+var scl := Spring.new(1.0, 320.0, 18.0)
+var _art: TextureRect
+var _overlay: Control
+var _t := 0.0
+
+func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
+	index = character_index
+	var c := Game.character(index)
+	title = str(c.get("name", ""))
+	locked = not Game.unlocked(index)
+	completed = mini(6, Game.character_level(index))
+	star = Game.relicless_clear(index)
+	position = at
+	size = sz
+	pivot_offset = sz / 2
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The sprite is a child so a locked one can be drawn through the greyscale material; the name bar and the frames
+	# are drawn by an overlay child above it.
+	_art = TextureRect.new()
+	_art.texture = Backend.texture("assets/" + str(c.get("sprite", "")))
+	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_art.position = Vector2(4, 4)
+	_art.size = sz - Vector2(8, 8)
+	_art.clip_contents = true
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if locked:
+		_art.material = UIKit.grey_material()
+		_art.modulate = Color(1, 1, 1, 0.4)
+	add_child(_art)
+	_overlay = Control.new()
+	_overlay.size = sz
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(_draw_overlay)
+	add_child(_overlay)
+	return self
+
+func _process(dt: float) -> void:
+	_t += dt
+	scl.target = 1.06 if focused else 1.0
+	scl.step(dt)
+	scale = Vector2.ONE * scl.value
+	z_index = 2 if focused else 0
+	queue_redraw()
+	_overlay.queue_redraw()
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var fill := Color("243b46")
+	var border := Color(1, 1, 1, 0.12)
+	if locked:
+		fill = Color("333b43")
+	elif completed >= 0:
+		var lc := UIKit.level_colors(completed, _t)
+		fill = lc[0]
+		border = lc[1]
+	draw_style_box(UIKit.panel(fill, 10, border), r)
+
+func _draw_overlay() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var bar := Rect2(4, size.y - 46, size.x - 8, 42)
+	UIKit.draw_fade(_overlay, bar, Color(0.016, 0.063, 0.086, 0.85))
+	var f := UIKit.font("display")
+	UIKit.draw_outlined(_overlay, f, title, size.x / 2.0, size.y - 12, size.x - 14, 30, Color("b9bfc2") if locked else UIKit.TEXT, 18)
+	if completed >= 5 and not locked:
+		# Completed: a soft gold inner glow (web golden-complete).
+		var glow := 0.55 + 0.2 * sin(_t * 1.75)
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_corner_radius_all(10)
+		sb.set_border_width_all(4)
+		sb.border_color = Color(Color("ffdb6e"), glow)
+		sb.anti_aliasing = true
+		_overlay.draw_style_box(sb, r.grow(-2))
+	if star:
+		var c := Vector2(size.x - 18, 18)
+		_overlay.draw_circle(c, 13, Color(0.027, 0.094, 0.141, 0.85))
+		_overlay.draw_arc(c, 13, 0, TAU, 32, Color(0.83, 0.96, 1, 0.45), 1.5, true)
+		var sf := UIKit.font("text")
+		var sw := sf.get_string_size("★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		_overlay.draw_string(sf, c + Vector2(-sw / 2.0, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("e5f9ff"))
+	if focused:
+		UIKit.draw_focus(_overlay, r, 10, _t)
+	elif selected:
+		var sel := StyleBoxFlat.new()
+		sel.draw_center = false
+		sel.set_corner_radius_all(11)
+		sel.set_border_width_all(3)
+		sel.border_color = Color("f77eb1")
+		sel.anti_aliasing = true
+		_overlay.draw_style_box(sel, r.grow(1))

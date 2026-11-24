@@ -12,6 +12,18 @@ func show_title() -> void:
 	t.open.connect(_on_open)
 	_swap(t)
 
+func show_characters() -> void:
+	var s := CharacterSelect.new()
+	s.back.connect(show_title)
+	s.started.connect(show_run)
+	_swap(s)
+
+## The run screens arrive with Task 2; until then a placeholder names the started run.
+func show_run() -> void:
+	var p := RunPlaceholder.new()
+	p.back.connect(show_title)
+	_swap(p)
+
 func _swap(next: Control) -> void:
 	if current:
 		current.queue_free()
@@ -21,4 +33,8 @@ func _swap(next: Control) -> void:
 	Pad.lock()
 
 func _on_open(action: String) -> void:
-	print("open ", action)
+	match action:
+		"characters":
+			show_characters()
+		_:
+			print("open ", action)

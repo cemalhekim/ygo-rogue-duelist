@@ -1,0 +1,50 @@
+class_name ConfirmDialog
+extends Modal
+## A yes/no question (web dialog() with one primary button, plus Cancel for the pad). The confirming button is focused
+## first; left/right moves, A acts, B cancels.
+
+signal confirmed
+
+var message := ""
+var buttons: Array[GameButton] = []
+var sel := 0
+
+func _init(heading: String, text: String, yes: String, no: String = "Cancel") -> void:
+	super(Vector2(860, 380), heading)
+	message = text
+	for i in 2:
+		var b := GameButton.make([yes, no][i], Vector2(70 + i * 380, 260), Vector2(340, 80))
+		b.font_size = 40
+		buttons.append(b)
+		card.add_child(b)
+	buttons[0].focused = true
+	legend_entries = [["a", "Choose"], ["b", "Back"]]
+
+func draw_card(_time: float) -> void:
+	UIKit.draw_block(card, UIKit.font("text"), Rect2(60, 100, card.size.x - 120, 130), message, 28, UIKit.TEXT)
+
+func pad_dir(d: Vector2i) -> void:
+	if busy or is_closing() or d.x == 0:
+		return
+	var next := clampi(sel + d.x, 0, 1)
+	if next != sel:
+		buttons[sel].focused = false
+		sel = next
+		buttons[sel].focused = true
+		Sfx.play("tick")
+		Pad.rumble(0.15, 0.0, 0.04)
+
+func pad_button(name: String) -> void:
+	if busy or is_closing():
+		return
+	if name == "a":
+		buttons[sel].punch()
+		if sel == 0:
+			Sfx.play("press")
+			Pad.rumble(0.35, 0.25, 0.1)
+			confirmed.emit()
+		else:
+			Sfx.play("back")
+			close()
+		return
+	super(name)

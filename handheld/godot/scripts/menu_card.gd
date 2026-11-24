@@ -20,7 +20,8 @@ const SIZE := Vector2(340, 500)
 
 func setup(entry: Array) -> MenuCard:
 	label = entry[0]; card_id = entry[1]; kind = entry[2]; description = entry[3]; action = entry[4]
-	art = Backend.texture("assets/cards/%d.jpg" % card_id)
+	# The web menu's own artwork crops (assets/menu/<id>.jpg); not every menu card has a full card image.
+	art = Backend.texture("assets/menu/%d.jpg" % card_id)
 	size = SIZE
 	pivot_offset = SIZE / 2
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -48,13 +49,11 @@ func _draw() -> void:
 	var name_font := UIKit.font("name")
 	var name_size := UIKit.fit_line(name_font, label.to_upper(), bar.size.x - 28, 30, 16)
 	draw_string(name_font, Vector2(bar.position.x + 14, bar.position.y + bar.size.y / 2.0 + name_font.get_ascent(name_size) / 2.0 - 3), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, UIKit.TEXT)
-	# Art: the card picture's artwork window (standard frame proportions).
+	# Art: the menu artwork, cropped to the square window.
 	var art_rect := Rect2(28, 88, SIZE.x - 56, SIZE.x - 56)
 	draw_rect(art_rect.grow(4), Color(0, 0, 0, 0.5))
 	if art:
-		var w := art.get_width(); var h := art.get_height()
-		var src := Rect2(w * 0.12, h * 0.18, w * 0.76, w * 0.76)
-		draw_texture_rect_region(art, art_rect, src)
+		draw_texture_rect_region(art, art_rect, UIKit.cover(art, art_rect.size))
 	# Description box.
 	var box := Rect2(28, art_rect.end.y + 16, SIZE.x - 56, SIZE.y - art_rect.end.y - 34)
 	draw_style_box(UIKit.panel(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)

@@ -41,6 +41,9 @@ const KEY_DIRS := {KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1), KEY_LEFT: 
 
 var _dpad := Vector2i.ZERO
 var _keys_dir := Vector2i.ZERO
+## A scripted probe run (probe.gd) takes no real input: keys typed into other windows while the game window has the
+## focus would otherwise leak into the test.
+var _scripted := OS.get_environment("YGO_PROBE") != ""
 
 func lock(ms: int = 100) -> void:
 	_locked_until = Time.get_ticks_msec() + ms
@@ -55,6 +58,8 @@ func held(name: String) -> bool:
 	return _held.get(name, false)
 
 func _input(event: InputEvent) -> void:
+	if _scripted:
+		return
 	if event is InputEventJoypadButton:
 		device = event.device
 		if DPAD.has(event.button_index):
@@ -107,6 +112,8 @@ func _step(d: Vector2i) -> void:
 		screen.pad_dir(d)
 
 func _process(_delta: float) -> void:
+	if _scripted:
+		return
 	var axis := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
 	# Stick hysteresis: the dominant axis turns on above 0.5 and holds until it falls below 0.3.
 	if _stick == Vector2i.ZERO:
