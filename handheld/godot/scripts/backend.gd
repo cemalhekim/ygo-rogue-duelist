@@ -1,0 +1,145 @@
+extends Node
+## Translation layer client. Starts handheld/host/host.mjs (duel engine + CPU in Node, campaign rules in CPython) and
+## talks JSON lines to it over a local socket. Every call is awaitable:
+##   var state = await Backend.campaign("init")
+##   var pending = await Backend.duel_get("pending")
+
+signal connected
+signal _reply(id: int, msg: Dictionary)
+
+## Repository root: the game data, the campaign and the host live there. In a packaged build the repo layout sits in a
+## "game" folder next to the executable.
+var repo := ""
+var ready_ok := false
+var _peer := StreamPeerTCP.new()
+var _pid := -1
+var _port := 0
+var _buffer := ""
+var _next := 0
+
+func _ready() -> void:
+	repo = _find_repo()
+	OS.set_environment("YGO_SAVES", _saves_dir())
+	var node := OS.get_environment("YGO_NODE")
+	if node == "":
+		node = repo.path_join("runtime/ai/node.exe") if OS.get_name() == "Windows" and FileAccess.file_exists(repo.path_join("runtime/ai/node.exe")) else "node"
+	# The host prints "READY <port>" once it listens; connecting earlier is refused (and macOS reports the refused
+	# socket as connected for a moment). A thread reads the host's output, so its log never fills the pipe.
+	var proc := OS.execute_with_pipe(node, [repo.path_join("handheld/host/host.mjs")], false)
+	if proc.is_empty():
+		push_error("Backend: could not start the host with %s" % node)
+		return
+	_pid = proc.pid
+	_out_thread = Thread.new()
+	_out_thread.start(_read_host.bind(proc.stdio))
+	_err_thread = Thread.new()
+	_err_thread.start(_drain.bind(proc.stderr))
+
+var _out_thread: Thread
+var _err_thread: Thread
+
+func _read_host(pipe: FileAccess) -> void:
+	while pipe.is_open() and not pipe.eof_reached():
+		var line := pipe.get_line()
+		if line.begins_with("READY "):
+			_connect.call_deferred(int(line.substr(6)))
+		elif line != "":
+			print("[host] ", line)
+
+func _drain(pipe: FileAccess) -> void:
+	while pipe.is_open() and not pipe.eof_reached():
+		var line := pipe.get_line()
+		if line != "":
+			printerr(line)
+
+func _connect(port: int) -> void:
+	_port = port
+	_peer = StreamPeerTCP.new()
+	_peer.connect_to_host("127.0.0.1", port)
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		_peer.poll()
+		if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			ready_ok = true
+			connected.emit()
+			return
+		await get_tree().process_frame
+	push_error("Backend: could not connect to the host on port %d" % port)
+
+func _find_repo() -> String:
+	var env := OS.get_environment("YGO_REPO")
+	if env != "":
+		return env
+	var packaged := OS.get_executable_path().get_base_dir().path_join("game")
+	if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(packaged):
+		return packaged
+	return ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
+
+func _saves_dir() -> String:
+	var env := OS.get_environment("YGO_SAVES")
+	if env != "":
+		return env
+	return OS.get_user_data_dir().path_join("saves")
+
+func _process(_delta: float) -> void:
+	if not ready_ok:
+		return
+	_peer.poll()
+	var n := _peer.get_available_bytes()
+	if n <= 0:
+		return
+	var got: Array = _peer.get_data(n)
+	if got[0] != OK:
+		return
+	_buffer += (got[1] as PackedByteArray).get_string_from_utf8()
+	var lines := _buffer.split("\n")
+	_buffer = lines[lines.size() - 1]
+	for i in lines.size() - 1:
+		var msg = JSON.parse_string(lines[i])
+		if msg is Dictionary:
+			_reply.emit(int(msg.get("id", 0)), msg)
+
+func _request(msg: Dictionary) -> Variant:
+	if not ready_ok:
+		await connected
+	_next += 1
+	var id := _next
+	msg["id"] = id
+	_peer.put_data((JSON.stringify(msg) + "\n").to_utf8_buffer())
+	while true:
+		var r: Array = await _reply
+		if r[0] == id:
+			var reply: Dictionary = r[1]
+			if not reply.get("ok", false):
+				push_error("Backend %s failed: %s" % [msg.get("op"), reply.get("error")])
+				return null
+			return reply.get("result")
+	return null
+
+func campaign(action: String, value: Variant = null) -> Variant:
+	return await _request({"op": "campaign", "action": action, "value": value})
+
+func duel(method: String, args: Array = []) -> Variant:
+	return await _request({"op": "duel", "method": method, "args": args})
+
+func duel_get(path: String) -> Variant:
+	return await _request({"op": "duel.get", "path": path})
+
+## Absolute path of a game asset ("assets/cards/123.jpg" -> <repo>/android/web/assets/cards/123.jpg).
+func asset(rel: String) -> String:
+	return repo.path_join("android/web").path_join(rel)
+
+var _textures := {}
+func texture(rel: String) -> Texture2D:
+	if _textures.has(rel):
+		return _textures[rel]
+	var img := Image.load_from_file(asset(rel))
+	var tex: Texture2D = ImageTexture.create_from_image(img) if img else null
+	_textures[rel] = tex
+	return tex
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if _pid > 0:
+			OS.kill(_pid)
+			_pid = -1

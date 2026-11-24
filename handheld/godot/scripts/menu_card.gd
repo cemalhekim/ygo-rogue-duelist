@@ -1,0 +1,66 @@
+class_name MenuCard
+extends Control
+## One card of the title carousel, drawn like the web menu's card (frame colour by card type, name bar, art,
+## description box). Position, scale and tilt follow springs, so the carousel glides and the front card breathes.
+
+var label := ""
+var card_id := 0
+var kind := "spell"
+var description := ""
+var action := ""
+var art: Texture2D
+var pos := Spring.new(Vector2.ZERO, 180.0, 19.0)
+var scl := Spring.new(1.0, 260.0, 18.0)
+var tilt := Spring.new(0.0, 200.0, 16.0)
+var fade := Spring.new(1.0, 120.0, 16.0)
+var front := false
+var _t := 0.0
+
+const SIZE := Vector2(340, 500)
+
+func setup(entry: Array) -> MenuCard:
+	label = entry[0]; card_id = entry[1]; kind = entry[2]; description = entry[3]; action = entry[4]
+	art = Backend.texture("assets/cards/%d.jpg" % card_id)
+	size = SIZE
+	pivot_offset = SIZE / 2
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return self
+
+func _process(dt: float) -> void:
+	_t += dt
+	for s in [pos, scl, tilt, fade]:
+		s.step(dt)
+	position = pos.value - SIZE / 2
+	var breathe := 0.012 * sin(_t * 2.2) if front else 0.0
+	scale = Vector2.ONE * (scl.value + breathe)
+	rotation = tilt.value
+	modulate.a = clampf(fade.value, 0.0, 1.0)
+	queue_redraw()
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, SIZE)
+	var frame: Color = UIKit.FRAME.get(kind, UIKit.FRAME.spell)
+	# Card body: frame colour, darker inside edge, drop shadow.
+	draw_style_box(UIKit.panel(frame.darkened(0.15), 14, frame.lightened(0.35)), r)
+	# Name bar.
+	var bar := Rect2(18, 16, SIZE.x - 36, 58)
+	draw_style_box(UIKit.panel(frame.darkened(0.45), 8, Color(1, 1, 1, 0.12)), bar)
+	draw_string(UIKit.font("name"), bar.position + Vector2(14, 41), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, bar.size.x - 20, 30, UIKit.TEXT)
+	# Art: the card picture's artwork window (standard frame proportions).
+	var art_rect := Rect2(28, 88, SIZE.x - 56, SIZE.x - 56)
+	draw_rect(art_rect.grow(4), Color(0, 0, 0, 0.5))
+	if art:
+		var w := art.get_width(); var h := art.get_height()
+		var src := Rect2(w * 0.12, h * 0.18, w * 0.76, w * 0.76)
+		draw_texture_rect_region(art, art_rect, src)
+	# Description box.
+	var box := Rect2(28, art_rect.end.y + 16, SIZE.x - 56, SIZE.y - art_rect.end.y - 34)
+	draw_style_box(UIKit.panel(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)
+	draw_multiline_string(UIKit.font("text"), box.position + Vector2(12, 30), description, HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 24, 21, 3, Color("2a1d12"))
+	if front:
+		UIKit.draw_focus(self, r, 14, _t)
+
+## Juice: a quick squash on press (handheld design §4).
+func punch() -> void:
+	scl.kick(-2.2)
+	tilt.kick(0.6 if randf() < 0.5 else -0.6)
