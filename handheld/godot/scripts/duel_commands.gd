@@ -11,6 +11,8 @@ func _init(owner: DuelScreen) -> void:
 
 ## The engine waits for you: your Main / Battle Phase prompt is played on the board, every other one in its window.
 func your_prompt() -> void:
+	# web: a decision for you puts the chain panel away, so it never covers the prompt.
+	s.fx.retire_chain()
 	await s.actions.load()
 	if s.actions.command_prompt():
 		s.busy = false
