@@ -26,7 +26,7 @@ func _init() -> void:
 func show_card(id: int) -> void:
 	card_id = id
 	card = Game.card(id)
-	_art = Backend.texture("assets/cards/%d.jpg" % id)
+	_art = Backend.texture(Game.card_image(id))
 	if _art == null:
 		_art = Backend.texture("assets/card-back.jpg")
 	_rows = CardFacts.rows(card)

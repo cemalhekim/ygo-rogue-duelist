@@ -4,7 +4,7 @@ extends Control
 ## card first, closed by letting go. Only public cards show their face (a face-down banished card shows its back). A
 ## section with more cards than fit is paged with RT while LT is held ("Page n/m").
 
-const AREA := Rect2(446, 78, 1452, 916)
+const AREA := Rect2(472, 78, 1430, 916)
 const COLS := 9
 const ROWS := 2
 const SECTIONS := [[0, "grave", "Your Graveyard"], [1, "grave", "Opponent’s Graveyard"], [0, "banished", "Your Banished cards"], [1, "banished", "Opponent’s Banished cards"]]
@@ -99,7 +99,7 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		var c: Dictionary = shown[i]
 		var cell := Rect2(grid.position + Vector2((i % COLS) * (w + gap), (i / COLS) * (h + gap)), Vector2(w, h))
 		var public := DuelSession.face_up(c) or int(c.get("location", 0)) == DuelSession.GRAVE
-		var tex := Backend.texture("assets/cards/%d.jpg" % int(c.get("code", 0))) if public else null
+		var tex := Backend.texture(Game.card_image(int(c.get("code", 0)))) if public else null
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))

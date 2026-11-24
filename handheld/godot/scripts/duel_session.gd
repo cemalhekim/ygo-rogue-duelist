@@ -7,6 +7,8 @@ extends RefCounted
 ## banished, deck, extra, deckTop, locked}).
 
 signal changed
+## Recording an answer in the run failed: the screen tells the player.
+signal save_failed(message: String)
 
 ## Engine constants (ocgcore: OcgLocation, OcgPosition).
 const HAND := 2
@@ -21,6 +23,12 @@ const DEFENSE := 12
 
 var snap: Dictionary = {}
 var error := ""
+## Final Countdown copies that resolved: [{player, turn}] (MobileDuel.finalCountdowns).
+var countdowns: Array = []
+## Opponent's hand cards you have seen through an effect: {"<controller>:<sequence>": code} (MobileDuel.revealedHands[0]).
+var revealed: Dictionary = {}
+## Debug only (probe duel:custom): answers are not recorded in the run.
+var unsaved := false
 
 func run() -> Dictionary:
 	return Game.state.get("run") if Game.state.get("run") is Dictionary else {}
@@ -38,6 +46,8 @@ func start(resume: bool) -> bool:
 		return false
 	# The web destroys the previous duel before starting the next one on the same engine.
 	await Backend.duel("destroy")
+	if not await _prepare_random(d):
+		return false
 	var s = await Backend.duel("start", [d.get("deck", []), d.get("enemy", []), d.get("lp", 8000), d.get("enemyLP", 8000), d.get("draw", 5), d.get("seed", 0), d.get("extra", []), d.get("enemyExtra", []), d.get("passives", ""), d.get("enemyDraw", 5) if d.get("enemyDraw") != null else 5])
 	if not s is Dictionary:
 		error = Backend.last_error
@@ -49,21 +59,85 @@ func start(resume: bool) -> bool:
 				error = Backend.last_error
 				return false
 	snap = s
+	await _read_extras()
 	changed.emit()
 	return true
 
+## web prepareEngine: the engine learns the run's randomized cards before the duel starts. A deck holding one the
+## client could not load is refused rather than started as a different duel.
+func _prepare_random(d: Dictionary) -> bool:
+	var needed: Array = []
+	for key in ["deck", "enemy", "extra", "enemyExtra"]:
+		for id in d.get(key, []):
+			if DeckGenres.random_id(int(id)):
+				needed.append(int(id))
+	await Game.sync_random()
+	if needed.is_empty() and Game.random_cards.is_empty():
+		return true
+	var known := {}
+	for x in Game.random_cards:
+		known[int(x.card.id)] = true
+	for id in needed:
+		if not known.has(id):
+			error = "The run's randomized cards could not be loaded."
+			return false
+	var n = await Backend.duel("prepareRandom", [Game.random_cards])
+	if n == null:
+		error = Backend.last_error
+		return false
+	return true
+
+## Engine data the snapshot leaves out: Final Countdown turns and the opponent's revealed hand cards.
+func _read_extras() -> void:
+	var fc = await Backend.duel_get("finalCountdowns")
+	countdowns = fc if fc is Array else []
+	var rh = await Backend.duel_get("revealedHands.0")
+	revealed = rh if rh is Dictionary else {}
+
+## web engine.handRevealed(0, c): a public card or one an effect showed you.
+func hand_revealed(c: Dictionary) -> bool:
+	if int(c.get("code", 0)) == 0:
+		return false
+	if c.get("isPublic", false) or c.get("is_public", false):
+		return true
+	var key := "%d:%d" % [int(c.get("controller", 1)), int(c.get("sequence", -1))]
+	return revealed.has(key) and int(revealed[key]) == int(c.get("code", 0))
+
 ## Answers the pending prompt and records the answer in the run (web respond(): command "response" with a checkpoint
 ## when the turn or phase changed).
+## The answer is sent and saved as the host gave it (BigInts as "123n", web encode); JSON floats that are whole numbers
+## go back as integers so the save matches the web's. A save that fails is reported (web: toast "Selection could not
+## resolve: …") and returns false, so the caller never carries on as if it was recorded.
 func respond(response: Dictionary) -> bool:
+	response = _ints(response)
 	var before := [int(snap.get("turn", 0)), int(snap.get("phase", 0))]
 	var s = await Backend.duel("respond", [response])
 	if not s is Dictionary:
 		error = Backend.last_error
 		return false
 	snap = s
-	await Game.command("response", {"response": response, "checkpoint": before != [int(s.get("turn", 0)), int(s.get("phase", 0))]})
+	await _read_extras()
+	var saved := true
+	if not unsaved:
+		await Game.command("response", {"response": response, "checkpoint": before != [int(s.get("turn", 0)), int(s.get("phase", 0))]})
+		saved = Game.last_ok
+		if not saved:
+			error = Game.last_error if Game.last_error != "" else "the answer could not be saved"
+			save_failed.emit("Selection could not resolve: " + error)
 	changed.emit()
-	return true
+	return saved
+
+static func _ints(v: Variant) -> Variant:
+	if v is float and v == floorf(v) and absf(v) < 9.0e15:
+		return int(v)
+	if v is Dictionary:
+		var out := {}
+		for k in v:
+			out[k] = _ints(v[k])
+		return out
+	if v is Array:
+		return v.map(func(x): return _ints(x))
+	return v
 
 ## The engine's own choice for the pending prompt (web engine.auto(): the CPU's decision), answered and recorded.
 func auto_step() -> bool:
@@ -117,13 +191,16 @@ func pile_count(p: int, kind: String) -> int:
 	return v.size() if v is Array else int(v)
 
 ## Your own Extra Deck cards (web showPile: engine.query(0, EXTRA)).
-func extra_cards() -> Array:
+## null when the host could not answer.
+func extra_cards() -> Variant:
 	var rows = await Backend.duel("query", [0, EXTRA])
+	if not rows is Array:
+		error = Backend.last_error
+		return null
 	var out: Array = []
-	if rows is Array:
-		for c in rows:
-			if c is Dictionary:
-				out.append(c)
+	for c in rows:
+		if c is Dictionary:
+			out.append(c)
 	return out
 
 ## The turn number the web shows: the opponent's first turn counts as turn 0 when they start (renderDuel displayTurn).

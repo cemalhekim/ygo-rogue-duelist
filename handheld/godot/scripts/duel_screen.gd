@@ -18,12 +18,16 @@ var board: DuelBoard
 var hand: DuelHand
 var lp_bar: DuelLpBar
 var detail: DuelDetail
+var rail: DuelRail
 var peek: DuelPeek
 var focus := DuelFocus.new()
 var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
 var _toast: Toast
+var _bg: Control
+## Stat forecasts already asked for this snapshot, by focus key.
+var _forecasts := {}
 var _frame: Control
 var _loading: Control
 var _in := Spring.new(0.0, 150.0, 19.0)
@@ -34,11 +38,11 @@ var _t := 0.0
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := Control.new()
-	bg.size = Vector2(1920, 1080)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.draw.connect(_draw_background.bind(bg))
-	add_child(bg)
+	_bg = Control.new()
+	_bg.size = Vector2(1920, 1080)
+	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg.draw.connect(_draw_background.bind(_bg))
+	add_child(_bg)
 	lp_bar = DuelLpBar.new()
 	lp_bar.session = session
 	board = DuelBoard.new()
@@ -46,10 +50,12 @@ func _ready() -> void:
 	hand = DuelHand.new()
 	hand.session = session
 	detail = DuelDetail.new()
-	for n in [lp_bar, board, hand, detail]:
+	rail = DuelRail.new()
+	for n in [lp_bar, board, hand, detail, rail]:
 		add_child(n)
 	focus.board = board
 	focus.hand = hand
+	focus.rail = rail
 	_frame = Control.new()
 	_frame.size = Vector2(1920, 1080)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,18 +79,22 @@ func _ready() -> void:
 	add_child(legend)
 	_set_shown(0.0)
 	session.changed.connect(_on_changed)
+	session.save_failed.connect(toast)
 	_start()
 
-## web startDuel: the engine duel from the saved setup; one failure retries as a resume on a fresh engine, a second
-## one returns to the map with the reason.
+## web startDuel: the engine duel from the saved setup; a failure (new or resumed duel) retries once as a resume on a
+## fresh engine, a second one returns to the map with the reason.
 func _start() -> void:
 	var ok := await session.start(resume)
-	if not ok and not resume:
+	if not ok:
+		print("Duel start failed, retrying as a resume: ", session.error)
 		ok = await session.start(true)
 	if not ok:
 		failed.emit("Duel could not start: " + (session.error if session.error != "" else "unknown error"))
 		return
 	_loading.visible = false
+	_bg.queue_redraw()
+	rail.refresh()
 	lp_bar.refresh(true)
 	board.refresh(true)
 	hand.refresh(true)
@@ -105,6 +115,8 @@ func toast(text: String) -> void:
 func _on_changed() -> void:
 	if busy and _loading.visible:
 		return
+	_forecasts.clear()
+	rail.refresh()
 	lp_bar.refresh()
 	board.refresh()
 	hand.refresh()
@@ -126,6 +138,9 @@ func _process(dt: float) -> void:
 	_frame_pos.step(dt)
 	_frame_size.step(dt)
 	_frame.queue_redraw()
+	# A release swallowed by the input lock still closes the peek.
+	if peek.open and not Pad.held("lt"):
+		pad_release("lt")
 
 ## Puts the hand lift, the gliding frame and the panel on the focused place.
 func _apply_focus(instant: bool = false) -> void:
@@ -142,12 +157,16 @@ func _apply_focus(instant: bool = false) -> void:
 	if instant:
 		_frame_pos.value = r.position
 		_frame_size.value = r.size
-	detail.show_card(_describe(it))
+	var what := _describe(it)
+	detail.show_card(what)
+	_ask_forecast(it, what)
 	_update_legend()
 
 ## What the panel shows for a place (web previewMarkup / data-preview: hidden cards keep their secret).
 func _describe(it: Dictionary) -> Dictionary:
 	var p: int = it.p
+	if str(it.key).begins_with("r:"):
+		return rail.describe(it.seq)
 	if str(it.key).begins_with("h:"):
 		var c: Dictionary = session.hand(0)[it.seq]
 		return {"code": int(c.get("code", 0)), "live": c}
@@ -164,6 +183,29 @@ func _describe(it: Dictionary) -> Dictionary:
 	if p == 0 or DuelSession.face_up(c2):
 		return {"code": int(c2.get("code", 0)), "live": c2 if DuelSession.face_up(c2) or it.loc == DuelSession.MZONE else {}}
 	return {"hidden": true, "title": "Face-down card", "back": DuelLook.back_for(int(c2.get("owner", p)) if c2.get("owner") != null else p)}
+
+## web previewMarkup's summonedStats / activeEffects: asked from the host for a known monster (your hand, a Monster
+## Zone, your Graveyard's top); the panel adds the lines when the answer comes, if the focus is still there.
+func _ask_forecast(it: Dictionary, what: Dictionary) -> void:
+	var code := int(what.get("code", 0))
+	if code == 0 or what.get("hidden", false) or what.get("info", false) or not CardFacts.is_monster(Game.card(code)):
+		return
+	var key: String = it.key
+	var place := []
+	if key.begins_with("h:"):
+		place = [0, DuelSession.HAND, int(it.seq)]
+	elif key.begins_with("z:") and int(it.loc) == DuelSession.MZONE:
+		place = [int(it.p), DuelSession.MZONE, int(it.seq)]
+	elif str(it.pile) in ["grave", "banished"]:
+		var list := session.pile_cards(int(it.p), it.pile)
+		if not list.is_empty():
+			place = [int(it.p), DuelSession.GRAVE if it.pile == "grave" else DuelSession.REMOVED, int(list[-1].get("sequence", list.size() - 1))]
+	if place.is_empty():
+		return
+	if not _forecasts.has(key):
+		_forecasts[key] = await Backend.duel("statForecast", place + [DuelLook.relics_negated()])
+	if focus.key == key and _forecasts.get(key) is Dictionary:
+		detail.set_forecast(_forecasts[key])
 
 ## The code X inspects, 0 when the focused place shows no card.
 func _inspectable() -> int:
@@ -253,6 +295,7 @@ func pad_button(name: String) -> void:
 			Sfx.play("open")
 			Pad.rumble(0.25, 0.1, 0.06)
 			peek.show_peek()
+			Pad.lock()
 			_update_legend()
 		"b":
 			Sfx.play("open")
@@ -286,8 +329,15 @@ func _list_pile(p: int, kind: String) -> void:
 	if kind == "extra":
 		busy = true
 		_update_legend()
-		cards = await session.extra_cards()
+		var rows = await session.extra_cards()
 		busy = false
+		if rows == null:
+			var failed_grid := CardGridDialog.new("Your Extra Deck")
+			failed_grid.message = "Your Extra Deck could not be read: " + session.error
+			_push(failed_grid)
+			failed_grid.set_entries([])
+			return
+		cards = rows
 	else:
 		cards = session.pile_cards(p, kind)
 	var grid := CardGridDialog.new(("Opponent’s " if p == 1 else "Your ") + PILE_TITLES[kind])
@@ -318,14 +368,22 @@ func _pop(m: Modal) -> void:
 		modals[-1].covered = false
 	_update_legend()
 
+## web .duel background, then the opponent's scene (opponent-backgrounds.js) centred on the board and large enough to
+## reach every edge (vector-backgrounds.js centreOnBoard), and the hand strip's shade.
 func _draw_background(bg: Control) -> void:
 	var tex := Backend.texture("textures/bg.png")
 	if tex:
 		bg.draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
+	if not _loading.visible:
+		var scene := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
+		if scene:
+			var c := Vector2(1190, 462)
+			var side := 2.0 * maxf(maxf(c.x - 460.0, 1920.0 - c.x), maxf(c.y, 1080.0 - c.y))
+			UIKit.draw_clipped(bg, scene, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), Rect2(460, 0, 1460, 1080))
 	UIKit.draw_fade(bg, Rect2(0, 0, 1920, 1080), Color("031017aa"))
 	bg.draw_rect(Rect2(0, 0, 1920, 1080), Color("04171988"))
 	# web .hand: the strip under your hand darkens toward the bottom.
-	UIKit.draw_fade(bg, Rect2(422, 780, 1498, 300), Color("06121ed9"))
+	UIKit.draw_fade(bg, Rect2(460, 780, 1460, 300), Color("06121ed9"))
 
 func _draw_frame() -> void:
 	if not _live() or focus.current().is_empty() or _in.value < 0.6:

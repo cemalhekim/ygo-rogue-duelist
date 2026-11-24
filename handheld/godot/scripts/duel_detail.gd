@@ -4,9 +4,11 @@ extends Control
 ## The card picture, its name, the type line (Monster Type, frame and Attribute icons with "Effect Monster ·
 ## Spellcaster · LIGHT"), for monsters the Level and live ATK / DEF, the effect category icons and the card text. The
 ## text shrinks to fit down to 18 px; if it still does not fit it ends with "…" and the hint that X shows the full card.
-## A face-down card of the opponent shows only its back.
+## A face-down card of the opponent shows only its back. Monsters add their stat forecast (web summonedStats: "Face-up:"
+## / "On the field: ATK / DEF" when relics or a Field Spell change them) and what changes them now (web activeEffects:
+## relic, curse and card icons with their amounts). A relic or curse from the rail shows its picture, name and text.
 
-const AREA := Rect2(0, 0, 422, 1080)
+const AREA := Rect2(0, 0, 400, 1080)
 const PAD := 18.0
 const NAME_GOLD := Color("f2dc89")
 const BADGE := Color("95e4c8")
@@ -24,6 +26,10 @@ var _genres: Array = []
 var _text := ""
 var _text_fs := 24
 var _key := ""
+## The host's stat forecast for the shown card (DuelSession.forecast), {} when none.
+var forecast: Dictionary = {}
+var _summoned := ""
+var _sources: Array = []
 
 func _init() -> void:
 	position = AREA.position
@@ -36,12 +42,17 @@ func show_card(what: Dictionary) -> void:
 		return
 	_key = key
 	shown = what
+	forecast = {}
+	_summoned = ""
+	_sources = []
 	var code := int(what.get("code", 0))
 	_card = Game.card(code) if code > 0 and not what.get("hidden", false) else {}
 	var back := str(what.get("back", DuelLook.CARD_BACK))
-	_art = (Backend.texture(back) if back != "" else null) if _card.is_empty() else Backend.texture("assets/cards/%d.jpg" % code)
+	_art = (Backend.texture(back) if back != "" else null) if _card.is_empty() else Backend.texture(Game.card_image(code))
 	if _art == null and not _card.is_empty():
 		_art = Backend.texture(DuelLook.CARD_BACK)
+	if what.get("info", false):
+		_art = Backend.texture(str(what.art)) if str(what.get("art", "")) != "" else null
 	_icons = []
 	_genres = []
 	if not _card.is_empty():
@@ -72,11 +83,56 @@ func _art_rect() -> Rect2:
 	var w: float = h / DuelCard.RATIO
 	return Rect2((AREA.size.x - w) / 2.0, PAD, w, h)
 
+## The forecast arrived for what is shown: its lines go under the stats and the text is fitted again.
+func set_forecast(data: Dictionary) -> void:
+	forecast = data
+	_summoned = ""
+	_sources = []
+	var live: Dictionary = shown.get("live", {})
+	var s = data.get("summoned")
+	if s is Dictionary:
+		var atk := int(live.get("attack", _card.get("atk", 0))) if not live.is_empty() else int(_card.get("atk", 0))
+		var def := int(live.get("defense", _card.get("defense", 0))) if not live.is_empty() else int(_card.get("defense", 0))
+		if int(s.atk) != atk or int(s.defense) != def:
+			_summoned = "%s ATK %d / DEF %d" % ["Face-up:" if s.get("faceUp", false) else "On the field:", int(s.atk), int(s.defense)]
+	for x in data.get("sources", []):
+		if not x is Dictionary:
+			continue
+		match str(x.get("kind")):
+			"relic":
+				if Game.content.get("artifactInfo", {}).has(str(x.key)):
+					_sources.append({"art": DuelLook.relic_art(str(x.key)), "amount": amount(int(x.atk), int(x.def))})
+			"curse":
+				_sources.append({"art": Curses.icon(str(x.key)), "amount": amount(int(x.atk), int(x.def)), "contain": true})
+			"card":
+				_sources.append({"art": Game.card_image(int(x.code)), "amount": ""})
+	_layout_text()
+	queue_redraw()
+
+## active-effects.js amountLabel: "+300 ATK/DEF", "+100 ATK", "−200 DEF".
+static func amount(atk: int, def: int) -> String:
+	var signed := func(n: int) -> String: return ("+" if n > 0 else "−") + str(absi(n))
+	if atk != 0 and atk == def:
+		return signed.call(atk) + " ATK/DEF"
+	var parts: Array = []
+	if atk != 0:
+		parts.append(signed.call(atk) + " ATK")
+	if def != 0:
+		parts.append(signed.call(def) + " DEF")
+	return " ".join(parts)
+
 ## Where the card text goes: under the name, type line, stats and icons.
 func _text_rect() -> Rect2:
+	if shown.get("info", false):
+		var top := _info_art_rect().end.y + 14.0 + 46.0 + 40.0
+		return Rect2(PAD, top, AREA.size.x - 2 * PAD, AREA.size.y - top - PAD)
 	var y := _art_rect().end.y + 14.0 + 46.0 + 52.0
 	if CardFacts.is_monster(_card):
 		y += 36.0
+	if _summoned != "":
+		y += 32.0
+	if not _sources.is_empty():
+		y += 44.0
 	if not _genres.is_empty():
 		y += 40.0
 	return Rect2(PAD, y, AREA.size.x - 2 * PAD, AREA.size.y - y - PAD)
@@ -86,9 +142,9 @@ func _text_rect() -> Rect2:
 func _layout_text() -> void:
 	truncated = false
 	_text = ""
-	if _card.is_empty():
+	if _card.is_empty() and not shown.get("info", false):
 		return
-	var full := CardFacts.text(_card)
+	var full := CardFacts.text(_card) if not _card.is_empty() else str(shown.get("text", ""))
 	var f := UIKit.font("text")
 	var box := _text_rect().size
 	_text_fs = UIKit.fit_block(f, full, box, 24, 18)
@@ -117,6 +173,9 @@ func _draw() -> void:
 	draw_rect(Rect2(AREA.size.x - 2, 0, 2, AREA.size.y), Color("46626c"))
 	if shown.is_empty():
 		return
+	if shown.get("info", false):
+		_draw_info()
+		return
 	var art := _art_rect()
 	if _art:
 		draw_rect(Rect2(art.position + Vector2(0, 4), art.size), Color(0, 0, 0, 0.5))
@@ -136,6 +195,13 @@ func _draw() -> void:
 	if CardFacts.is_monster(_card):
 		_draw_stats(Vector2(PAD, y))
 		y += 36.0
+	if _summoned != "":
+		var sf := UIKit.font("text")
+		draw_string(sf, Vector2(PAD, y + 24), _summoned, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(sf, _summoned, AREA.size.x - 2 * PAD, 22, 18), Color("8fe3ff"))
+		y += 32.0
+	if not _sources.is_empty():
+		_draw_sources(Vector2(PAD, y))
+		y += 44.0
 	if not _genres.is_empty():
 		var x := PAD
 		for path in _genres:
@@ -147,10 +213,56 @@ func _draw() -> void:
 	var box := _text_rect()
 	var f := UIKit.font("text")
 	draw_multiline_string(f, Vector2(box.position.x, box.position.y + f.get_ascent(_text_fs)), _text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, _text_fs, -1, UIKit.TEXT, UIKit.WRAP)
-	if truncated:
-		var hint_y := box.end.y - 34.0
-		UIKit.draw_prompt(self, "x", Rect2(box.position.x, hint_y, 30, 30))
-		draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card text", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.GOLD)
+	_draw_hint(box)
+
+## Cut text ends with the X glyph and "Full card" (X opens the full card view), as the legend names it.
+func _draw_hint(box: Rect2) -> void:
+	if not truncated:
+		return
+	var hint_y := box.end.y - 34.0
+	UIKit.draw_prompt(self, "x", Rect2(box.position.x, hint_y, 30, 30))
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.GOLD)
+
+func _info_art_rect() -> Rect2:
+	var side := 260.0
+	return Rect2((AREA.size.x - side) / 2.0, PAD + 20.0, side, side)
+
+## A relic, curse or opponent relic from the rail: its picture, name, kind and text.
+func _draw_info() -> void:
+	var art := _info_art_rect()
+	if _art:
+		draw_texture_rect(_art, UIKit.contain(_art, art), false)
+	var y := art.end.y + 14.0
+	var name_font := UIKit.font("name")
+	var title := str(shown.get("title", ""))
+	var ns := UIKit.fit_line(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
+	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_GOLD)
+	y += 46.0
+	draw_string(UIKit.font("text"), Vector2(PAD, y + 24), str(shown.get("note", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BADGE)
+	var box := _text_rect()
+	var f := UIKit.font("text")
+	draw_multiline_string(f, Vector2(box.position.x, box.position.y + f.get_ascent(_text_fs)), _text, HORIZONTAL_ALIGNMENT_LEFT, box.size.x, _text_fs, -1, UIKit.TEXT, UIKit.WRAP)
+	_draw_hint(box)
+
+## web .active-effects: an icon per relic, curse or card that changes the monster, with its amount.
+func _draw_sources(at: Vector2) -> void:
+	var x := at.x
+	var f := UIKit.font("text")
+	for src in _sources:
+		var tex := Backend.texture(str(src.art))
+		var label := str(src.amount)
+		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0 if label != "" else 0.0)
+		if x + w > AREA.size.x - PAD:
+			break
+		var icon := Rect2(x, at.y + 2, 36, 36)
+		if tex:
+			if src.get("contain", false):
+				draw_texture_rect(tex, UIKit.contain(tex, icon), false)
+			else:
+				draw_texture_rect_region(tex, icon, UIKit.cover(tex, icon.size))
+		if label != "":
+			draw_string(f, Vector2(x + 42, at.y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
+		x += w + 10.0
 
 ## web cardBadges: the Monster Type, frame and Attribute icons, then "Effect Monster · Spellcaster · LIGHT".
 func _draw_badges(r: Rect2) -> void:

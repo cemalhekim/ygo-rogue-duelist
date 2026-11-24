@@ -71,8 +71,51 @@ func command(action: String, value: Variant = null, refusable: bool = false) -> 
 			state.run.mobile_duel.get("responses", []).append(reply.duelResponse)
 	else:
 		state = reply
+		await sync_random()
 	changed.emit()
 	return reply.get("result")
+
+## The run's randomized (Random Pack) cards [{card, script}] (web random-cards.js syncRandomCards): fetched with the
+## campaign's "random-cards" whenever the state's randomCards key changes, so Game.card names them and the duel engine
+## can be taught them (DuelSession, web prepareEngine). A different run's cards are dropped first.
+var random_cards: Array = []
+var _random_key := ""
+
+func sync_random() -> void:
+	var wanted := str(state.get("randomCards")) if state.get("randomCards") != null else ""
+	if wanted == _random_key:
+		return
+	if wanted.split(":")[0] != _random_key.split(":")[0] or wanted == "":
+		_drop_random()
+	if wanted == "":
+		return
+	var reply = await Backend.campaign("random-cards")
+	var result = reply.get("result") if reply is Dictionary else null
+	if not result is Dictionary:
+		return
+	_drop_random()
+	for x in result.get("cards", []):
+		if x is Dictionary and x.get("card") is Dictionary:
+			random_cards.append(x)
+			_card_by_id[int(x.card.id)] = x.card
+			_card_by_name[str(x.card.name)] = x.card
+	_random_key = str(result.get("key", wanted))
+
+func _drop_random() -> void:
+	for x in random_cards:
+		_card_by_id.erase(int(x.card.id))
+		if _card_by_name.get(str(x.card.name)) == x.card:
+			_card_by_name.erase(str(x.card.name))
+	random_cards = []
+	_random_key = ""
+
+## A card's picture: a randomized card shows its art donor's scan (web: until its own picture is drawn).
+func card_image(id: int) -> String:
+	var c := card(id)
+	var randomized = c.get("randomized")
+	if randomized is Dictionary and randomized.get("art_from") != null:
+		return "assets/cards/%d.jpg" % int(randomized.art_from)
+	return "assets/cards/%d.jpg" % id
 
 func card_named(name: String) -> Dictionary:
 	return _card_by_name.get(name, {})

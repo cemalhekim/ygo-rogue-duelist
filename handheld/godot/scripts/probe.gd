@@ -11,10 +11,15 @@ extends Node
 ##   duel:ready          waits until the duel screen has started (or resumed) its duel
 ##   duel:auto=<n>       the duel screen answers its next n prompts with the engine's own choice (both sides, recorded
 ##                       in the run like any answer)
+##   duel:turn=<n>       the same until turn n and you hold the prompt
 ##   duel:mine           the same until you hold a Main Phase prompt (the CPU's opening turn played out)
-##   duel:board          the same, your side Setting what it can, until both sides have cards on the field, yours
-##                       including a Set card, one monster in attack position, and you hold the prompt (at most 400)
-##   duel:focus=<key>    debug only: puts the focus on a place ("p:1:grave", "h:3", "z:0:4:2")
+##   duel:board          the same, your side turning a monster to defence and Setting a Spell/Trap, until you have a
+##                       face-up defence monster and a Set Spell/Trap, they have a card, a monster is in attack position
+##                       and you hold the prompt (at most 400 answers)
+##   duel:custom=<code>  debug only: a duel of two 40-card decks of that card, answers not saved (Final Countdown)
+##   duel:activate=<name>  answers your prompt with that card's activation, then plays on to your next Main Phase prompt
+##   duel:focus=<key>    debug only: puts the focus on a place ("p:1:grave", "h:3", "z:0:4:2", "r:0"; "random": the
+##                       first randomized card in your hand; "defence": your first face-up defence monster)
 ##   duel:redeal=<n>     debug only: restarts the duel with n cards in your opening hand (not saved in the run)
 ## Every step is printed ("probe: <step> (<screen class>)"). A shot waits for the next drawn frame; when the window does
 ## not draw (covered by a full-screen app on macOS) it draws the frame itself.
@@ -90,6 +95,15 @@ func _duel(what: String) -> void:
 		for i in int(what.substr(5)):
 			if session.finished() or not await session.auto_step():
 				break
+		print("probe: turn ", session.snap.get("turn"), " countdowns ", session.countdowns, " finished ", session.finished())
+	elif what.begins_with("turn="):
+		# Answers with the engine's choices until that turn starts and you hold the prompt (at most 2000 answers).
+		for i in 2000:
+			if session.finished() or (int(session.snap.get("turn", 0)) >= int(what.substr(5)) and int(session.pending().get("player", -1)) == 0):
+				break
+			if not await session.auto_step():
+				break
+		print("probe: turn ", session.snap.get("turn"), " countdowns ", session.countdowns, " finished ", session.finished())
 	elif what == "mine":
 		for i in 100:
 			if session.finished() or (int(session.pending().get("player", -1)) == 0 and session.pending().has("summons")):
@@ -103,21 +117,58 @@ func _duel(what: String) -> void:
 			var m := session.pending()
 			if int(m.get("player", -1)) == 0 and _board_ready(session):
 				break
-			# Your side Sets what it can (up to three cards), so the board shows Set cards next to the CPU's.
-			var set_choice = null
-			if int(m.get("player", -1)) == 0 and m.has("monster_sets") and _count(session, 0) < 3:
-				for c in await Backend.duel("choices"):
-					if str(c.label).begins_with("Set · "):
-						set_choice = c.response
-						break
-			if set_choice != null:
-				if not await session.respond(set_choice):
+			var pick = null
+			if int(m.get("player", -1)) == 0 and (m.has("monster_sets") or m.has("attacks")):
+				pick = _board_pick(session, await Backend.duel("choices"))
+			if pick != null:
+				if not await session.respond(pick):
 					break
 			elif not await session.auto_step():
 				break
-		print("probe: board after turn ", session.snap.get("turn"), " phase ", session.snap.get("phase"))
+		print("probe: board after turn ", session.snap.get("turn"), " phase ", session.snap.get("phase"), " ready ", _board_ready(session))
+	elif what.begins_with("custom="):
+		# Debug duel: both decks are 40 copies of one card, nothing is saved (Final Countdown turns, …).
+		var code := int(what.substr(7))
+		var deck: Array = []
+		for i in 40:
+			deck.append(code)
+		await Backend.duel("destroy")
+		var s = await Backend.duel("start", [deck, deck, 8000, 8000, 5, 1234, [], [], "", 5])
+		if s is Dictionary:
+			session.unsaved = true
+			session.snap = s
+			await session._read_extras()
+			session.changed.emit()
+	elif what.begins_with("activate="):
+		# Answers your prompt with "Activate · <name>" when it is offered, then lets the engine finish the chain.
+		var choices = await Backend.duel("choices")
+		for c in choices if choices is Array else []:
+			if str(c.label).begins_with("Activate · " + what.substr(9)):
+				await session.respond(c.response)
+				break
+		for i in 50:
+			if session.finished() or (int(session.pending().get("player", -1)) == 0 and session.pending().has("summons")):
+				break
+			if not await session.auto_step():
+				break
+		print("probe: countdowns ", session.countdowns)
 	elif what.begins_with("focus="):
-		screen.focus.set_key(what.substr(6))
+		var key := what.substr(6)
+		# focus=random: the first randomized card in your hand.
+		if key == "random":
+			var hand := session.hand(0)
+			for i in hand.size():
+				if DeckGenres.random_id(int(hand[i].get("code", 0))):
+					key = "h:%d" % i
+					break
+		# focus=defence: your first face-up defence monster.
+		if key == "defence":
+			var mons: Array = session.side(0).get("monsters", [])
+			for i in mons.size():
+				if mons[i] is Dictionary and DuelSession.face_up(mons[i]) and DuelSession.defense(mons[i]):
+					key = "z:0:%d:%d" % [DuelSession.MZONE, i]
+					break
+		screen.focus.set_key(key)
 		screen._apply_focus()
 	elif what.begins_with("redeal="):
 		var d := session.setup()
@@ -135,20 +186,51 @@ func _count(session: DuelSession, p: int) -> int:
 				n += 1
 	return n
 
-## You have two cards on the field, one of them Set or in defence position, they have one, and a monster attacks.
+## Your side of the board scene: no attacks, a face-up monster turned to defence, a Set Spell/Trap, a monster summoned
+## in attack position to turn later; the rest is the engine's own choice.
+func _board_pick(session: DuelSession, choices) -> Variant:
+	if not choices is Array:
+		return null
+	var own := _own(session)
+	# Your side does not attack, so the duel lasts until the board is set.
+	for c in choices:
+		if str(c.label).begins_with("Main phase 2") or str(c.label).begins_with("End turn"):
+			if session.pending().has("attacks"):
+				return c.response
+	for c in choices:
+		var label := str(c.label)
+		if not own.face_up_def and label.begins_with("Change position · "):
+			return c.response
+	for c in choices:
+		if not own.set_spell and str(c.label).begins_with("Set · ") and int(c.response.get("action", -1)) == 4:
+			return c.response
+	if own.monsters == 0:
+		for c in choices:
+			if str(c.label).begins_with("Summon · "):
+				return c.response
+	return null
+
+func _own(session: DuelSession) -> Dictionary:
+	var out := {"face_up_def": false, "set_spell": false, "monsters": 0}
+	for c in session.side(0).get("monsters", []):
+		if c is Dictionary:
+			out.monsters += 1
+			if DuelSession.face_up(c) and DuelSession.defense(c):
+				out.face_up_def = true
+	var spells: Array = session.side(0).get("spells", [])
+	for i in mini(5, spells.size()):
+		if spells[i] is Dictionary and not DuelSession.face_up(spells[i]):
+			out.set_spell = true
+	return out
+
+## Your side has a face-up defence monster and a Set Spell/Trap, the opponent has a card, and a monster is in attack
+## position somewhere.
 func _board_ready(session: DuelSession) -> bool:
-	var counts := [0, 0]
-	var hidden := false
-	for p in 2:
-		for key in ["monsters", "spells"]:
-			for c in session.side(p).get(key, []):
-				if c is Dictionary:
-					counts[p] += 1
-					if p == 0 and (not DuelSession.face_up(c) or DuelSession.defense(c)):
-						hidden = true
-	var attack := false
+	var own := _own(session)
+	if not (own.face_up_def and own.set_spell and _count(session, 1) >= 1):
+		return false
 	for p in 2:
 		for c in session.side(p).get("monsters", []):
 			if c is Dictionary and DuelSession.face_up(c) and not DuelSession.defense(c):
-				attack = true
-	return counts[0] >= 2 and counts[1] >= 1 and hidden and attack
+				return true
+	return false

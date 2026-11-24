@@ -1,12 +1,14 @@
 class_name DuelFocus
 extends RefCounted
 ## Where the focus is on the duel screen (handheld design §3): on a card of your hand ("h:<i>") or on the field (an
-## occupied zone "z:p:loc:seq", a pile "p:p:kind", a revealed card in the opponent's hand "e:<i>"). Left/right in the
+## occupied zone "z:p:loc:seq", a pile "p:p:kind", a revealed card in the opponent's hand "e:<i>", a relic or
+## curse on the rail "r:<i>"). Left/right in the
 ## hand follow card order and wrap; every other move picks the nearest place in a 90° cone. Each area remembers its
 ## last place; after a change the focus returns to the nearest place that still exists.
 
 var board: DuelBoard
 var hand: DuelHand
+var rail: DuelRail
 var key := ""
 var last_hand := 0
 var last_field := ""
@@ -25,6 +27,7 @@ func items() -> Array:
 		out.append({"key": "h:%d" % i, "p": 0, "loc": DuelSession.HAND, "seq": i, "pile": "", "rect": hand.own_rect(i)})
 	out += board.items()
 	out += hand.enemy_items()
+	out += rail.focus_items()
 	return out
 
 func field_items() -> Array:

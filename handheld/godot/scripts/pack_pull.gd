@@ -51,7 +51,7 @@ func setup(card_id: int, card_tier: String, at: Vector2, card_w: float, name_hei
 	# Drawn as it deals in from its very first frame (before the first _process).
 	modulate.a = 0.0
 	scale = Vector2.ONE * 0.7
-	_face = Backend.texture("assets/cards/%d.jpg" % id)
+	_face = Backend.texture(Game.card_image(id))
 	_back = Backend.texture("assets/card-back.jpg")
 	if _face == null:
 		_face = _back

@@ -2,14 +2,14 @@ class_name DuelHand
 extends Node2D
 ## Both hands (web .hand and .enemy-hand). Yours along the bottom, face up and fanned: up to seven cards sit side by
 ## side, more overlap so the hand never leaves its strip (web --hand-overlap); the focused card lifts and straightens.
-## The opponent's across the top, face down, except cards they had to reveal. Every card is a DuelCard node.
+## The opponent's across the top, face down, except cards an effect showed you (web engine.handRevealed). Every card is a DuelCard node.
 
-const OWN_CENTER := Vector2(1171, 894)
+const OWN_CENTER := Vector2(1190, 894)
 const ARC := 14.0
 const OWN_W := 1300.0
 const OWN_H := 196.0
 const LIFT := 30.0
-const ENEMY_CENTER := Vector2(1171, 110)
+const ENEMY_CENTER := Vector2(1190, 110)
 const ENEMY_W := 560.0
 const ENEMY_H := 74.0
 
@@ -32,7 +32,7 @@ func _sync(list: Array[DuelCard], hand: Array, p: int, entering: bool) -> void:
 		gone.get_tree().create_timer(0.3).timeout.connect(gone.queue_free)
 	for i in hand.size():
 		var c: Dictionary = hand[i]
-		var up := p == 0 or bool(c.get("isPublic", c.get("is_public", false)))
+		var up := p == 0 or session.hand_revealed(c)
 		if i >= list.size():
 			var node := DuelCard.new()
 			add_child(node)

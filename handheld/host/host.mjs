@@ -17,16 +17,14 @@ import readline from 'node:readline';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast} from './duel_extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const python = process.env.YGO_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const log = (...a) => process.stderr.write(`[host] ${a.join(' ')}\n`);
-// ocgcore hands back BigInt codes and flags; the client gets plain numbers.
+// ocgcore hands back BigInt codes and flags; the client gets plain numbers (duel answers excepted, see ANSWER_METHODS).
 const toJson = value => JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? Number(v) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v));
-// Saved duel responses keep BigInt values as "123n" strings (mobile.js encode); the engine gets them back as BigInt
-// (mobile.js decode), so a duel saved by the web client replays here unchanged.
-const decode = value => JSON.parse(JSON.stringify(value), (_k, v) => (typeof v === 'string' && /^\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v));
 const readJson = rel => JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8').replace(/^﻿/, ''));
 
 // ---- campaign (CPython) ----
@@ -59,6 +57,10 @@ async function engine() {
 }
 // The client may call these engine methods and read plain data paths; nothing else on the object is reachable.
 const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary', 'query', 'choices', 'deckCount', 'destroy']);
+// Two host methods do what the web client does on its own engine object and the allowlist cannot reach: teach the
+// engine the run's randomized cards before a start (random-cards.js prepareEngine), and the card panel's stat forecast
+// (mobile.js summonedStats / activeEffects through the CPU module's smartContext). Both return plain data.
+const HOST_METHODS = {prepareRandom, statForecast};
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
   if (BLOCKED_KEYS.has(k)) throw new Error('path not allowed');
@@ -72,10 +74,14 @@ async function handle(msg) {
     case 'ping': return 'pong';
     case 'campaign': return campaign(msg.action, msg.value ?? null);
     case 'duel': {
+      const d = await engine(), args = decode(msg.args || []);
+      if (Object.hasOwn(HOST_METHODS, msg.method)) return HOST_METHODS[msg.method](d, ...args);
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
-      const d = await engine(), fn = d[msg.method];
+      const fn = d[msg.method];
       if (typeof fn !== 'function') throw new Error(`no duel method ${msg.method}`);
-      return fn.apply(d, decode(msg.args || []));
+      const result = fn.apply(d, args);
+      // An answer goes back to respond() and into the save as it is: its BigInts stay "123n" (mobile.js encode).
+      return ANSWER_METHODS.has(msg.method) ? encode(result) : result;
     }
     case 'duel.get': return at(await engine(), msg.path);
     default: throw new Error(`unknown op ${msg.op}`);

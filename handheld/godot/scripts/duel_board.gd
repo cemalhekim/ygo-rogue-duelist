@@ -7,7 +7,7 @@ extends Control
 ## DuelCard nodes (they can travel); the zone frames, piles and phase bar are drawn here, and only redrawn when the
 ## duel changes.
 
-const COL0 := 555.0
+const COL0 := 574.0
 const CELL := Vector2(128, 138)
 const GAP_X := 10.0
 ## Top of each of the five rows; row 3 is the thin phase row.
@@ -104,9 +104,10 @@ func _dress(node: DuelCard, c: Dictionary, p: int, loc: int, seq: int) -> void:
 	node.level_note = 0
 	if up and mon:
 		node.stats = {"attack": int(c.get("attack", 0)), "defense": int(c.get("defense", 0)), "base_attack": int(base.get("atk", c.get("attack", 0)))}
-		var lvl := int(c.get("level", 0))
-		if lvl >= 1 and int(base.get("level", 0)) >= 1 and lvl != int(base.get("level", 0)):
-			node.level_note = lvl
+	# web zone(): the Level change shows on every monster you know (known && mon), your own Set ones included.
+	var lvl := int(c.get("level", 0))
+	if mon and (up or p == 0) and lvl >= 1 and int(base.get("level", 0)) >= 1 and lvl != int(base.get("level", 0)):
+		node.level_note = lvl
 	if up:
 		node.chips = counter_chips(c)
 	node.sword = can_attack(p, seq) if mon else false
@@ -148,7 +149,7 @@ func _pile_image(p: int, kind: String) -> String:
 	if count == 0:
 		return ""
 	var shown := pile_top(p, kind)
-	return "assets/cards/%d.jpg" % shown if shown > 0 else DuelLook.back_for(p)
+	return Game.card_image(shown) if shown > 0 else DuelLook.back_for(p)
 
 ## The code of the pile's visible top card, 0 when it is hidden.
 func pile_top(p: int, kind: String) -> int:

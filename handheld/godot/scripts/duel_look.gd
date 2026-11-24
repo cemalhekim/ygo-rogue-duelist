@@ -73,3 +73,70 @@ static func back_for(player: int) -> String:
 static func _slug(name: String) -> String:
 	var s := RegEx.create_from_string("[^a-z0-9]+").sub(name.to_lower(), "-", true)
 	return s.trim_prefix("-").trim_suffix("-")
+
+## ui-art.js relicImage: art names with an extension as they are, card ids as <id>.jpg.
+static func relic_art(key: String) -> String:
+	var info = Game.content.get("artifactInfo", {}).get(key)
+	if not info is Dictionary or info.get("art") == null:
+		return ""
+	var art := str(info.art)
+	if art.ends_with(".png") or art.ends_with(".svg"):
+		return "assets/relics/" + art
+	return "assets/relics/%d.jpg" % int(float(art))
+
+static func relic_name(key: String) -> String:
+	var row = Game.content.get("artifacts", {}).get(key)
+	return str(row[0]) if row is Array and row.size() > 0 else key
+
+static func relic_text(key: String) -> String:
+	var row = Game.content.get("artifacts", {}).get(key)
+	return str(row[2]) if row is Array and row.size() > 2 else ""
+
+static func _known_relic(key) -> bool:
+	return Game.content.get("artifacts", {}).has(str(key)) and Game.content.get("artifactInfo", {}).has(str(key))
+
+## mobile.js ownedRelics: your relics once each, [{key, count}].
+static func own_relics() -> Array:
+	var out: Array = []
+	var seen := {}
+	var all: Array = run().get("artifacts", []) if run().get("artifacts") is Array else []
+	for k in all:
+		if _known_relic(k) and not seen.has(str(k)):
+			seen[str(k)] = true
+			out.append({"key": str(k), "count": all.count(k)})
+	return out
+
+## mobile.js relicNegated: Relic Seal turns your relics off for this duel.
+static func relics_negated() -> bool:
+	var curses = run().get("curses", [])
+	return curses is Array and "relic_seal" in curses
+
+## mobile.js duelCurseMarkup: the opponent's relics (their relic(s), and yours mirrored under Relic Mirror).
+static func enemy_relics() -> Array:
+	var r := run()
+	var list: Array = [r.get("opponent_relic")]
+	list += r.get("opponent_relics", []) if r.get("opponent_relics") is Array else []
+	var curses = r.get("curses", [])
+	if curses is Array and "relic_mirror" in curses and r.get("mirrored_relics") is Array:
+		list += r.mirrored_relics
+	var out: Array = []
+	for k in list:
+		if k != null and Game.content.get("artifactInfo", {}).has(str(k)) and not str(k) in out:
+			out.append(str(k))
+	return out
+
+static var _scenes := {}
+
+## opponent-backgrounds.js opponentScene: every opponent duels in front of one of eight backdrops, by name. The web plays
+## the scene's clip; its still (background-assets.js poster) is drawn here.
+static func scene_image(name: String) -> String:
+	if _scenes.is_empty():
+		var text := FileAccess.get_file_as_string(Backend.asset("opponent-backgrounds.js"))
+		var line_re := RegEx.create_from_string("(?m)^\\s*'?([a-z-]+)'?:\\[(.*)\\],?$")
+		var name_re := RegEx.create_from_string("'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\"")
+		for m in line_re.search_all(text):
+			for n in name_re.search_all(m.get_string(2)):
+				var who := n.get_string(1) if n.get_string(1) != "" else n.get_string(2)
+				_scenes[who.replace("\\'", "'")] = m.get_string(1)
+	var scene: String = _scenes.get(name, "duel")
+	return "assets/duel-spiral-still.png" if scene == "duel" else "assets/backgrounds/%s.jpg" % scene
