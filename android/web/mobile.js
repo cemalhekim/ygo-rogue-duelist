@@ -3600,7 +3600,7 @@ installGamepad({
   if(['characters','collection','stats','achievements'].includes(screen)){go('title');return true}
   return false},
  inspect:el=>{const id=Number(el.dataset.inspect||el.dataset.preview||el.dataset.code||el.dataset.id);if(!id||!card(id))return false;if(screen==='duel')setPreview(id,el);noteCardNavSource(el);inspect(id);return true},
- back:d=>{if(d===modal||d.classList.contains('replay-upload-reminder')){window.androidBack();return}if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()},
+ back:d=>{if(d===modal||d.classList.contains('replay-upload-reminder')){const at=window.padBackAt;window.padBackAt=0;try{window.androidBack()}finally{window.padBackAt=at}return}if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()},
 });
 
 installMouseDetails(app,el=>{

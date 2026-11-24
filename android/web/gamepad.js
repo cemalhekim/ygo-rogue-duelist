@@ -8,6 +8,9 @@ const SONY=/054c|sony|dualshock|dualsense|wireless controller/i;
 const SONY_ORDER=[1,2,0,3,4,5,6,7,8,9,10,11];
 const TARGETS='button,a[href],input,select,textarea,summary,[role="button"],[data-do],[data-inspect],[data-pick],[data-shop-item],[data-zone],[data-hand],[data-preview],[data-pile],[data-reveal],[data-tag],[data-relic],[data-enemy-relic],[data-curse],[data-pack],[tabindex]:not([tabindex="-1"])';
 const PREFERRED='.menu-card[data-distance="0"],.selected,[aria-pressed="true"],[autofocus]';
+const PRIMARY='button.primary,.primary[data-do]',CLOSE='.modal-head [data-do="close"],[data-do="close"][aria-label="Close"]';
+// A dialog's identity for selection memory: its class plus its title, since one <dialog> element shows them all.
+const layerKey=top=>top?top.className+'|'+(top.querySelector('h2')?.textContent||''):'page';
 const MENU_EVERY=260,DEAD=.5,REPEAT_DELAY=320,REPEAT_EVERY=110,HOLD_MS=560;
 
 // "Xbox Wireless Controller" matched the Sony test and showed PlayStation glyphs (found 2026-11-15).
@@ -120,7 +123,7 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   if(el===focus){place();return}
   const old=focus;old?.removeAttribute('data-pad-focus');leave(old,el);
   focus=el;if(!el){place();return}
-  lastSig=signature(el);lastWhere=screen()+'|'+(layer()?.className??'page');el.setAttribute('data-pad-focus','');
+  lastSig=signature(el);lastWhere=screen()+'|'+layerKey(layer());el.setAttribute('data-pad-focus','');
   const owner=layer();if(owner?owner.contains(el):!el.closest('.action-pop'))memory.set(owner||document,{sig:lastSig,rect:el.getBoundingClientRect(),where:lastWhere});
   // Scrolling closes hover tooltips, so a selection that scrolled into view is hovered again once it settles.
   if(scroll){const y=el.getBoundingClientRect().top;el.scrollIntoView({block:'nearest',inline:'nearest'});if(el.getBoundingClientRect().top!==y)setTimeout(()=>{if(focus===el&&active&&el.isConnected){leave(el,null);hover(el)}},150)}
@@ -133,10 +136,14 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   const list=candidates();if(!list.length){setFocus(null);return}
   // Each layer remembers its own selection, so closing a dialog returns to the card that opened it.
   const top=layer(),memo=memory.get(top||document)||{sig:lastSig,rect:lastRect,where:lastWhere};
+  // A new screen or dialog starts on its selected item; a re-render of the same one stays near the old spot.
+  const moved=screen()+'|'+layerKey(top)!==memo.where;
+  // Every dialog reuses one <dialog>, and each has the same Close button: remembering it by signature put every new
+  // dialog's selection on Close, so A closed "Confirm Reveal" instead of revealing (handheld fork, 2026-11-24).
+  // A dialog with a new title starts on its main action, else its first button that is not Close.
+  if(top&&moved){setFocus(list.find(el=>el.matches(PREFERRED))||list.find(el=>el.matches(PRIMARY))||list.find(el=>!el.matches(CLOSE))||list[0],{scroll:false});return}
   const same=list.find(el=>signature(el)===memo.sig);if(same)return setFocus(same,{scroll:false});
   let pick=list[0];
-  // A new screen or dialog starts on its selected item; a re-render of the same one stays near the old spot.
-  const moved=screen()+'|'+(top?.className??'page')!==memo.where;
   if(memo.rect&&!(moved&&list.some(el=>el.matches(PREFERRED)))){const p=center(memo.rect);let d=Infinity;for(const el of list){const c=center(el.getBoundingClientRect()),e=Math.hypot(c.x-p.x,c.y-p.y);if(e<d){d=e;pick=el}}}
   else pick=list.find(el=>el.matches(PREFERRED))||pick;
   setFocus(pick,{scroll:false});
