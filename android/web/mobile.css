@@ -4249,3 +4249,39 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 @media(prefers-reduced-motion:reduce){.shop-tour-target,.shop-tour-hand svg{animation:none}}
 /* Payout card: the multiplier beside Glass Shard, Glass Treasury and the Challenge level penalty (2026-11-23). */
 .reward-note{font-size:.8em;color:#bcd6dc;font-weight:normal;white-space:nowrap}
+
+/* ===== Handheld console mode (handheld fork, 2026-11-24) =====================================================
+   html.console: controller-only play. No pointer, no scrollbars, no text selection; the controller selection is a
+   glowing frame that glides between controls, and the selected control lifts. */
+html.console,html.console *{cursor:none!important;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;scrollbar-width:none!important;overscroll-behavior:none!important}
+html.console ::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+html.console input,html.console textarea{-webkit-user-select:text;user-select:text}
+/* Web-only extras: the app is installed, offline and has no browser around it. */
+html.console :is(.discord-link,.web-install-menu,[data-web-install],#web-app-options,.launcher-link,.keyboard-shortcuts,.draft-inspect-help){display:none!important}
+/* The selection frame: no arrow, a gold rounded frame with a soft breathing glow, gliding on a spring-like curve. */
+html.console .pad-cursor{border-radius:12px;transition:transform 150ms cubic-bezier(.2,.9,.25,1.08),width 150ms cubic-bezier(.2,.9,.25,1.08),height 150ms cubic-bezier(.2,.9,.25,1.08),opacity 140ms}
+html.console .pad-cursor i{display:none}
+html.console .pad-cursor::before{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid #ffd54a;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 14px 2px rgba(255,213,74,.55),inset 0 0 10px rgba(255,213,74,.25);animation:console-breathe 1.6s ease-in-out infinite}
+html.console .pad-cursor::after{content:"";position:absolute;inset:-6px;border-radius:16px;border:2px solid rgba(255,213,74,.0);animation:console-ping 360ms ease-out}
+html.console .pad-cursor.pad-cursor-pointer,html.console .pad-cursor.pad-cursor-center{border-radius:10px}
+@keyframes console-breathe{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px 1px rgba(255,213,74,.45),inset 0 0 8px rgba(255,213,74,.2)}50%{box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 20px 4px rgba(255,213,74,.7),inset 0 0 14px rgba(255,213,74,.32)}}
+@keyframes console-ping{from{border-color:rgba(255,213,74,.7);transform:scale(.96)}to{border-color:rgba(255,213,74,0);transform:scale(1.04)}}
+/* What a mouse hover did, the selection does. */
+html.console [data-pad-focus]{transition:transform 160ms cubic-bezier(.2,.9,.25,1.1),filter 160ms,box-shadow 160ms}
+html.console button[data-pad-focus]:not(.zone):not([data-hand]){filter:brightness(1.15)}
+html.console :is(.save-slot,.encounter-hero,.encounter-reveal,.run-replay.available,.reward,.duelist-hero,.cde-card>button,.cardbtn,.pack-choice,[data-pack],.product-art,.menu-tile)[data-pad-focus]:not(.zone):not([data-hand]){transform:translateY(-3px) scale(1.035)}
+html.console .save-slot[data-pad-focus] .slot-portrait{box-shadow:0 0 18px rgba(255,213,74,.55)}
+html.console :is(.pack-fav,.relic-lock)[data-pad-focus]{transform:scale(1.08)}
+html.console .run-strip.has-boss-preview[data-pad-focus]{outline:2px solid rgba(255,213,74,.6);outline-offset:2px}
+html.console .run-end-next-level[data-pad-focus] .next-level-shine::after{animation-play-state:running}
+/* Hand cards rise smoothly instead of snapping. */
+html.console .duel .hand>button[data-hand]{transition:transform 170ms cubic-bezier(.2,.9,.25,1.1),filter 170ms}
+html.console .duel .hand{padding-top:8px}
+/* Hover-sized tooltips fade and slide in. */
+html.console aside.mouse-details{animation:console-tip-in 160ms cubic-bezier(.2,.9,.25,1)}
+@keyframes console-tip-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* The button guide always shows on a handheld. */
+html.console .pad-legend{backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){html.console .pad-cursor::before,html.console .pad-cursor::after{animation:none}}
+/* Long lists end above the button guide, so the last row can be selected without the guide covering it. */
+html.console :is(.draft-card-scroll,.deck-split-scroll,.roster,.routes,.shop-layout,.settings-pane,.collector-content,.character-stats-wrap,.cde-pool,.cde-library,.tag-lobby){padding-bottom:56px!important;scroll-padding-bottom:56px}

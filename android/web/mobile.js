@@ -217,6 +217,8 @@ import {shopTourAfterRender,startShopTour,closeShopTour} from './shop-tour.js';
 import {installHandDrag,resetHandDrag} from './hand-drag.js';
 import {installCardNav,cardNavAttach,closeCardArt,noteCardNavSource} from './card-nav.js';
 import {lpText} from './lp-cap.js';
+import {installConsoleMode} from './console-mode.js';
+installConsoleMode();
 
 const app=document.querySelector('#app'),modal=document.querySelector('#modal');
 

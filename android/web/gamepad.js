@@ -8,14 +8,16 @@ const SONY=/054c|sony|dualshock|dualsense|wireless controller/i;
 const SONY_ORDER=[1,2,0,3,4,5,6,7,8,9,10,11];
 const TARGETS='button,a[href],input,select,textarea,summary,[role="button"],[data-do],[data-inspect],[data-pick],[data-shop-item],[data-zone],[data-hand],[data-preview],[data-pile],[data-reveal],[data-tag],[data-relic],[data-enemy-relic],[data-curse],[data-pack],[tabindex]:not([tabindex="-1"])';
 const PREFERRED='.menu-card[data-distance="0"],.selected,[aria-pressed="true"],[autofocus]';
-const PRIMARY='button.primary,.primary[data-do]',MAIN=PRIMARY+',[data-do="start"]',CLOSE='.modal-head [data-do="close"],[data-do="close"][aria-label="Close"]';
+const PRIMARY='button.primary,.primary[data-do]',MAIN=PRIMARY+',[data-do="start"]',CLOSE='[data-do="close"],.pack-close,.close-game-button';
 // A dialog's identity for selection memory: its class plus its title, since one <dialog> element shows them all.
+const isClose=el=>el.matches(CLOSE)||/^(close|×|✕)$/i.test((el.getAttribute('aria-label')||el.textContent||'').trim());
 const layerKey=top=>top?top.className+'|'+(top.querySelector('h2')?.textContent||''):'page';
 const MENU_EVERY=260,DEAD=.5,REPEAT_DELAY=320,REPEAT_EVERY=110,HOLD_MS=560;
 
 // "Xbox Wireless Controller" matched the Sony test and showed PlayStation glyphs (found 2026-11-15).
 const sony=id=>SONY.test(id)&&!/xbox|045e/i.test(id);
 import {pageZoom} from './ui-zoom.js';
+import {CONSOLE,reveal,nudge} from './console-mode.js';
 export function padKind(id=''){return sony(id)?(/0ce6|0df2|dualsense/i.test(id)?'dualsense':'dualshock'):'xinput'}
 
 // Reads one pad into the standard layout: 16 booleans plus the left and right sticks.
@@ -126,27 +128,29 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   lastSig=signature(el);lastWhere=screen()+'|'+layerKey(layer());el.setAttribute('data-pad-focus','');
   const owner=layer();if(owner?owner.contains(el):!el.closest('.action-pop'))memory.set(owner||document,{sig:lastSig,rect:el.getBoundingClientRect(),where:lastWhere});
   // Scrolling closes hover tooltips, so a selection that scrolled into view is hovered again once it settles.
-  if(scroll){const y=el.getBoundingClientRect().top;el.scrollIntoView({block:'nearest',inline:'nearest'});if(el.getBoundingClientRect().top!==y)setTimeout(()=>{if(focus===el&&active&&el.isConnected){leave(el,null);hover(el)}},150)}
+  // Console mode: lists glide to keep the selection away from their edges, and hover previews return once they settle.
+  if(scroll&&CONSOLE){const y=el.getBoundingClientRect().top;reveal(el).then(()=>{if(focus===el&&active&&el.isConnected&&el.getBoundingClientRect().top!==y){leave(el,null);hover(el)}})}
+  else if(scroll){const y=el.getBoundingClientRect().top;el.scrollIntoView({block:'nearest',inline:'nearest'});if(el.getBoundingClientRect().top!==y)setTimeout(()=>{if(focus===el&&active&&el.isConnected){leave(el,null);hover(el)}},150)}
   // Focusing is a mouse hover: previews, tooltips and hand lift all listen for pointerover from a mouse.
   hover(el,old);
   if(el.matches('input,select,textarea'))el.focus({preventScroll:true});
   place();
  }
  function reacquire(){
-  const list=candidates();if(!list.length){setFocus(null);return}
+  let list=candidates();if(!list.length){setFocus(null);return}
   // Each layer remembers its own selection, so closing a dialog returns to the card that opened it.
   const top=layer(),memo=memory.get(top||document)||{sig:lastSig,rect:lastRect,where:lastWhere};
   // A new screen or dialog starts on its selected item; a re-render of the same one stays near the old spot.
   const moved=screen()+'|'+layerKey(top)!==memo.where;
   // Every dialog reuses one <dialog>, and each has the same Close button: remembering it by signature put every new
   // dialog's selection on Close, so A closed "Confirm Reveal" instead of revealing (handheld fork, 2026-11-24).
-  // A dialog with a new title starts on its main action, else its first button that is not Close.
-  if(top&&moved){setFocus(list.find(el=>el.matches(PREFERRED))||list.find(el=>el.matches(PRIMARY))||list.find(el=>!el.matches(CLOSE))||list[0],{scroll:false});return}
+  // A dialog with a new title starts on its main action; without one, the usual placement skips its Close buttons.
+  if(top&&moved){const main=list.find(el=>el.matches(PREFERRED))||list.find(el=>el.matches(PRIMARY));if(main)return setFocus(main,{scroll:false});const rest=list.filter(el=>!isClose(el));if(rest.length)list=rest}
   // A new menu screen with no selected item starts on its main action (the route list's Start duel swords) rather than
   // whatever sat nearest the last screen's selection: the run map started on the Victories strip, where left and right
   // led nowhere (handheld fork, 2026-11-24). The duel places its own selection.
   if(!top&&moved&&screen()!=='duel'&&!list.some(el=>el.matches(PREFERRED))){const main=list.find(el=>el.matches(MAIN));if(main)return setFocus(main,{scroll:false})}
-  const same=list.find(el=>signature(el)===memo.sig);if(same)return setFocus(same,{scroll:false});
+  if(!(top&&moved)){const same=list.find(el=>signature(el)===memo.sig);if(same)return setFocus(same,{scroll:false})}
   let pick=list[0];
   if(memo.rect&&!(moved&&list.some(el=>el.matches(PREFERRED)))){const p=center(memo.rect);let d=Infinity;for(const el of list){const c=center(el.getBoundingClientRect()),e=Math.hypot(c.x-p.x,c.y-p.y);if(e<d){d=e;pick=el}}}
   else pick=list.find(el=>el.matches(PREFERRED))||pick;
@@ -233,7 +237,7 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   if(menu&&menu.center&&focus!==menu.center)setFocus(menu.center,{scroll:false});
   if(dir&&(dir!==heldDir||now>=repeatAt)){repeatAt=now+(dir===heldDir?(menu?MENU_EVERY:REPEAT_EVERY):REPEAT_DELAY);const [dx,dy]=dir.split(',').map(Number);if(menu)menu.step(dx||dy);else move(dx,dy)}
   // The right stick scrolls the scroller holding the selection, else the biggest one on screen; found once per push.
-  if(Math.abs(ry)>.25||Math.abs(rx)>.25){if(!scroller?.isConnected)scroller=findScroller(Math.abs(ry)>=Math.abs(rx));scroller?.scrollBy(Math.round(rx*rx*rx*8),Math.round(ry*ry*ry*8))}
+  if(Math.abs(ry)>.25||Math.abs(rx)>.25){if(!scroller?.isConnected)scroller=findScroller(Math.abs(ry)>=Math.abs(rx));(CONSOLE?nudge:(b,x,y)=>b?.scrollBy(x,y))(scroller,Math.round(rx*rx*rx*8),Math.round(ry*ry*ry*8))}
   else scroller=null;
   if(down(A)||down(START)||down(SELECT)||down(BTN_B)||down(X)||down(Y)||down(LB)||down(RB)){if(!focus?.isConnected||!inLayer(focus)||!visible(focus))reacquire()}
   // A on a roster portrait confirms the duelist: it moves to START RUN rather than clicking again.
@@ -259,7 +263,7 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   if(pop&&pop!==lastPop){lastPop=pop;const first=[...pop.querySelectorAll('button')].find(visible);if(first)setFocus(first)}
   const check=++frame%6===0||any,stale=focus&&(!focus.isConnected||check&&!inLayer(focus));
   if(stale||!focus&&check)reacquire();
-  else if(check)place();
+  else if(check||CONSOLE)place();
   if(check){
    // A new prompt (chain, zone or target pick), or choices appearing where there were none, moves the selection onto a choice once.
    // Read-only windows (inspection, piles, log) report the prompt with no element, so closing them leaves the cursor alone.
@@ -270,7 +274,7 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
  const start=()=>{if(!raf&&pads().length)raf=requestAnimationFrame(tick)};
  const connected=()=>start();
  // A real mouse or touch takes over again; the cursor returns with the next controller input.
- const pointer=e=>{if(e.isTrusted&&active)sleep()};
+ const pointer=e=>{if(e.isTrusted&&active&&!CONSOLE)sleep()};
  window.addEventListener('gamepadconnected',connected);
  window.addEventListener('pointermove',pointer,{passive:true});window.addEventListener('pointerdown',pointer,{passive:true,capture:true});
  start();
