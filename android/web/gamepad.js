@@ -8,7 +8,7 @@ const SONY=/054c|sony|dualshock|dualsense|wireless controller/i;
 const SONY_ORDER=[1,2,0,3,4,5,6,7,8,9,10,11];
 const TARGETS='button,a[href],input,select,textarea,summary,[role="button"],[data-do],[data-inspect],[data-pick],[data-shop-item],[data-zone],[data-hand],[data-preview],[data-pile],[data-reveal],[data-tag],[data-relic],[data-enemy-relic],[data-curse],[data-pack],[tabindex]:not([tabindex="-1"])';
 const PREFERRED='.menu-card[data-distance="0"],.selected,[aria-pressed="true"],[autofocus]';
-const PRIMARY='button.primary,.primary[data-do]',CLOSE='.modal-head [data-do="close"],[data-do="close"][aria-label="Close"]';
+const PRIMARY='button.primary,.primary[data-do]',MAIN=PRIMARY+',[data-do="start"]',CLOSE='.modal-head [data-do="close"],[data-do="close"][aria-label="Close"]';
 // A dialog's identity for selection memory: its class plus its title, since one <dialog> element shows them all.
 const layerKey=top=>top?top.className+'|'+(top.querySelector('h2')?.textContent||''):'page';
 const MENU_EVERY=260,DEAD=.5,REPEAT_DELAY=320,REPEAT_EVERY=110,HOLD_MS=560;
@@ -142,6 +142,10 @@ export function installGamepad({screen=()=>'',phaseButton=()=>null,options=()=>f
   // dialog's selection on Close, so A closed "Confirm Reveal" instead of revealing (handheld fork, 2026-11-24).
   // A dialog with a new title starts on its main action, else its first button that is not Close.
   if(top&&moved){setFocus(list.find(el=>el.matches(PREFERRED))||list.find(el=>el.matches(PRIMARY))||list.find(el=>!el.matches(CLOSE))||list[0],{scroll:false});return}
+  // A new menu screen with no selected item starts on its main action (the route list's Start duel swords) rather than
+  // whatever sat nearest the last screen's selection: the run map started on the Victories strip, where left and right
+  // led nowhere (handheld fork, 2026-11-24). The duel places its own selection.
+  if(!top&&moved&&screen()!=='duel'&&!list.some(el=>el.matches(PREFERRED))){const main=list.find(el=>el.matches(MAIN));if(main)return setFocus(main,{scroll:false})}
   const same=list.find(el=>signature(el)===memo.sig);if(same)return setFocus(same,{scroll:false});
   let pick=list[0];
   if(memo.rect&&!(moved&&list.some(el=>el.matches(PREFERRED)))){const p=center(memo.rect);let d=Infinity;for(const el of list){const c=center(el.getBoundingClientRect()),e=Math.hypot(c.x-p.x,c.y-p.y);if(e<d){d=e;pick=el}}}
