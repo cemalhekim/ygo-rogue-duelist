@@ -16,6 +16,10 @@ export function installConsoleMode(){
  for(const type of BLOCKED)window.addEventListener(type,swallow,{capture:true,passive:false});
  // Tab and the browser's own arrow/space/page scrolling would move the page under the controller selection.
  window.addEventListener('keydown',e=>{if(e.isTrusted&&['Tab',' ','PageUp','PageDown','Home','End','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&!e.target.closest?.('input,textarea'))e.preventDefault()},{capture:true});
+ // The Windows launcher's bridge toggles fullscreen on F11 (GameWindow.cs). A console game always fills the screen, so
+ // a launch that comes up windowed or maximized asks for fullscreen once the page is up.
+ const fill=()=>{if(window.ShadowDesktop&&innerHeight<screen.height-2)dispatchEvent(new KeyboardEvent('keydown',{key:'F11',code:'F11',bubbles:true,cancelable:true}))};
+ if(document.readyState==='complete')setTimeout(fill,300);else addEventListener('load',()=>setTimeout(fill,300),{once:true});
  return true;
 }
 
