@@ -326,7 +326,8 @@ func _until(screen: DuelScreen, what: String) -> void:
 	if not hit[0]:
 		push_error("probe: no " + what + " cue for 90 s")
 		return
-	await get_tree().create_timer(0.07).timeout
+	# An opponent's card often turns face up as it leaves the hand; a little later it is past edge-on.
+	await get_tree().create_timer(0.16 if what == "cpu-flight" else 0.07).timeout
 
 func _count(session: DuelSession, p: int) -> int:
 	var n := 0

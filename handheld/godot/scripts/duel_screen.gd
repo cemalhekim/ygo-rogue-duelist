@@ -157,6 +157,9 @@ func answered() -> void:
 func finish(winner: int) -> void:
 	flow.ended = true
 	busy = true
+	commands.glow()
+	hand.focus = -1
+	hand.layout()
 	for m in modals.duplicate():
 		m.close()
 	_update_legend()

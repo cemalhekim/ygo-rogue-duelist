@@ -54,6 +54,8 @@ func set_face(card_code: int, up: bool, back: String) -> void:
 		return
 	# A card already on screen turns over to its new side instead of swapping pictures.
 	var shown_before: Texture2D = (_face if face_up else _back) if _dressed else null
+	# Which side shows, by picture path (textures are loaded afresh, so they cannot be compared).
+	var side_before := _side_path()
 	code = card_code
 	face_up = up
 	back_path = back
@@ -61,13 +63,15 @@ func set_face(card_code: int, up: bool, back: String) -> void:
 	_face = Backend.texture(Game.card_image(code)) if code > 0 else null
 	if _face == null:
 		_face = _back
-	var shown_now: Texture2D = _face if face_up else _back
-	if shown_before != null and shown_before != shown_now:
+	if shown_before != null and side_before != _side_path():
 		_old = shown_before
 		flip.value = -1.0
 		flip.velocity = 0.0
 	_dressed = true
 	_dirty = true
+
+func _side_path() -> String:
+	return (Game.card_image(code) if code > 0 else back_path) if face_up else back_path
 
 ## Places the card at once (no travel): a card that first appears.
 func snap_to(center: Vector2, box: Vector2, angle: float = 0.0) -> void:
