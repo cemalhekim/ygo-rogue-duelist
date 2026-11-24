@@ -10,6 +10,7 @@ boot_splash/show_image=false
 
 [autoload]
 Backend="*res://scripts/backend.gd"
+Game="*res://scripts/game.gd"
 Pad="*res://scripts/pad.gd"
 Sfx="*res://scripts/sfx.gd"
 Probe="*res://scripts/probe.gd"
