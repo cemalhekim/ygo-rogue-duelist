@@ -11,7 +11,7 @@ extends DuelPromptUI
 ## (the web's order: Yes before No, option 1 first).
 
 const GAP := 10.0
-const BUTTON_H := 46.0
+const BUTTON_H := 50.0
 const PAD := 30.0
 
 ## [{label, response, code, source}] (source: the card the choice is about, for the rim and the panel).
@@ -23,6 +23,8 @@ var _rects := {}
 var _line1 := ""
 var _line2 := ""
 var _text_w := 0.0
+## Rows on a page of their own across the whole strip.
+var _wide := {}
 
 func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> void:
 	var t := int(prompt.get("type", 0))
@@ -89,10 +91,13 @@ func _page() -> int:
 			return p
 	return 0
 
-## The text block takes what its two lines need (at most 42 % of the strip; a longer text wraps over both lines); the choices share the rest, each as wide
-## as its label, as many to a page as fit. A label wider than the whole area wraps onto two lines in its button.
+## The text block takes what its two lines need (at most 42 % of the strip; a longer text wraps over both lines); the
+## choices share the rest, each as wide as its label, as many to a page as fit. A label that does not fit two lines
+## there gets a page of its own across the whole strip (the text block steps aside), its button as tall as its
+## measured lines, so no label ever spills out of its button.
 func _layout() -> void:
 	var tf := UIKit.font("text")
+	var df := UIKit.font("display")
 	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
 	_text_w = clampf(need + 8.0, 220.0, STRIP.size.x * 0.42)
 	var x0 := STRIP.position.x + PAD / 2.0 + _text_w + GAP
@@ -100,7 +105,19 @@ func _layout() -> void:
 	var page: Array = []
 	var x := x0
 	for i in rows.size():
-		var w := clampf(tf.get_string_size(str(rows[i].label), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0, 120.0, room)
+		var label := str(rows[i].label)
+		if _lines(df, label, room - 20.0) > 2:
+			if not page.is_empty():
+				_pages.append(page)
+				page = []
+				x = x0
+			var full := STRIP.size.x - PAD - 64.0
+			var h := maxf(BUTTON_H, _lines(df, label, full - 20.0) * df.get_height(18) + 8.0)
+			_rects[i] = Rect2(STRIP.position.x + PAD / 2.0, STRIP.get_center().y - h / 2.0, full, h)
+			_wide[i] = true
+			_pages.append([i])
+			continue
+		var w := clampf(df.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0, 120.0, room)
 		if not page.is_empty() and x + w > x0 + room:
 			_pages.append(page)
 			page = []
@@ -111,11 +128,19 @@ func _layout() -> void:
 	if not page.is_empty():
 		_pages.append(page)
 
-## The card concerned: the focused effect's card in a chain window, the effect's card otherwise; for a question that
-## names no card (a yes/no, an option list), the resolving effect's card where it lies face up on the field.
+## Lines a label wraps to at 18 px in a width.
+static func _lines(f: Font, text: String, width: float) -> int:
+	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 18, -1, UIKit.WRAP).y
+	return maxi(1, roundi(h / f.get_height(18)))
+
+## The card concerned: the focused choice's card in a chain window (none for the pass), the effect's card otherwise;
+## for a question that names no card (a yes/no, an option list), the resolving effect's card face up on the field.
 func _source() -> Dictionary:
 	if sel < rows.size() and not (rows[sel].source as Dictionary).is_empty():
 		return rows[sel].source
+	# A chain window's own choices name their cards: a choice without one (the pass) marks none.
+	if kind == DuelActions.M_CHAIN:
+		return {}
 	for r in rows:
 		if not (r.source as Dictionary).is_empty():
 			return r.source
@@ -148,6 +173,9 @@ func _moved() -> void:
 		show_detail(src, true)
 	elif code > 0:
 		screen.detail.show_card({"code": code, "live": {}})
+	elif kind == DuelActions.M_CHAIN:
+		# The pass names no card: the panel shows the chain's context instead of the last card.
+		screen.detail.show_card({"hidden": true, "title": str(r.get("label", "")), "note": str(info.get("context", "")), "back": ""})
 	var list: Array = [["a", "Choose"]]
 	if _code() > 0:
 		list.append(["x", "Inspect"])
@@ -208,10 +236,19 @@ func _draw() -> void:
 	if r.size != Vector2.ZERO:
 		draw_rim(r)
 	var k := clampf(_shown.value * 1.4, 0.0, 1.0)
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(1.0, 0.84, 0.3, 0.75 * k)), STRIP)
+	var shown: Array = _pages[_page()] if not _pages.is_empty() else []
+	var wide: bool = shown.size() == 1 and _wide.has(shown[0])
+	var band := STRIP
+	if wide:
+		# A label of its own page: the band grows round its button when it needs more than two lines.
+		var b0: Rect2 = _rects[shown[0]]
+		band = band.merge(b0.grow(5))
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(1.0, 0.84, 0.3, 0.75 * k)), band)
 	var tf := UIKit.font("text")
 	var tx := STRIP.position.x + PAD / 2.0
-	if _line2 == "":
+	if wide:
+		pass
+	elif _line2 == "":
 		var fs := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
 		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.GOLD, k))
 	elif tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > _text_w:
@@ -223,7 +260,7 @@ func _draw() -> void:
 		var fs2 := UIKit.fit_line(tf, _line2, _text_w, 18, 18)
 		draw_string(tf, Vector2(tx, STRIP.position.y + 47), _line2, HORIZONTAL_ALIGNMENT_LEFT, _text_w, fs2, Color(UIKit.TEXT, k))
 	var df := UIKit.font("display")
-	for i in _pages[_page()] if not _pages.is_empty() else []:
+	for i in shown:
 		var b: Rect2 = _rects[i]
 		var decline := _is_decline(rows[i])
 		draw_style_box(UIKit.panel(Color("4a2630") if decline else UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.18 * k)), b)

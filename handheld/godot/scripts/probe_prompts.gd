@@ -129,7 +129,7 @@ static func _offers(ui: DuelPromptUI, name: String) -> bool:
 ## A question window from a made-up prompt (never answered): the layout's worst cases on the real screen.
 func _preview(screen: DuelScreen, which: String) -> void:
 	var m := {"type": DuelActions.M_OPTION, "player": 0}
-	var labels: Array = ["1: Special Summon 1 monster from your hand, Deck or Graveyard in face-up Defense Position, but its effects are negated until the end of this turn.", "2: Add 1 Spell Card from your Deck to your hand.", "3: Inflict 800 damage to your opponent.", "4: Destroy 1 card your opponent controls."]
+	var labels: Array = ["1: Special Summon 1 monster from your hand, Deck or Graveyard in face-up Defense Position, but its effects are negated until the end of this turn.", "2: Add 1 Spell Card from your Deck to your hand.", "3: Target 1 face-up monster on the field; it gains 500 ATK and DEF for each Spell Card in both Graveyards until the end of the next turn, also it cannot be destroyed by battle or card effects, and your opponent takes any battle damage you would have taken from battles involving it this turn. During the End Phase of this turn, if that monster is still face-up on the field, return it to the hand and draw 1 card for each Spell Card in your Graveyard, then discard 1 card.", "4: Inflict 800 damage to your opponent.", "5: Destroy 1 card your opponent controls."]
 	if which == "rps":
 		m = {"type": DuelActions.M_RPS, "player": 0}
 		labels = ["Rock", "Paper", "Scissors"]
