@@ -46,7 +46,7 @@ func draw_card(t: float) -> void:
 		var key := str(options[i])
 		RelicCard.draw(card, Rect2(box.position + Vector2(20, 20), box.size - Vector2(40, 100)), key, {"art": 190.0, "owned": RouteRules.artifacts(r), "price": "Shop price %d" % ShopRules.relic_price(key)})
 		var b := Rect2(box.position.x + 30, box.end.y - 70, box.size.x - 60, 56)
-		card.draw_style_box(UIKit.panel(Color("1d6f5f"), 12, Color("9be8cf")), b)
+		card.draw_style_box(UIKit.panel(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
 		UIKit.draw_outlined(card, UIKit.font("display"), "Choose relic", b.get_center().x, b.position.y + 41, b.size.x - 20, 34, UIKit.TEXT, 18)
 		if i == sel and not covered and not busy:
 			UIKit.draw_focus(card, box, 14, t)

@@ -61,7 +61,7 @@ func _init() -> void:
 			v.show_landed(_prizes()[i], _image(i), _name(i), _tier(i))
 	confirm = GameButton.make("Confirm", Vector2(card.size.x / 2.0 - 180, 770), Vector2(360, 76))
 	confirm.font_size = 40
-	confirm.tint = Color("1d6f5f")
+	confirm.tint = UIKit.PRIMARY
 	card.add_child(confirm)
 	var bx := card.size.x - 60.0
 	for e in [["deck", "Deck editor", 230.0], ["breakdown", "Coin breakdown", 260.0], ["relics", "View relics", 210.0]]:

@@ -71,7 +71,7 @@ func _draw() -> void:
 		draw_style_box(UIKit.panel(Color("1a0f24"), 16, Color("c06bd8", 0.6)), box)
 		RelicCard.draw(self, Rect2(box.position + Vector2(22, 22), box.size - Vector2(44, 104)), str(opts[i]), {"art": 170.0, "owned": RouteRules.artifacts(r)})
 		var b := Rect2(box.position.x + 40, box.end.y - 72, box.size.x - 80, 56)
-		draw_style_box(UIKit.panel(Color("6a2a86"), 12, Color("e3b6ff")), b)
+		draw_style_box(UIKit.panel(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
 		UIKit.draw_outlined(self, d, "Choose relic", b.get_center().x, b.position.y + 41, b.size.x - 20, 34, UIKit.TEXT, 18)
 		if i == sel and shop.modals.is_empty() and shop.reel == null and not shop.busy:
 			UIKit.draw_focus(self, box, 16, _t)

@@ -144,7 +144,7 @@ func _build() -> void:
 			var w := 400.0 if labels.size() < 3 else 360.0
 			var b := GameButton.make(labels[i], Vector2(SIZE.x / 2.0 - labels.size() * (w + 20.0) / 2.0 + i * (w + 20.0) + 10.0, SIZE.y - 104), Vector2(w, 72))
 			b.font_size = 34
-			b.tint = Color("1f6f5a") if i == 0 else Color(0, 0, 0, 0)
+			b.tint = UIKit.PRIMARY if i == 0 else Color(0, 0, 0, 0)
 			b.disabled = i == 0 and not valid
 			_buttons.append(b)
 			card.add_child(b)

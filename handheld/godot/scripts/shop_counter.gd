@@ -95,10 +95,11 @@ func _draw_balance() -> void:
 func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 	var k: float = _punch[which].value
 	var box := Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
-	var face := Color("2c6587") if which == "edit" else UIKit.PRIMARY
+	# Edit deck is a plain secondary key (teal/blue would read as "selected"); BUY is the primary action.
+	var face := UIKit.PANEL_HI if which == "edit" else UIKit.PRIMARY
 	if not on:
 		face = Color("2a3338")
-	draw_style_box(UIKit.panel(face, 12, Color("8fd3f0") if on and which == "edit" else (UIKit.PRIMARY_EDGE if on else Color(1, 1, 1, 0.1))), box)
+	draw_style_box(UIKit.panel(face, 12, UIKit.EDGE.lightened(0.25) if on and which == "edit" else (UIKit.PRIMARY_EDGE if on else Color(1, 1, 1, 0.1))), box)
 	var d := UIKit.font("display")
 	var ink := UIKit.TEXT if on else UIKit.MUTED
 	if which == "edit":

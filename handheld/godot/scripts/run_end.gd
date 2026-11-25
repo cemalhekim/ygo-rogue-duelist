@@ -104,11 +104,11 @@ func build() -> void:
 	_layer.add_child(run_card)
 	var y := 250.0
 	if next_level != null:
-		_button("Challenge level %d" % next_level, "next-level", y, Color("1d6f5f"))
+		_button("Challenge level %d" % next_level, "next-level", y, UIKit.PRIMARY)
 		y += 150.0
 	if won and secret:
 		y += 70.0
-	_button("New Run", "characters", y, Color("1d6f5f") if next_level == null else Color(0, 0, 0, 0))
+	_button("New Run", "characters", y, UIKit.PRIMARY if next_level == null else Color(0, 0, 0, 0))
 	y += 120.0
 	_loop_box = Rect2()
 	if won and not secret:
@@ -119,7 +119,7 @@ func build() -> void:
 		else:
 			_loop_text = ("%s defeated. Keep your cards, coins and relics. Each loop adds 100 enemy ATK/DEF and 2,000 enemy LP." % who) if r.get("encore_won", false) else "Keep this deck? Face %s and start looping." % who
 			_loop_box = Rect2(1330, y + 20, 540, 290)
-			_button("Begin next loop" if r.get("encore_won", false) else "Start Looping", "next-loop" if r.get("encore_won", false) else "champion", y + 196, Color("6b3d8f"))
+			_button("Begin next loop" if r.get("encore_won", false) else "Start Looping", "next-loop" if r.get("encore_won", false) else "champion", y + 196, UIKit.PRIMARY)
 	sel = clampi(sel, 0, buttons.size() - 1)
 	_apply_focus()
 

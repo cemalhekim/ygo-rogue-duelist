@@ -89,7 +89,7 @@ func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
 	for i in keys.size():
 		var k: Dictionary = keys[i]
 		var r: Rect2 = k.rect
-		ci.draw_style_box(UIKit.panel(Color("1f6f5a") if k.act == "ok" else UIKit.PANEL_HI, 10, Color(1, 1, 1, 0.14)), r)
+		ci.draw_style_box(UIKit.panel(UIKit.PRIMARY if k.act == "ok" else UIKit.PANEL_HI, 10, Color(1, 1, 1, 0.14)), r)
 		var label := str(k.label)
 		var fs := UIKit.fit_line(f, label, r.size.x - 12, 34, 18)
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
