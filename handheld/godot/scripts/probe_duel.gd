@@ -19,16 +19,6 @@ func run(what: String) -> void:
 	var flow: DuelFlow = screen.flow
 	if what == "ready" or what == "wait":
 		await _yours(screen)
-	elif what == "fakewin":
-		# Evidence only (nothing is sent or saved): the victory result window over this board with a fixed set of
-		# coin rewards, as a won duel shows it (the reward pop-ups behind it included).
-		var run := session.run()
-		run["last_rewards"] = {"Victory": 30, "Hidden Feat! One Turn Kill": 50, "Hidden Feat! Against all odds": 20, "Win within 4 total turns": 35, "Win within 6 total turns": 10, "Win within 8 total turns": 10, "Win within 10 total turns": 45, "Win within 20 total turns": 5, "Win without taking damage": 5, "Cards set: 1+": 1}
-		screen.ending.winner = 0
-		screen.ending._names = [DisplayNames.of(str(DuelLook.own().get("name", "You"))), DisplayNames.of(DuelLook.opponent_name())]
-		screen.ending.visible = true
-		screen.ending._shown.target = 1.0
-		screen.ending._show("result", {"gold": 211, "rows": DuelResult.reward_rows(run)})
 	elif what.begins_with("chain="):
 		# Debug: the chain mode of web's chain toggle (always / sometimes / never), as Select would set it.
 		DuelChain.mode = what.substr(6)
@@ -128,9 +118,14 @@ func run(what: String) -> void:
 				break
 		print("probe: turn ", session.snap.get("turn"), " countdowns ", session.countdowns, " finished ", session.finished())
 	elif what == "play":
-		# A whole duel: your prompts answered with the engine's own choice (the CPU's simple policy), until it ends.
+		# A whole duel: your prompts answered with the engine's own choice (the CPU's simple policy), until it ends; a
+		# duel still running after 15 minutes fails the run.
 		var answers := 0
+		var whole := Time.get_ticks_msec() + 900000
 		for i in 3000:
+			if Time.get_ticks_msec() > whole:
+				push_error("probe: duel:play did not end within 15 minutes")
+				break
 			if not await _auto(screen):
 				break
 			answers += 1
@@ -336,18 +331,27 @@ func _auto(screen: DuelScreen) -> bool:
 	if not r is Dictionary:
 		push_error("probe: engine auto failed: " + Backend.last_error)
 		return false
-	# Your own toss can start while the answer's cues play (a card's coin toss): it is started meanwhile, or the answer
-	# would wait for an A forever.
-	var running := [true]
-	_watch_tosses(screen, running)
-	await screen.flow.answer(r)
-	running[0] = false
+	# While the answer plays out, your own toss (a card's coin toss) is started and a revealed-cards window is closed
+	# with B, or the answer would wait for a pad press forever; an answer that has not finished after 120 s fails.
+	var done := [false]
+	var play := func():
+		await screen.flow.answer(r)
+		done[0] = true
+	play.call()
+	var deadline := Time.get_ticks_msec() + 120000
+	while not done[0] and is_instance_valid(screen):
+		if Time.get_ticks_msec() > deadline:
+			push_error("probe: an answer did not finish within 120 s")
+			return false
+		start_toss(screen)
+		close_reveal(screen)
+		await tree.process_frame
 	return true
 
-func _watch_tosses(screen: DuelScreen, running: Array) -> void:
-	while running[0] and is_instance_valid(screen):
-		start_toss(screen)
-		await tree.process_frame
+## A revealed-cards window (web reveal cue) over the duel waits for B: the probe closes it.
+static func close_reveal(screen: DuelScreen) -> void:
+	if not screen.modals.is_empty() and screen.modals[-1] is CardGridDialog and not screen.modals[-1].is_closing():
+		screen.modals[-1].pad_button("b")
 
 ## Waits until a cue of that sort starts and its card is a moment into its flight: flight (any move or draw),
 ## cpu-flight (the opponent's card moving), draw, destroy-flight (a destroyed card on its way to the Graveyard), lp,
