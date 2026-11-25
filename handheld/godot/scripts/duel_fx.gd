@@ -141,6 +141,10 @@ func _draw_banner() -> void:
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
 	UIKit.outline_string(self, f, base, text, fs, Color(UIKit.TEXT, fade), Color(0, 0, 0, 0.9 * fade), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
+## The chain panel's text room beside its card picture (probe_fit measures card names against it).
+static func chain_name_room() -> float:
+	return 600.0 - 14.0 - 100.0 / DuelCard.RATIO - 18.0 - 16.0
+
 func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)
 	var r := Rect2(FIELD_CENTER.x - 300, 160.0 - (1.0 - k) * 30.0, 600, 120)
@@ -159,6 +163,7 @@ func _draw_chain() -> void:
 	var hs := mini(36, int(24 * (1.0 + 0.18 * mini(int(chain.link) - 1, 5)))) if GameSettings.effect_on("chain") else 24
 	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(UIKit.CURRENT_EDGE, k))
 	var name := str(chain.text)
-	var fs := UIKit.fit_line(f, name, room, 34, 18)
-	draw_string(f, Vector2(x, r.position.y + 72), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, k))
+	# The display face stepped down, then the body face, then a visible "…": never wider than the panel's room.
+	var one := UIKit.fit_one(f, name, room, UIKit.D_S)
+	draw_string(one[0], Vector2(x, r.position.y + 72), one[2], HORIZONTAL_ALIGNMENT_LEFT, room, one[1], Color(UIKit.TEXT, k))
 	draw_string(tf, Vector2(x, r.position.y + 104), str(chain.stage), HORIZONTAL_ALIGNMENT_LEFT, room, 22, Color(UIKit.MUTED, k))

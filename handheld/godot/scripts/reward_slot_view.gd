@@ -47,8 +47,8 @@ func setup(i: int, at: Rect2, deck: bool) -> RewardSlotView:
 
 ## The card area inside the slot frame.
 func card_rect() -> Rect2:
-	# A card slot keeps a band under the card for the rarity pill (it never covers the card's title).
-	var room := Rect2(10, 10, size.x - 20, size.y - (70.0 if portrait else 110.0))
+	# A card slot keeps a band under the card for the rarity pill and a two-line name under it (never over the pill).
+	var room := Rect2(10, 10, size.x - 20, size.y - (70.0 if portrait else 120.0))
 	var w := minf(room.size.x, room.size.y / (1.0 if portrait else RATIO))
 	var h := w * (1.0 if portrait else RATIO)
 	return Rect2(room.position.x + (room.size.x - w) / 2.0, room.position.y + (room.size.y - h) / 2.0, w, h)
@@ -142,7 +142,12 @@ func _draw() -> void:
 	if name != "":
 		var f := UIKit.font("name")
 		var ink := UIKit.TIER.ultra if state == "landed" and tier == "ultra" else UIKit.TEXT
-		UIKit.draw_lines(self, f, Vector2(12, size.y - 24), UIKit.fit_lines(f, name, size.x - 24, 28, 18), size.x - 24, ink, HORIZONTAL_ALIGNMENT_CENTER, true)
+		var fit := UIKit.fit_lines(f, name, size.x - 24, UIKit.T_M, UIKit.T_S)
+		if portrait:
+			UIKit.draw_lines(self, f, Vector2(12, size.y - 24), fit, size.x - 24, ink, HORIZONTAL_ALIGNMENT_CENTER, true)
+		else:
+			# Under the rarity pill (cr.end.y + 6, 34 tall), top down: a wrapped name never grows up over the pill.
+			UIKit.draw_lines(self, f, Vector2(12, roundf(cr.end.y + 46 + f.get_ascent(fit[0]))), fit, size.x - 24, ink, HORIZONTAL_ALIGNMENT_CENTER)
 	if chosen:
 		var sb := PixelBox.new()
 		sb.draw_center = false

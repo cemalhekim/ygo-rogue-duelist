@@ -65,7 +65,7 @@ static func name_height(titles: Array, card_w: float) -> float:
 		var ok := true
 		for t in titles:
 			var fs := UIKit.fit_block(f, str(t), box, NAME_START, NAME_MIN)
-			if f.get_multiline_string_size(str(t), HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, UIKit.WRAP).y > box.y:
+			if UIKit.wrap_lines(f, str(t), box.x, fs).size() * roundf(f.get_height(fs)) > box.y:
 				ok = false
 				break
 		if ok:

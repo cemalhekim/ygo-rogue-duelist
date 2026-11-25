@@ -230,6 +230,14 @@ static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start
 	if em(f) == FACES.display[1] and not _block_fits(f, text, rect.size, fs):
 		f = font("text")
 		fs = fit_block(f, text, rect.size, T_M, smallest)
+	if not _block_fits(f, text, Vector2(rect.size.x, 1e6), fs):
+		# A word wider than the box even at the smallest size: broken with a hyphen (wrap_lines), and only beyond the
+		# box's lines ended with a visible "…" (never a silent cut).
+		var lh := roundf(f.get_height(fs))
+		var fit := fit_lines(f, text, rect.size.x, fs, fs, maxi(1, floori(rect.size.y / lh)))
+		var y0: float = rect.position.y + (0.0 if top else (rect.size.y - lh * fit[1].size()) / 2.0) + f.get_ascent(fs)
+		draw_lines(ci, f, Vector2(rect.position.x, y0), fit, rect.size.x, color, align)
+		return
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
 	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
 	ci.draw_multiline_string(f, Vector2(roundf(rect.position.x), roundf(y)), text, align, rect.size.x, fs, -1, color, WRAP)
@@ -250,6 +258,12 @@ static func fit_face(f: Font, text: String, width: float, start: int, smallest: 
 		var t := font("text")
 		return [t, fit_line(t, text, width, T_M, smallest)]
 	return [f, fs]
+
+## One line of `text` in `width`: [font, size, text] — fit_face, and a text too wide even then ends in a visible "…".
+static func fit_one(f: Font, text: String, width: float, start: int, smallest: int = T_S) -> Array:
+	var ff := fit_face(f, text, width, start, smallest)
+	var fit := fit_lines(ff[0], text, width, ff[1], ff[1], 1)
+	return [ff[0], ff[1], fit[1][0]]
 
 ## One label in `width`: [size, lines]. One line at the largest on-grid step from `start` down to `smallest`; text that
 ## does not fit even there wraps at `smallest` into at most `max_lines` lines, and only a text longer than that ends its
@@ -284,11 +298,21 @@ static func draw_lines(ci: CanvasItem, f: Font, at: Vector2, fit: Array, width: 
 	return lh * (lines.size() - 1)
 
 ## `text` broken into lines no wider than `width` at size `fs` (greedy, at spaces; a word wider than the line keeps a
-## line of its own). Callers cache the result: it measures every word.
+## line of its own, broken with a hyphen when it is wider than the line). Callers cache the result: it measures every word.
 static func wrap_lines(f: Font, text: String, width: float, fs: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	var line := ""
+	var words := PackedStringArray()
+	# A word wider than the line is broken with a hyphen into pieces that fit (never cut, never wider than the line).
 	for word in text.split(" ", false):
+		while word.length() > 1 and f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+			var n := word.length() - 1
+			while n > 1 and f.get_string_size(word.left(n) + "-", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+				n -= 1
+			words.append(word.left(n) + "-")
+			word = word.substr(n)
+		words.append(word)
+	for word in words:
 		var probe := word if line == "" else line + " " + word
 		if line != "" and f.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 			out.append(line)

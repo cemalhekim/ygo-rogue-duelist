@@ -291,8 +291,8 @@ func _draw() -> void:
 	if wide:
 		pass
 	elif _line2 == "":
-		var fs := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
-		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.NAME, k))
+		var one := UIKit.fit_one(tf, _line1, _text_w, UIKit.T_S)
+		draw_string(tf, Vector2(tx, STRIP.get_center().y + roundf(one[1] * 0.36)), one[2], HORIZONTAL_ALIGNMENT_LEFT, _text_w, one[1], Color(UIKit.NAME, k))
 	elif not _wrapped.is_empty():
 		# Too long for one line: heading and text share the lines, wrapped (24 px apart).
 		for i in _wrapped.size():

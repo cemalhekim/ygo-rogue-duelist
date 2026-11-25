@@ -70,16 +70,17 @@ func _draw() -> void:
 		if focused:
 			UIKit.draw_focus(self, r, 16, _t)
 		return
-	var ff: Array = peer_face if not peer_face.is_empty() else fit()
+	var ff: Array = peer_face if not peer_face.is_empty() else _fit_cached()
 	var f: Font = ff[0]
 	var fs: int = ff[1]
-	var x := roundf((size.x - _label_w(f, fs)) / 2.0)
+	var shown := _shown_text(f, fs)
+	var x := roundf((size.x - _label_w(f, fs, shown)) / 2.0)
 	var base := roundf(size.y * 0.5 + f.get_ascent(fs) * 0.5 - UIKit.font_px(f, fs))
 	if refresh:
 		_draw_refresh(Vector2(x + fs * 0.35, size.y * 0.5), fs * 0.3, ink)
 		x += fs * 0.7 + 8.0
-	UIKit.shadow_string(self, f, Vector2(x, base), text, fs, ink)
-	x += f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	UIKit.shadow_string(self, f, Vector2(x, base), shown, fs, ink)
+	x += f.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if icon:
 		var s := fs * 0.8
 		# Centred on the digits' cap height (about 0.72 of the ascent) above the baseline, not on the button's middle.
@@ -105,6 +106,31 @@ func fit() -> Array:
 		fs = UIKit.size(f, fs - UIKit.em(f))
 	return [f, fs]
 
+## fit() for the current text and size, computed again only when either changes (the button redraws every frame).
+var _fit_key := ""
+var _fit_val: Array = []
+func _fit_cached() -> Array:
+	var key := "%s|%s|%s|%d" % [text, suffix, size, font_size]
+	if key != _fit_key:
+		_fit_key = key
+		_fit_val = fit()
+	return _fit_val
+
+## The label as drawn: whole when it fits the key at this face and size, else cut with a visible "…" (never wider
+## than the key; probe_fit reports every label that needs it).
+func _shown_text(f: Font, fs: int) -> String:
+	if _label_w(f, fs) <= size.x - 28:
+		return text
+	var l := text
+	while l.length() > 1 and _label_w(f, fs, l + "…") > size.x - 28:
+		l = l.left(-1)
+	return l.strip_edges() + "…"
+
+## True when the label fits its key whole at the face and size it is drawn with.
+func label_fits() -> bool:
+	var ff: Array = peer_face if not peer_face.is_empty() else fit()
+	return _label_w(ff[0], ff[1]) <= size.x - 28
+
 ## Peers (one row or list of buttons) share one face and size: the display face if every label fits it, else the body
 ## face; the smallest size any of them needs.
 static func share_face(peers: Array) -> void:
@@ -126,8 +152,8 @@ func fit_in(f: Font) -> int:
 		fs = UIKit.size(f, fs - UIKit.em(f))
 	return fs
 
-func _label_w(f: Font, fs: int) -> float:
-	var w := f.get_string_size(text + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+func _label_w(f: Font, fs: int, label: String = text) -> float:
+	var w := f.get_string_size(label + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if icon:
 		w += fs * 0.8 + 12.0
 	if refresh:

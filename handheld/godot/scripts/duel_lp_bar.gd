@@ -198,16 +198,16 @@ func _face(p: int, slot: Rect2, alpha: float = 1.0) -> void:
 		PixelArt.region(self, f.tex, r, f.region, tint)
 	_rims(p, slot)
 
-## The name plate under a face (the cell the face column has left): the name on up to three lines, centred.
+## The name plate under a face (the cell the face column has left): the name on up to four lines, centred.
 func _name_plate(r: Rect2, name: String) -> void:
 	draw_style_box(UIKit.box(UIKit.PANEL_LO, 8, UIKit.EDGE), r)
 	var tf := UIKit.font("name")
-	var w := r.size.x - 4 * UIKit.PX
-	var fit := UIKit.fit_lines(tf, name, w, UIKit.T_S, UIKit.T_S, 3)
+	var w := r.size.x - 2 * UIKit.PX
+	var fit := UIKit.fit_lines(tf, name, w, UIKit.T_S, UIKit.T_S, 4)
 	var lh := tf.get_height(fit[0])
 	var n: int = fit[1].size()
 	var base := r.get_center().y - lh * n / 2.0 + tf.get_ascent(fit[0])
-	UIKit.draw_lines(self, tf, Vector2(r.position.x + 2 * UIKit.PX, roundf(base)), fit, w, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER)
+	UIKit.draw_lines(self, tf, Vector2(r.position.x + UIKit.PX, roundf(base)), fit, w, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER)
 
 const SIDE := [Color(119 / 255.0, 185 / 255.0, 214 / 255.0), Color(214 / 255.0, 120 / 255.0, 110 / 255.0)]
 

@@ -73,13 +73,9 @@ func show_page(p: int, animate: bool = true) -> void:
 		most = maxi(most, g.cards.size())
 		for c in g.cards:
 			titles.append(Game.card(int(c.id)).get("name", ""))
-	# Names under every card at 18 px or more: two lines, or three when a name needs them.
-	var name_h := 62.0
-	var fit := _fit(shown, most, name_h)
-	var need := PackPull.name_height(titles, fit[2])
-	if need > name_h:
-		name_h = need
-		fit = _fit(shown, most, name_h)
+	var choice := choose(shown, most, titles)
+	var fit: Array = choice[0]
+	var name_h: float = choice[1]
 	var gc: int = fit[0]
 	var cc: int = fit[1]
 	var w: float = fit[2]
@@ -109,7 +105,33 @@ func show_page(p: int, animate: bool = true) -> void:
 	queue_redraw()
 
 ## [group columns, card columns, card width] giving the largest cards that fit AREA with `name_h` names under them.
-func _fit(shown: Array, most: int, name_h: float) -> Array:
+## [grid fit, name box height]: the largest cards whose names all fit whole in a box of two to six lines (every word
+## included: an over-wide word is hyphenated by UIKit.wrap_lines), else the six-line box.
+static func choose(shown: Array, most: int, titles: Array) -> Array:
+	var lh := roundf(UIKit.font("text").get_height(UIKit.T_S))
+	var best: Array = []
+	var best_h := 0.0
+	for n in range(2, 7):
+		var h := n * lh + 6.0
+		var f2 := _fit(shown, most, h)
+		if _names_fit(titles, f2[2], h) and (best.is_empty() or f2[2] > best[2]):
+			best = f2
+			best_h = h
+	if best.is_empty():
+		best_h = 6 * lh + 6.0
+		best = _fit(shown, most, best_h)
+	return [best, best_h]
+
+## Every title fits a `w` wide name box of height `h` (PackPull's box: h - 4), wrapped at the size draw_block picks.
+static func _names_fit(titles: Array, w: float, h: float) -> bool:
+	var f := UIKit.font("text")
+	for t in titles:
+		var fs := UIKit.fit_block(f, str(t), Vector2(w, h - 4.0), PackPull.NAME_START, PackPull.NAME_MIN)
+		if UIKit.wrap_lines(f, str(t), w, fs).size() * roundf(f.get_height(fs)) > h - 4.0:
+			return false
+	return true
+
+static func _fit(shown: Array, most: int, name_h: float) -> Array:
 	var n := shown.size()
 	var best := [1, most, 40.0]
 	for gc in range(1, n + 1):
