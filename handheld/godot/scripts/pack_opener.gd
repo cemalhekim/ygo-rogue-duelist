@@ -93,7 +93,7 @@ func tear() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	enter.step(dt)
-	_scl.target = 1.04 if focused and not opening else 1.0
+	_scl.target = 1.0  # rest at 1.0 (on the PX grid)
 	_scl.step(dt)
 	_shake.step(dt)
 	_top.step(dt)

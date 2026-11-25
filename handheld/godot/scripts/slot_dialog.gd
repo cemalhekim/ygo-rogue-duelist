@@ -32,7 +32,7 @@ func _init(resume_run: bool = false, heading: String = "") -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	for i in _pop.size():
-		_pop[i].target = 1.04 if i == sel else 1.0
+		_pop[i].target = 1.0  # rest at 1.0 (on the PX grid)
 		_pop[i].step(dt)
 
 func _slot_rect(i: int) -> Rect2:
