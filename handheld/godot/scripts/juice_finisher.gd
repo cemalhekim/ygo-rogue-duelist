@@ -181,8 +181,8 @@ func _draw_cut(y: float) -> void:
 	var a: float = JuiceFx.keys(e, [[0.0, 1.0], [0.5, 1.0], [1.0, 0.0]])
 	if t >= 1.0 or sx <= 0.0 or a <= 0.0:
 		return
-	var left := 460.0 - CENTER.x
-	var right := left + 1460.0 * sx
+	var left := DuelBoard.FIELD.position.x - CENTER.x
+	var right := left + DuelBoard.FIELD.size.x * sx
 	var h := 3.0 * sy
 	draw_line(Vector2(left, y), Vector2(right, y), Color(159 / 255.0, 230 / 255.0, 1.0, 0.5 * a), h + 10.0)
 	draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, a), h)

@@ -11,7 +11,7 @@ extends Modal
 signal done
 
 const SIZE := 150.0
-const FIELD := Rect2(460, 64, 1460, 950)
+static var FIELD := Rect2(DuelBoard.FIELD.position.x, 64, DuelBoard.FIELD.size.x, 950)
 ## Over the opponent's two rows (the mat's top half), so your monsters and their stat labels stay in view.
 const CENTER := Vector2(1188, 283)
 const PIPS := [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]

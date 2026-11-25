@@ -5,7 +5,7 @@ extends Control
 ## 26 px right and 100 px up while it fades in and out; they step every 50 ms on a shared clock. Off under Reduce
 ## Motion and Performance Mode (mobile.css). Drawn under the mat.
 
-const FIELD := Rect2(460, 0, 1460, 1080)
+static var FIELD := DuelBoard.FIELD
 ## web @keyframes duel-mote: [offset, translate, opacity].
 const PATH := [[0.0, Vector2(-8, 35), 0.0], [0.1, Vector2(-5.4, 25), 0.225], [0.2, Vector2(-2.8, 15), 0.45], [0.7, Vector2(10.2, -35), 0.45], [0.8, Vector2(12.8, -45), 0.3], [0.9, Vector2(15.4, -55), 0.15], [1.0, Vector2(18, -65), 0.0]]
 

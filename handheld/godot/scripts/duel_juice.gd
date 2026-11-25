@@ -59,10 +59,10 @@ func _init(owner: DuelScreen) -> void:
 	_over = Node2D.new()
 	_over.z_index = 14
 	owner.add_child(_over)
-	# Rings are kept to the field (x 460 on): the card panel on the left stays clear.
+	# Rings are kept to the field (DuelBoard.FIELD): the card panel on the left stays clear.
 	_clip = Control.new()
-	_clip.position = Vector2(460, 0)
-	_clip.size = Vector2(1460, 1080)
+	_clip.position = DuelBoard.FIELD.position
+	_clip.size = DuelBoard.FIELD.size
 	_clip.clip_contents = true
 	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.add_child(_clip)

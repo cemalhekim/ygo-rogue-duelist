@@ -15,6 +15,9 @@ const ROW_Y := [148.0, 286.0, 424.0, 474.0, 612.0]
 const PHASE_ROW_H := 44.0
 ## The mat's centre (columns 1-9, rows 1-5): every effect, dialog and the shake pivot derive from it.
 static var CENTER := Vector2(COL0 + (9 * CELL.x + 8 * GAP_X) / 2.0, (ROW_Y[0] + ROW_Y[4] + CELL.y) / 2.0)
+## The field: the stage right of the card panel (x 460 on, 10 px left of the mat's first column). Effects, their clips
+## and the dimming of the field windows keep to it.
+static var FIELD := Rect2(COL0 - 10.0, 0.0, 1920.0 - (COL0 - 10.0), 1080.0)
 ## The centre of your two rows (Monster and Spell & Trap Zones).
 static var OWN_CENTER := Vector2(CENTER.x, (ROW_Y[3] + ROW_Y[4] + CELL.y) / 2.0)
 ## Phase pill label: Pixelify at 22 has a 14-px cap (7 font pixels of 2 px); padding above and below it.

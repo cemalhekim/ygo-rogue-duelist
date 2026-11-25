@@ -4,7 +4,7 @@ extends Node2D
 ## side, more overlap so the hand never leaves its strip (web --hand-overlap); the focused card lifts and straightens.
 ## The opponent's across the top, face down, except cards an effect showed you (web engine.handRevealed). Every card is a DuelCard node.
 
-const OWN_CENTER := Vector2(1188, 900)
+static var OWN_CENTER := Vector2(DuelBoard.CENTER.x, 900)
 const ARC := 14.0
 const OWN_W := 1300.0
 const OWN_H := 196.0
@@ -12,7 +12,7 @@ const LIFT := 30.0
 ## No corner of a tilted card (nor its glow rim) runs below this: the legend bar's top (1008) less a margin. A large
 ## hand's outer cards (wider tilt) are raised to it, which flattens the arc.
 const FOOT := 996.0
-const ENEMY_CENTER := Vector2(1190, 110)
+static var ENEMY_CENTER := Vector2(DuelBoard.CENTER.x, 110)
 const ENEMY_W := 560.0
 const ENEMY_H := 74.0
 
