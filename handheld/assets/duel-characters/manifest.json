@@ -1,0 +1,336 @@
+{
+ "key_scheme": "slug of characters[].name in content.json; sprite_to_key maps characters[].sprite to a key for custom duelists sharing a base sprite",
+ "duelists": {
+  "yami-yugi": {
+   "file": "yami-yugi.png",
+   "source_title": "File:YamiYugi-DULI.png",
+   "source_url": "https://img.yugipedia.com/c/c4/YamiYugi-DULI.png",
+   "width": 522,
+   "height": 757
+  },
+  "seto-kaiba": {
+   "file": "seto-kaiba.png",
+   "source_title": "File:SetoKaiba-DULI.png",
+   "source_url": "https://img.yugipedia.com/b/b3/SetoKaiba-DULI.png",
+   "width": 551,
+   "height": 651
+  },
+  "joey-wheeler": {
+   "file": "joey-wheeler.png",
+   "source_title": "File:JoeyWheeler-DULI.png",
+   "source_url": "https://img.yugipedia.com/1/1f/JoeyWheeler-DULI.png",
+   "width": 473,
+   "height": 660
+  },
+  "mai-valentine": {
+   "file": "mai-valentine.png",
+   "source_title": "File:MaiValentine-DULI.png",
+   "source_url": "https://img.yugipedia.com/4/42/MaiValentine-DULI.png",
+   "width": 331,
+   "height": 681
+  },
+  "bandit-keith": {
+   "file": "bandit-keith.png",
+   "source_title": "File:BanditKeith-DULI.png",
+   "source_url": "https://img.yugipedia.com/8/85/BanditKeith-DULI.png",
+   "width": 414,
+   "height": 662
+  },
+  "lumis-and-umbra": {
+   "file": "lumis-and-umbra.png",
+   "source_title": "File:LumisandUmbra-DULI.png",
+   "source_url": "https://img.yugipedia.com/3/34/LumisandUmbra-DULI.png",
+   "width": 712,
+   "height": 696
+  },
+  "yami-bakura": {
+   "file": "yami-bakura.png",
+   "source_title": "File:YamiBakura-DULI.png",
+   "source_url": "https://img.yugipedia.com/a/ae/YamiBakura-DULI.png",
+   "width": 402,
+   "height": 681
+  },
+  "maximillion-pegasus": {
+   "file": "maximillion-pegasus.png",
+   "source_title": "File:MaximillionPegasus-DULI.png",
+   "source_url": "https://img.yugipedia.com/e/e5/MaximillionPegasus-DULI.png",
+   "width": 397,
+   "height": 644
+  },
+  "rex-raptor": {
+   "file": "rex-raptor.png",
+   "source_title": "File:RexRaptor-DULI.png",
+   "source_url": "https://img.yugipedia.com/3/3e/RexRaptor-DULI.png",
+   "width": 292,
+   "height": 562
+  },
+  "bonz": {
+   "file": "bonz.png",
+   "source_title": "File:Bonz-DULI.png",
+   "source_url": "https://img.yugipedia.com/5/54/Bonz-DULI.png",
+   "width": 324,
+   "height": 765
+  },
+  "weevil-underwood": {
+   "file": "weevil-underwood.png",
+   "source_title": "File:WeevilUnderwood-DULI.png",
+   "source_url": "https://img.yugipedia.com/0/0a/WeevilUnderwood-DULI.png",
+   "width": 249,
+   "height": 535
+  },
+  "yami-marik": {
+   "file": "yami-marik.png",
+   "source_title": "File:YamiMarik-DULI.png",
+   "source_url": "https://img.yugipedia.com/f/f7/YamiMarik-DULI.png",
+   "width": 642,
+   "height": 775
+  },
+  "tristan-taylor": {
+   "file": "tristan-taylor.png",
+   "source_title": "File:TristanTaylor-DULI.png",
+   "source_url": "https://img.yugipedia.com/c/c9/TristanTaylor-DULI.png",
+   "width": 397,
+   "height": 645
+  },
+  "yugi-muto": {
+   "file": "yugi-muto.png",
+   "source_title": "File:YugiMuto-DULI.png",
+   "source_url": "https://img.yugipedia.com/d/d1/YugiMuto-DULI.png",
+   "width": 368,
+   "height": 665
+  },
+  "ishizu-ishtar": {
+   "file": "ishizu-ishtar.png",
+   "source_title": "File:IshizuIshtar-DULI.png",
+   "source_url": "https://img.yugipedia.com/a/ac/IshizuIshtar-DULI.png",
+   "width": 498,
+   "height": 604
+  },
+  "odion": {
+   "file": "odion.png",
+   "source_title": "File:Odion-DULI.png",
+   "source_url": "https://img.yugipedia.com/3/3a/Odion-DULI.png",
+   "width": 571,
+   "height": 639
+  },
+  "espa-roba": {
+   "file": "espa-roba.png",
+   "source_title": "File:EspaRoba-DULI.png",
+   "source_url": "https://img.yugipedia.com/c/c8/EspaRoba-DULI.png",
+   "width": 1157,
+   "height": 2000
+  },
+  "arkana": {
+   "file": "arkana.png",
+   "source_title": "File:Arkana-DULI.png",
+   "source_url": "https://img.yugipedia.com/0/00/Arkana-DULI.png",
+   "width": 623,
+   "height": 763
+  },
+  "mako-tsunami": {
+   "file": "mako-tsunami.png",
+   "source_title": "File:MakoTsunami-DULI.png",
+   "source_url": "https://img.yugipedia.com/5/56/MakoTsunami-DULI.png",
+   "width": 406,
+   "height": 769
+  },
+  "duke-devlin": {
+   "file": "duke-devlin.png",
+   "source_title": "File:DukeDevlin-DULI.png",
+   "source_url": "https://img.yugipedia.com/6/60/DukeDevlin-DULI.png",
+   "width": 347,
+   "height": 565
+  },
+  "noah-kaiba": {
+   "file": "noah-kaiba.png",
+   "source_title": "File:NoahKaiba-DULI.png",
+   "source_url": "https://img.yugipedia.com/8/8e/NoahKaiba-DULI.png",
+   "width": 266,
+   "height": 728
+  },
+  "paradox-brothers": {
+   "file": "paradox-brothers.png",
+   "source_title": "File:ParadoxBrothers-DULI.png",
+   "source_url": "https://img.yugipedia.com/1/10/ParadoxBrothers-DULI.png",
+   "width": 2466,
+   "height": 2000
+  },
+  "tea-gardner": {
+   "file": "tea-gardner.png",
+   "source_title": "File:T\u00e9aGardner-DULI.png",
+   "source_url": "https://img.yugipedia.com/e/e3/T%C3%A9aGardner-DULI.png",
+   "width": 307,
+   "height": 636
+  },
+  "solomon-muto": {
+   "file": "solomon-muto.png",
+   "source_title": "File:SolomonMuto-DULI.png",
+   "source_url": "https://img.yugipedia.com/c/c0/SolomonMuto-DULI.png",
+   "width": 350,
+   "height": 617
+  },
+  "mokuba-kaiba": {
+   "file": "mokuba-kaiba.png",
+   "source_title": "File:MokubaKaiba-DULI.png",
+   "source_url": "https://img.yugipedia.com/9/99/MokubaKaiba-DULI.png",
+   "width": 262,
+   "height": 552
+  },
+  "rebecca-hawkins": {
+   "file": "rebecca-hawkins.png",
+   "source_title": "File:RebeccaHawkins-DULI.png",
+   "source_url": "https://img.yugipedia.com/3/32/RebeccaHawkins-DULI.png",
+   "width": 312,
+   "height": 580
+  },
+  "serenity-wheeler": {
+   "file": "serenity-wheeler.png",
+   "source_title": "File:SerenityWheeler-DULI.png",
+   "source_url": "https://img.yugipedia.com/7/77/SerenityWheeler-DULI.png",
+   "width": 271,
+   "height": 629
+  },
+  "marik-ishtar": {
+   "file": "marik-ishtar.png",
+   "source_title": "File:MarikIshtar-DULI.png",
+   "source_url": "https://img.yugipedia.com/3/37/MarikIshtar-DULI.png",
+   "width": 336,
+   "height": 716
+  },
+  "dartz": {
+   "file": "dartz.png",
+   "source_title": "File:Dartz-DULI.png",
+   "source_url": "https://img.yugipedia.com/b/bc/Dartz-DULI.png",
+   "width": 764,
+   "height": 763
+  },
+  "rafael": {
+   "file": "rafael.png",
+   "source_title": "File:Rafael-DULI.png",
+   "source_url": "https://img.yugipedia.com/9/95/Rafael-DULI.png",
+   "width": 559,
+   "height": 797
+  },
+  "ryou-bakura": {
+   "file": "ryou-bakura.png",
+   "source_title": "File:Bakura-DULI.png",
+   "source_url": "https://img.yugipedia.com/4/42/Bakura-DULI.png",
+   "width": 360,
+   "height": 663
+  },
+  "roland": {
+   "file": "roland.png",
+   "source_title": "File:Roland-DULI.png",
+   "source_url": "https://img.yugipedia.com/f/f2/Roland-DULI.png",
+   "width": 437,
+   "height": 655
+  },
+  "valon": {
+   "file": "valon.png",
+   "source_title": "File:Valon-DULI.png",
+   "source_url": "https://img.yugipedia.com/7/7e/Valon-DULI.png",
+   "width": 435,
+   "height": 792
+  },
+  "alister": {
+   "file": "alister.png",
+   "source_title": "File:Alister-DULI.png",
+   "source_url": "https://img.yugipedia.com/6/67/Alister-DULI.png",
+   "width": 627,
+   "height": 782
+  },
+  "princess-adena": {
+   "file": "princess-adena.png",
+   "source_title": "File:PrincessAdena-DULI.png",
+   "source_url": "https://img.yugipedia.com/2/23/PrincessAdena-DULI.png",
+   "width": 317,
+   "height": 549
+  },
+  "strings": {
+   "file": "strings.png",
+   "source_title": "File:Strings-DULI.png",
+   "source_url": "https://img.yugipedia.com/f/f0/Strings-DULI.png",
+   "width": 585,
+   "height": 753
+  }
+ },
+ "unmatched": [
+  "zorc-necrophades",
+  "anubis",
+  "shadi",
+  "panik",
+  "copycat",
+  "dueling-engine",
+  "arthur-hawkins",
+  "leon-von-schroeder",
+  "kemo",
+  "leichter",
+  "weevil-s-helper",
+  "sid",
+  "crump",
+  "harpie-lady-sisters",
+  "nezbitt",
+  "dark-magician",
+  "the-masked-beast",
+  "gansley",
+  "johnson",
+  "yami-alexander",
+  "aknadin",
+  "shimon-muran-simon",
+  "mahad",
+  "amazoness-paladin",
+  "seeker",
+  "obelisk-the-tormentor",
+  "siegfried-von-schroeder",
+  "darkbishop-archfiend",
+  "kisara",
+  "thestalos",
+  "lady-ninja-yae",
+  "breaker",
+  "cecelia-pegasus",
+  "ojama-king",
+  "guardian-angel-joan",
+  "bobasa",
+  "johnny-steps",
+  "gozaburo-kaiba"
+ ],
+ "sprite_to_key": {
+  "dm01.png": "yami-yugi",
+  "dm02.png": "seto-kaiba",
+  "dm03.png": "joey-wheeler",
+  "dm04.png": "mai-valentine",
+  "dm12.png": "bandit-keith",
+  "dm31.png": "lumis-and-umbra",
+  "dm11.png": "yami-bakura",
+  "dm15.png": "maximillion-pegasus",
+  "dm08.png": "rex-raptor",
+  "dm23.png": "bonz",
+  "dm07.png": "weevil-underwood",
+  "dm10.png": "yami-marik",
+  "dm29.png": "tristan-taylor",
+  "dm06.png": "yugi-muto",
+  "dm13.png": "ishizu-ishtar",
+  "dm14.png": "odion",
+  "dm24.png": "espa-roba",
+  "dm22.png": "arkana",
+  "dm09.png": "mako-tsunami",
+  "dm34.png": "duke-devlin",
+  "dm48.png": "noah-kaiba",
+  "dm19.png": "paradox-brothers",
+  "dm05.png": "tea-gardner",
+  "dm16.png": "solomon-muto",
+  "dm17.png": "mokuba-kaiba",
+  "dm40.png": "rebecca-hawkins",
+  "dm47.png": "serenity-wheeler",
+  "dm53.png": "marik-ishtar",
+  "dartz.png": "dartz",
+  "rafael.png": "rafael",
+  "dsod15.png": "ryou-bakura",
+  "opponents/roland.png": "roland",
+  "opponents/valon.png": "valon",
+  "opponents/alister.png": "alister",
+  "opponents/princess-adena.png": "princess-adena",
+  "opponents/zorc-necrophades.png": "zorc-necrophades",
+  "opponents/strings.png": "strings"
+ }
+}
