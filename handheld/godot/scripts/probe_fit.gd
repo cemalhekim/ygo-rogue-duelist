@@ -71,6 +71,9 @@ static func run() -> void:
 			for l in lines:
 				widest = maxf(widest, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 			var tall := roundf(f.get_height(fs)) * lines.size()
+			if kind == "summary":
+				# draw_block's own wrap decides the height there (Godot's wrap when every word fits).
+				tall = UIKit.block_height(f, t, s[2], fs)
 			if lines.size() > 1:
 				wrapped += 1
 			var fails: bool = widest > s[2] + 0.5 or (s[7] > 0.0 and tall > s[7]) or lines.size() > s[5] \

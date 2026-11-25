@@ -248,6 +248,13 @@ static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start
 	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
 	ci.draw_multiline_string(f, Vector2(roundf(rect.position.x), roundf(y)), text, align, rect.size.x, fs, -1, color, WRAP)
 
+## The height draw_block's text takes at `fs` in a box `width` wide: Godot's own wrap when every word fits, else the
+## hyphenated wrap_lines (the path draw_block takes then).
+static func block_height(f: Font, text: String, width: float, fs: int) -> float:
+	if _block_fits(f, text, Vector2(width, 1e6), fs):
+		return f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, width, fs, -1, WRAP).y
+	return wrap_lines(f, text, width, fs).size() * roundf(f.get_height(fs))
+
 static func _block_fits(f: Font, text: String, box: Vector2, fs: int) -> bool:
 	if f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y:
 		return false

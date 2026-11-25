@@ -127,7 +127,7 @@ static func _names_fit(titles: Array, w: float, h: float) -> bool:
 	var f := UIKit.font("text")
 	for t in titles:
 		var fs := UIKit.fit_block(f, str(t), Vector2(w, h - 4.0), PackPull.NAME_START, PackPull.NAME_MIN)
-		if UIKit.wrap_lines(f, str(t), w, fs).size() * roundf(f.get_height(fs)) > h - 4.0:
+		if UIKit.block_height(f, str(t), w, fs) > h - 4.0:
 			return false
 	return true
 
