@@ -5,6 +5,10 @@ JSON the web client passes to mobile_backend.dispatch(), and the reply is that f
 Saves live in YGO_SAVES (default: <repo>/saves) instead of the browser's storage.
 """
 import json,os,sys
+# The pipes to host.mjs are UTF-8 JSON lines whatever the system code page (Windows: cp1252) and line ending.
+sys.stdin.reconfigure(encoding='utf-8')
+sys.stdout.reconfigure(encoding='utf-8',newline='\n')
+sys.stderr.reconfigure(encoding='utf-8',errors='backslashreplace')
 from pathlib import Path
 
 REPO=Path(__file__).resolve().parents[2]

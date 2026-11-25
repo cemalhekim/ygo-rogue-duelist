@@ -190,6 +190,9 @@ func _process(_delta: float) -> void:
 	if not ready_ok:
 		return
 	_peer.poll()
+	if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		_host_lost()
+		return
 	var n := _peer.get_available_bytes()
 	if n <= 0:
 		return
@@ -204,8 +207,20 @@ func _process(_delta: float) -> void:
 		if msg is Dictionary:
 			_reply.emit(int(msg.get("id", 0)), msg)
 
+## The host stopped while the game runs (it closed the connection): said once in the log, every waiting request gets a
+## failed reply, and later requests fail at once instead of waiting for a host that is gone.
+var lost := false
+
+func _host_lost() -> void:
+	ready_ok = false
+	lost = true
+	last_error = "the game's backend stopped"
+	push_error("Backend: the host closed the connection (it stopped); campaign and duel requests fail from now on")
+	for id in _waiting.keys():
+		_reply.emit(int(id), {"id": id, "ok": false, "error": last_error})
+
 func _request(msg: Dictionary, refusable: bool = false) -> Variant:
-	if _stopping:
+	if _stopping or lost:
 		return null
 	if not ready_ok:
 		await connected
