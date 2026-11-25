@@ -69,7 +69,8 @@ const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary',
 // prompt's texts and labelled choices (and the Type / Attribute icon choices), sumValid a Sum prompt's check,
 // announceCards a page of the names a card-name declaration may take, activationReason the greyed Activate's reason,
 // setSignatures the duelists' signature monsters (engine.signatureCards). Arguments are validated; all return plain data
-// and none can change cards or scripts.
+// and none can change cards or scripts. The engine's own `start` does take a script: the duel's passives Lua, which the
+// client passes on from the campaign's mobile_duel setup (as the web does), so only the trusted client can send it.
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
   if (BLOCKED_KEYS.has(k)) throw new Error('path not allowed');
@@ -78,10 +79,21 @@ const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
   return v;
 }, obj);
 
+// The campaign actions the client sends (Game.command / Backend.campaign in handheld/godot/scripts); anything else is
+// refused. Debug codes (cheat) only in a scripted probe run (YGO_PROBE in the environment the game started the host in).
+const CAMPAIGN_ACTIONS = new Set(['init', 'select-slot', 'new', 'settings', 'notices', 'random-cards', 'pack-inspect', 'toggle',
+  'deselect-all', 'mark', 'golden-card', 'sleeve-mark', 'choose', 'begin', 'response', 'duel-checkpoint', 'finish',
+  'peek-deck', 'reveal-opponent', 'boss-reroll', 'reward-reroll', 'reward-accept', 'free-packs-seen', 'buy-many',
+  'shop-reroll', 'relic-lock', 'sell-relic', 'relic-pick', 'relic-pick-reroll', 'card-pick', 'name-change',
+  'weight-pick', 'choose-monster-type', 'cursed-choose', 'cursed-reroll', 'cursed-skip', 'champion', 'next-loop',
+  'secret-relicless', ...(process.env.YGO_PROBE ? ['cheat'] : [])]);
+
 async function handle(msg) {
   switch (msg.op) {
     case 'ping': return 'pong';
-    case 'campaign': return campaign(msg.action, msg.value ?? null);
+    case 'campaign':
+      if (!CAMPAIGN_ACTIONS.has(msg.action)) throw new Error(`campaign action not allowed: ${msg.action}`);
+      return campaign(msg.action, msg.value ?? null);
     case 'duel': {
       const d = await engine();
       // Host methods take plain arguments (no BigInt reviver); prepareRandom takes none from the client at all.
@@ -145,14 +157,25 @@ const noClient = setTimeout(() => stop('no client within 30 s, shutting down'), 
 // ---- socket ----
 const token = crypto.randomBytes(24).toString('hex');
 const sameToken = given => typeof given === 'string' && given.length === token.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token));
+// A connection that has not presented the token gets 5 s and lines of at most 1 MB.
+const MAX_UNTRUSTED_LINE = 1 << 20;
 const server = net.createServer(socket => {
-  let trusted = false;
+  let trusted = false, partial = 0;
+  socket.setTimeout(5000, () => { if (!trusted) { log('dropped a connection that sent no token'); socket.destroy(); } });
+  socket.on('data', chunk => {
+    if (trusted) return;
+    const nl = chunk.lastIndexOf(10);
+    partial = nl < 0 ? partial + chunk.length : chunk.length - nl - 1;
+    if (partial > MAX_UNTRUSTED_LINE) { log('dropped a connection with an over-long line'); socket.destroy(); }
+  });
   readline.createInterface({input: socket}).on('line', async line => {
     let msg;
     try { msg = JSON.parse(line); } catch { if (!trusted) socket.destroy(); return; }
+    if (!msg || typeof msg !== 'object') { if (!trusted) socket.destroy(); return; }
     if (!trusted) {
-      if (msg?.op !== 'hello' || !sameToken(msg.token)) { log('rejected a connection without the token'); socket.destroy(); return; }
+      if (msg.op !== 'hello' || !sameToken(msg.token)) { log('rejected a connection without the token'); socket.destroy(); return; }
       trusted = true;
+      socket.setTimeout(0);
       clearTimeout(noClient);
       log('client connected');
       socket.write(toJson({id: msg.id, ok: true, result: 'hello'}) + '\n');
