@@ -144,6 +144,7 @@ back. Running it again corrects the same entry (play time kept). Over SSH from t
 
 - `-Show [-Keys custom:<id>,…]` prints only the named records of those two sublevels (default: this entry); schema
   checks are done this way on the device, never by copying the database elsewhere (it holds account data).
+- `-Icon <png>` sets the entry's icon (copied into the artwork folder; default `ygo-rogue-icon-pixel.png` from the game folder or the artwork folder, so a rerun keeps it); cover, logo and hero stay.
 - `-Remove` takes the entry out again (with a backup first).
 - `-RemoveKey custom:<uuid>` removes another custom entry by its exact key from `games`, `gameShopAssets` and (if a record with that key exists) `downloads`; artwork and game files are never touched.
 - Undo by hand: quit Hydra, rename `hydra-db`, copy a `hydra-db.bak-ygohandheld-<timestamp>` folder back as `hydra-db`.

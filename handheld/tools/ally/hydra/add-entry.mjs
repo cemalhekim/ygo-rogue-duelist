@@ -3,7 +3,7 @@
 // (%APPDATA%\hydralauncher\Assets\custom-games\ygo-rogue-*.png). Hydra must be closed (ygo-handheld-hydra-entry.ps1
 // checks that and keeps a backup). Reads and writes only records it is given by key in the sublevels "games" and
 // "gameShopAssets"; nothing else in the database is opened, listed or printed.
-//   node add-entry.mjs add <hydra-db> <exe path> <artwork folder>   add or correct the entry (play time is kept)
+//   node add-entry.mjs add <hydra-db> <exe path> <artwork folder> [icon png] add or correct the entry (play time is kept)
 //   node add-entry.mjs remove <hydra-db>                             remove the entry (both records)
 //   node add-entry.mjs removekey <hydra-db> custom:<uuid>            remove another custom entry (exact key; games,
 //                                                                    gameShopAssets and downloads only; no files)
@@ -28,14 +28,15 @@ const assets = db.sublevel('gameShopAssets', {valueEncoding: 'json'});
 const read = async key => ({key, games: await games.get(key) ?? null, gameShopAssets: await assets.get(key) ?? null});
 
 if (command === 'add') {
-  const [exe, art] = rest;
+  const [exe, art, iconPng] = rest;  // iconPng: file name inside the artwork folder for the icon fields
   const img = name => `local:${art}\\ygo-rogue-${name}.png`;
+  const icon = iconPng ? `local:${art}\\${iconPng}` : img('icon');
   const now = new Date();
   const old = await games.get(KEY);
   await games.put(KEY, {
     title: TITLE,
-    iconUrl: img('icon'), logoImageUrl: img('logo'), libraryHeroImageUrl: img('hero'),
-    customIconUrl: img('icon'), customLogoImageUrl: img('logo'), customHeroImageUrl: img('hero'), customCoverImageUrl: img('cover'),
+    iconUrl: icon, logoImageUrl: img('logo'), libraryHeroImageUrl: img('hero'),
+    customIconUrl: icon, customLogoImageUrl: img('logo'), customHeroImageUrl: img('hero'), customCoverImageUrl: img('cover'),
     objectId: OBJECT_ID, shop: 'custom', remoteId: null, isDeleted: false,
     playTimeInMilliseconds: old?.playTimeInMilliseconds ?? 0,
     lastTimePlayed: old?.lastTimePlayed ?? null,
@@ -49,7 +50,7 @@ if (command === 'add') {
   });
   await assets.put(KEY, {
     updatedAt: now.getTime(), objectId: OBJECT_ID, shop: 'custom', title: TITLE,
-    iconUrl: img('icon'), libraryHeroImageUrl: img('hero'), libraryImageUrl: img('cover'), logoImageUrl: img('logo'),
+    iconUrl: icon, libraryHeroImageUrl: img('hero'), libraryImageUrl: img('cover'), logoImageUrl: img('logo'),
     logoPosition: null, coverImageUrl: img('cover'), downloadSources: [],
   });
   console.log(old ? 'updated' : 'added', KEY);

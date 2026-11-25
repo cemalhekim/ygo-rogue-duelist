@@ -286,6 +286,7 @@ def main() -> None:
     sources |= modules
     sources['tools/hydra/package.json'] = HYDRA / 'package.json'
     sources['tools/hydra/package-lock.json'] = HYDRA / 'package-lock.json'
+    sources['icon.ico'] = REPO / 'handheld/godot/icon.ico'  # the shortcuts' icon (deploy_ally.py), next to the exe
     helpers = sorted(sources)
     for rel in helpers:
         place(sources[rel], out / rel)

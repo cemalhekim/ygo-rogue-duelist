@@ -151,14 +151,15 @@ if(Test-Path -LiteralPath $hydra){{
  'hydra entry script: C:\\Tools\\ygo-handheld-hydra-entry.ps1'
 }}
 $target='{ROOT}\\{exe}'
+$icon=if(Test-Path -LiteralPath '{ROOT}\\icon.ico'){{'{ROOT}\\icon.ico'}}else{{"$target,0"}}
 $shell=New-Object -ComObject WScript.Shell
 foreach($dir in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Desktop'))){{
  $old=Join-Path $dir '{OLD_SHORTCUT}.lnk'
  if(Test-Path -LiteralPath $old){{ Remove-Item -LiteralPath $old -Force; "old shortcut removed: $old" }}
  $lnk=Join-Path $dir '{SHORTCUT}.lnk'
  $s=$shell.CreateShortcut($lnk)
- if($s.TargetPath -ne $target -or $s.WorkingDirectory -ne '{ROOT}'){{
-  $s.TargetPath=$target;$s.WorkingDirectory='{ROOT}';$s.IconLocation="$target,0";$s.Description='Yu-Gi-Oh! Rogue Duelist, handheld client';$s.Save()
+ if($s.TargetPath -ne $target -or $s.WorkingDirectory -ne '{ROOT}' -or $s.IconLocation -ne $icon){{
+  $s.TargetPath=$target;$s.WorkingDirectory='{ROOT}';$s.IconLocation=$icon;$s.Description='Yu-Gi-Oh! Rogue Duelist, handheld client';$s.Save()
   "shortcut written: $lnk"
  }} else {{ "shortcut ok: $lnk" }}
 }}
