@@ -266,8 +266,10 @@ func relicless_clear(index: int) -> bool:
 	if p.get("testing_all_clears", false):
 		return true
 	for r in p.get("run_history", []):
-		if r is Dictionary and int(r.get("character", -99)) == index and int(r.get("challenge_level", 0)) == -1 \
-				and r.get("result", "") == "complete" and int(r.get("round", 0)) >= 9:
+		# History rows are saved JSON: a field may be missing or null (RouteRules.num reads those as 0).
+		if r is Dictionary and r.get("character") != null and int(RouteRules.num(r.character)) == index \
+				and int(RouteRules.num(r.get("challenge_level"))) == -1 and r.get("result", "") == "complete" \
+				and RouteRules.num(r.get("round")) >= 9:
 			return true
 	return false
 
