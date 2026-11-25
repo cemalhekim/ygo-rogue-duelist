@@ -1,5 +1,5 @@
 {
- "about": "Head rectangles (full hair or hat top to chin, both eyes inside) of every full-body figure, normalised to the image (x, y, w, h). Top and sides derived from the alpha silhouette above and around the head (Task 8F fix round 1, I9), checked by eye on contact sheets. Frames crop from these with a margin above the top.",
+ "about": "Head rectangles (full hair or hat top to chin, both eyes inside) of every full-body figure, normalised to the image (x, y, w, h). Top and sides derived from the alpha silhouette above and around the head (Task 8F fix round 1, I9), checked by eye on contact sheets. Frames crop from these with a margin above the top. \"waists\": the waist line (natural waist or belt, normalised y) of every figure, set by eye on gridded sheets (Task 8F fix round 2, K); the hero panel's waist-up crop ends there, so all figures show the same body depth.",
  "heads": {
   "alister": [
    0.3,
@@ -217,5 +217,43 @@
    0.899,
    0.469
   ]
+ },
+ "waists": {
+  "alister": 0.64,
+  "arkana": 0.66,
+  "bandit-keith": 0.72,
+  "bonz": 0.7,
+  "dartz": 0.57,
+  "duke-devlin": 0.88,
+  "espa-roba": 0.66,
+  "ishizu-ishtar": 0.65,
+  "joey-wheeler": 0.72,
+  "lumis-and-umbra": 0.72,
+  "mai-valentine": 0.66,
+  "mako-tsunami": 0.74,
+  "marik-ishtar": 0.65,
+  "maximillion-pegasus": 0.7,
+  "mokuba-kaiba": 0.76,
+  "noah-kaiba": 0.58,
+  "odion": 0.79,
+  "paradox-brothers": 0.74,
+  "princess-adena": 0.61,
+  "rafael": 0.68,
+  "rebecca-hawkins": 0.64,
+  "rex-raptor": 0.72,
+  "roland": 0.72,
+  "ryou-bakura": 0.74,
+  "serenity-wheeler": 0.63,
+  "seto-kaiba": 0.84,
+  "solomon-muto": 0.66,
+  "strings": 0.55,
+  "tea-gardner": 0.68,
+  "tristan-taylor": 0.72,
+  "valon": 0.69,
+  "weevil-underwood": 0.7,
+  "yami-bakura": 0.8,
+  "yami-marik": 0.75,
+  "yami-yugi": 0.72,
+  "yugi-muto": 0.74
  }
 }
