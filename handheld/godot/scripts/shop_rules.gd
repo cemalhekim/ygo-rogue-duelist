@@ -13,7 +13,7 @@ static func shop(r: Dictionary) -> Array:
 	return r.get("shop") if r.get("shop") is Array else []
 
 static func character(r: Dictionary) -> Dictionary:
-	return Game.character(int(r.get("character", -1)))
+	return Game.run_character(r)
 
 ## web `fixed`: Copycat and the Dueling Engine buy relics only.
 static func relic_only(r: Dictionary) -> bool:

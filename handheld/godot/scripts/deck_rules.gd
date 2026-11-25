@@ -33,7 +33,7 @@ static func type_bits(c: Dictionary) -> int:
 
 ## deck-minimum.js fixedDeck(): Copycat, or the Dueling Engine without its variant.
 static func fixed(r: Dictionary) -> bool:
-	var c := Game.character(int(r.get("character", -1)))
+	var c := Game.run_character(r)
 	return bool(c.get("copycat", false)) or (bool(c.get("engine_deck", false)) and not r.get("variant", 0))
 
 static func _copies(r: Dictionary, key: String) -> int:

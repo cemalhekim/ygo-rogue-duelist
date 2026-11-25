@@ -114,7 +114,7 @@ func _refresh(reset: bool = false, arrivals: Array = []) -> void:
 	header.limit_text = DeckRules.copy_limit_text(r)
 	header.read_only = ""
 	if DeckRules.fixed(r):
-		var copycat := bool(Game.character(int(r.get("character", -1))).get("copycat", false))
+		var copycat := bool(Game.run_character(r).get("copycat", false))
 		header.read_only = "Copycat’s borrowed deck is read-only." if copycat else "Dueling Engine’s fixed starter deck is read-only."
 	header.tab = tab
 	header.paged = deck_pane.pages() > 1 or coll_pane.pages() > 1
@@ -267,7 +267,7 @@ func _toggle() -> void:
 	var r := DeckRules.run()
 	var tile := pane.focused_tile()
 	if DeckRules.fixed(r):
-		_refuse(tile, "Copycat uses the borrowed deck plus one Copycat." if Game.character(int(r.get("character", -1))).get("copycat", false) else "The Dueling Engine uses a fixed deck chosen after victories.")
+		_refuse(tile, "Copycat uses the borrowed deck plus one Copycat." if Game.run_character(r).get("copycat", false) else "The Dueling Engine uses a fixed deck chosen after victories.")
 		return
 	if pane == coll_pane and DeckRules.over_limit(r, i):
 		_refuse(tile, DeckRules.limit_message(r))

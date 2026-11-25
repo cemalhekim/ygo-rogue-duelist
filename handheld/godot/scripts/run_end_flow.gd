@@ -21,7 +21,7 @@ static func rewards(s: RunEnd) -> void:
 		await receipt.closed
 		if _gone(s):
 			return
-	if bool(Game.character(int(r.get("character", -1))).get("copycat", false)) and str(offer.get("kind", "")) != "deck":
+	if bool(Game.run_character(r).get("copycat", false)) and str(offer.get("kind", "")) != "deck":
 		await Game.command("reward-accept", null, true)
 		if _gone(s):
 			return

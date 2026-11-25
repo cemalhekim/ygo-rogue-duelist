@@ -11,14 +11,7 @@ static func run() -> Dictionary:
 ## web character(): your duelist, the alternate's look for a randomized variant run.
 static func own() -> Dictionary:
 	var r := run()
-	var c := Game.character(int(r.get("character", -1)))
-	var alt = c.get("alternate")
-	if r.get("variant", false) and alt is Dictionary and alt.get("randomized", false):
-		var merged := c.duplicate()
-		merged.merge(alt, true)
-		merged["name"] = c.get("name", "")
-		return merged
-	return c
+	return Game.run_character(r)
 
 ## web renderDuel opponent: Angry Grandpa (the relicless secret challenge's Solomon Muto) or the run's opponent.
 static func opponent() -> Dictionary:

@@ -218,6 +218,18 @@ func character(index: int) -> Dictionary:
 	var list: Array = content.get("characters", [])
 	return list[index] if index >= 0 and index < list.size() else {}
 
+## web character(): a run's duelist, with a randomized alternate (Copycat's Randomizer) merged over it, as the
+## backend does (content.randomized_run / copies_deck): such a run is not the deck-copying Copycat.
+func run_character(r: Dictionary) -> Dictionary:
+	var c := character(int(r.get("character", -1)))
+	var alt = c.get("alternate")
+	if r.get("variant", false) and alt is Dictionary and alt.get("randomized", false):
+		var merged := c.duplicate()
+		merged.merge(alt, true)
+		merged["name"] = c.get("name", "")
+		return merged
+	return c
+
 func profile() -> Dictionary:
 	return state.get("profile", {})
 
