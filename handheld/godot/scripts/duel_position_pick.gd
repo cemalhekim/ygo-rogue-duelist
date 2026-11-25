@@ -3,7 +3,7 @@ extends DuelPromptUI
 ## The position of a card being summoned or placed (web "Choose position" with the engine's labelled choices), in the
 ## prompt strip: the heading, then each offered position as a small picture of the card (attack upright, defence
 ## sideways, face down as its back) with the engine's label beside it. Left / right move, A chooses. The card
-## concerned is shown in the card panel and, when it is still in your hand, carries the selectable rim there. Nothing
+## concerned is shown in the card panel, and the place it comes from (your hand, a pile) carries the selectable rim. Nothing
 ## on the field is covered.
 
 const THUMB_H := 46.0
@@ -37,13 +37,21 @@ func _layout() -> void:
 		o.rect = Rect2(x, STRIP.position.y + 4, w, STRIP.size.y - 8)
 		x += w + 14.0
 
-## The card in your hand, when it is summoned from there.
+## Where the card comes from: your hand, else your Graveyard or banished pile when it lies there, else your Extra
+## Deck for an Extra Deck monster (Fusion, Synchro, Xyz), else your Deck; a token comes from nowhere.
 func _hand_rect() -> Rect2:
 	var hand := screen.session.hand(0)
 	for i in hand.size():
 		if int(hand[i].get("code", 0)) == code:
 			return screen.hand.own_rect(i)
-	return Rect2()
+	for pile in ["grave", "banished"]:
+		for c in screen.session.pile_cards(0, pile):
+			if int(c.get("code", 0)) == code:
+				return DuelBoard.pile_rect(0, pile)
+	var t := CardFacts.type_bits(Game.card(code))
+	if t & 0x4000 or code <= 0:
+		return Rect2()
+	return DuelBoard.pile_rect(0, "extra" if t & (0x40 | 0x2000 | 0x800000) else "deck")
 
 func pad_dir(d: Vector2i) -> void:
 	if not live() or d.x == 0:

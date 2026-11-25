@@ -146,7 +146,20 @@ func _source() -> Dictionary:
 			return r.source
 	if kind == DuelActions.M_EFFECTYN:
 		return m
-	return _effect_card()
+	var c := _effect_card()
+	return c if not c.is_empty() else _named_card()
+
+## A yes/no that names its card only in its text (Fiend's Sanctuary: Pay 1000LP to maintain "Metal Fiend Token"?):
+## the first face-up card on the field with a quoted name.
+func _named_card() -> Dictionary:
+	var parts := str(info.get("notice", "")).split("\"")
+	for i in range(1, parts.size(), 2):
+		for p in 2:
+			for key in ["monsters", "spells"]:
+				for c in screen.session.side(p).get(key, []):
+					if c is Dictionary and DuelSession.face_up(c) and str(Game.card(int(c.get("code", 0))).get("name", "")) == parts[i]:
+						return c
+	return {}
 
 func _effect_card() -> Dictionary:
 	var code := int(info.get("effect", 0))
@@ -165,17 +178,22 @@ func _anchor() -> Rect2:
 
 func _moved() -> void:
 	var r: Dictionary = rows[sel] if sel < rows.size() else {}
+	# The card panel, in this order: the focused choice's card, else the card the question is about, else the
+	# resolving effect's card, else the question's own context; never the place focused before it opened.
 	var src := _source()
 	var code := int(r.get("code", 0))
-	if code <= 0 and int(info.get("effect", 0)) > 0:
-		code = int(info.effect)
-	if not src.is_empty() and not focus_item(src).is_empty():
+	if code > 0:
+		if not (r.source as Dictionary).is_empty() and not focus_item(r.source).is_empty():
+			show_detail(r.source, true)
+		else:
+			screen.detail.show_card({"code": code, "live": {}})
+	elif not src.is_empty():
 		show_detail(src, true)
-	elif code > 0:
-		screen.detail.show_card({"code": code, "live": {}})
-	elif kind == DuelActions.M_CHAIN:
-		# The pass names no card: the panel shows the chain's context instead of the last card.
-		screen.detail.show_card({"hidden": true, "title": str(r.get("label", "")), "note": str(info.get("context", "")), "back": ""})
+	elif int(info.get("effect", 0)) > 0:
+		screen.detail.show_card({"code": int(info.effect), "live": {}})
+	else:
+		var note := str(info.get("notice", "")) if str(info.get("notice", "")) != "" else str(info.get("context", ""))
+		screen.detail.show_card({"hidden": true, "title": _line1 if kind != DuelActions.M_CHAIN else str(r.get("label", "")), "note": note if kind != DuelActions.M_CHAIN else str(info.get("context", "")), "back": ""})
 	var list: Array = [["a", "Choose"]]
 	if _code() > 0:
 		list.append(["x", "Inspect"])

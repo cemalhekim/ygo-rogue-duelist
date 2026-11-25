@@ -250,8 +250,7 @@ func _apply_focus(instant: bool = false) -> void:
 		_frame_pos.value = r.position
 		_frame_size.value = r.size
 	var what := places.describe(it)
-	detail.show_card(what)
-	places.ask_forecast(it, what)
+	if modals.is_empty() or not modals[-1] is DuelPromptUI or modals[-1].dim: detail.show_card(what); places.ask_forecast(it, what)
 	_update_legend()
 
 func _live() -> bool:

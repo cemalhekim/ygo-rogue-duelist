@@ -105,12 +105,13 @@ func draw_strip(text: String, status: String = "") -> void:
 	if status == "":
 		UIKit.draw_block(self, tf, STRIP.grow(-8), text, 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		return
-	var fs := UIKit.fit_line(tf, text, STRIP.size.x - 24, 24, 18)
+	# Two lines (20 and 18 px), their glyphs as far from the strip's top as from its bottom.
+	var fs := UIKit.fit_line(tf, text, STRIP.size.x - 24, 20, 18)
+	var fs2 := UIKit.fit_line(tf, status, STRIP.size.x - 24, 18, 18)
 	var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(tf, Vector2(STRIP.get_center().x - w / 2.0, STRIP.position.y + 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD)
-	var fs2 := UIKit.fit_line(tf, status, STRIP.size.x - 24, 20, 18)
+	draw_string(tf, Vector2(STRIP.get_center().x - w / 2.0, STRIP.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD)
 	var w2 := tf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-	draw_string(tf, Vector2(STRIP.get_center().x - w2 / 2.0, STRIP.position.y + 48), status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, UIKit.TEXT)
+	draw_string(tf, Vector2(STRIP.get_center().x - w2 / 2.0, STRIP.position.y + 43), status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, UIKit.TEXT)
 
 ## The web's .selectable rim around a legal choice on the board.
 func draw_rim(r: Rect2) -> void:
