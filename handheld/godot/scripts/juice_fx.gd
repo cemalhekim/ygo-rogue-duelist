@@ -75,7 +75,8 @@ static func band(ci: CanvasItem, rect: Rect2, stops: Array, up: bool, alpha: flo
 
 ## A radial glow texture (web radial-gradient(closest-side, inner, mid at `at`, transparent)) as a few flat rings
 ## (Task 8F: glows are flat steps, not smooth gradients): five constant bands sampled from that gradient.
-static func glow(inner: Color, mid: Color, at: float = 0.6) -> GradientTexture2D:
+## Returned as a CanvasTexture with nearest filtering: drawn scaled, its five rings stay flat-edged (no linear blur).
+static func glow(inner: Color, mid: Color, at: float = 0.6) -> Texture2D:
 	var smooth := Gradient.new()
 	smooth.set_color(0, inner)
 	smooth.set_color(1, Color(mid, 0.0))
@@ -89,6 +90,9 @@ static func glow(inner: Color, mid: Color, at: float = 0.6) -> GradientTexture2D
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.fill_from = Vector2(0.5, 0.5)
 	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	return tex
+	tex.width = 64
+	tex.height = 64
+	var flat := CanvasTexture.new()
+	flat.diffuse_texture = tex
+	flat.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return flat

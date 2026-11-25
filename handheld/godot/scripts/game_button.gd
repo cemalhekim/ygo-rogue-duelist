@@ -160,10 +160,13 @@ func _label_w(f: Font, fs: int, label: String = text) -> float:
 		w += fs * 0.7 + 8.0
 	return w
 
-## ↻: an open circle with an arrow head.
-func _draw_refresh(c: Vector2, r: float, ink: Color) -> void:
-	PixelDraw.circle_ring(self, c, r, 1, ink)
-	# The gap and the arrow head at the top right, in blocks.
-	var tip := Vector2(PixelDraw.snap(c.x + r * 0.5), PixelDraw.snap(c.y - r))
-	draw_rect(Rect2(tip + Vector2(-UIKit.PX, -UIKit.PX), Vector2(UIKit.PX, 3 * UIKit.PX)), ink)
-	draw_rect(Rect2(tip + Vector2(-UIKit.PX, UIKit.PX), Vector2(3 * UIKit.PX, UIKit.PX)), ink)
+## ↻ as a 7 x 7 block bitmap (one block = UIKit.PX; the same drawing as the fonts' ↻), centred on `c`: an open ring
+## with its arrow head at the top right, readable at any key size (the old stepped ring read as a blob).
+const REFRESH := [".###.#.", "#...##.", "#..###.", "#......", "#.....#", ".#...#.", "..###.."]
+func _draw_refresh(c: Vector2, _r: float, ink: Color) -> void:
+	var o := Vector2(PixelDraw.snap(c.x - 3.5 * UIKit.PX), PixelDraw.snap(c.y - 3.5 * UIKit.PX))
+	for y in REFRESH.size():
+		var row: String = REFRESH[y]
+		for x in row.length():
+			if row[x] == "#":
+				draw_rect(Rect2(o + Vector2(x, y) * UIKit.PX, Vector2(UIKit.PX, UIKit.PX)), ink)

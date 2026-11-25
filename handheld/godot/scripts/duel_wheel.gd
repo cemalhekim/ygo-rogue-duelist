@@ -66,13 +66,13 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 	# web .tw-arrow: pinned at 49.8 % / 47.8 % of the wheel, rotated clockwise from 12 o'clock.
 	var pivot := box.position + Vector2(W * 0.498, h * 0.478)
 	var s := W * 0.1148 / 28.0
-	ci.draw_set_transform(pivot + Vector2(0, 2), deg_to_rad(angle), Vector2(s, s))
-	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color(0, 0, 0, 0.35))
-	ci.draw_set_transform(pivot, deg_to_rad(angle), Vector2(s, s))
-	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color("e6eef2"))
-	ci.draw_polyline(PackedVector2Array(SHAFT + [SHAFT[0]]), Color("3a4650"), 1.6, false)
-	ci.draw_colored_polygon(PackedVector2Array(SHINE), Color("ffffff", 0.7))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# The arrow as block polygons (PixelDraw): shadow one block down, the shaft, a 1-block outline, the shine.
+	var xf := Transform2D(deg_to_rad(angle), Vector2(s, s), 0.0, pivot)
+	var shaft: PackedVector2Array = xf * PackedVector2Array(SHAFT)
+	PixelDraw.polygon(ci, Transform2D(0.0, Vector2(0, UIKit.PX)) * shaft, Color(0, 0, 0, 0.35))
+	PixelDraw.polygon(ci, shaft, Color("e6eef2"))
+	PixelDraw.polyline(ci, shaft + PackedVector2Array([shaft[0]]), Color("3a4650"))
+	PixelDraw.polygon(ci, xf * PackedVector2Array(SHINE), Color("ffffff", 0.7))
 	# The hub as a stepped pixel disc with a 1-block ring and a highlight block (unrotated, on the PX grid).
 	var hub := pivot.snapped(Vector2(UIKit.PX, UIKit.PX))
 	PixelDraw.disc(ci, hub, 7.4 * s, Color("c63a20"))

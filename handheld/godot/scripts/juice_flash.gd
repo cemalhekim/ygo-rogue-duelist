@@ -6,8 +6,8 @@ extends JuiceFx
 
 const FIELD := Rect2(460, 0, 1460, 1080)
 
-static var _red: GradientTexture2D
-static var _white: GradientTexture2D
+static var _red: Texture2D
+static var _white: Texture2D
 
 var y := 0.7
 var white := false
@@ -20,7 +20,7 @@ func _init(at_y: float, opacity_frames: Array, seconds: float, is_white: bool = 
 	frames = opacity_frames
 	white = is_white
 
-static func texture(is_white: bool) -> GradientTexture2D:
+static func texture(is_white: bool) -> Texture2D:
 	if is_white:
 		if _white == null:
 			_white = JuiceFx.glow(Color(1, 1, 1, 0.9), Color(170 / 255.0, 230 / 255.0, 1.0, 0.35), 0.45 / 0.75)

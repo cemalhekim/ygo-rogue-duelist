@@ -18,7 +18,7 @@ var hand: DuelHand
 var session: DuelSession
 var _t := 0.0
 var _level := ""
-static var _glow: GradientTexture2D
+static var _glow: Texture2D
 
 func _init(owner: DuelScreen) -> void:
 	board = owner.board

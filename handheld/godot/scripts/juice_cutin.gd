@@ -104,9 +104,9 @@ func _frame(a: float) -> PixelBox:
 	sb.shadow_size = 30
 	return sb
 
-static var _light_tex: GradientTexture2D
+static var _light_tex: Texture2D
 
-static func _light() -> GradientTexture2D:
+static func _light() -> Texture2D:
 	if _light_tex == null:
 		_light_tex = JuiceFx.glow(Color.WHITE, Color(1, 1, 1, 0.5), 0.5)
 	return _light_tex

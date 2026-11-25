@@ -112,7 +112,7 @@ func _draw() -> void:
 
 static var _glows := {}
 
-static func _glow(blue: bool) -> GradientTexture2D:
+static func _glow(blue: bool) -> Texture2D:
 	if not _glows.has(blue):
 		_glows[blue] = JuiceFx.glow(Color(130 / 255.0, 210 / 255.0, 1.0, 0.75), Color(70 / 255.0, 90 / 255.0, 1.0, 0.28)) if blue else JuiceFx.glow(Color(1.0, 140 / 255.0, 40 / 255.0, 0.7), Color(1.0, 60 / 255.0, 0.0, 0.25))
 	return _glows[blue]

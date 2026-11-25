@@ -65,7 +65,7 @@ static func name_height(titles: Array, card_w: float) -> float:
 		var ok := true
 		for t in titles:
 			var fs := UIKit.fit_block(f, str(t), box, NAME_START, NAME_MIN)
-			if UIKit.wrap_lines(f, str(t), box.x, fs).size() * roundf(f.get_height(fs)) > box.y:
+			if UIKit.block_height(f, str(t), box.x, fs) > box.y:
 				ok = false
 				break
 		if ok:
@@ -207,7 +207,7 @@ func _draw_foil(img: Rect2) -> void:
 		Vector2(cx + half - lean, img.end.y), Vector2(cx - half - lean, img.end.y)])
 	var box := PackedVector2Array([img.position, Vector2(img.end.x, img.position.y), img.end, Vector2(img.position.x, img.end.y)])
 	for poly in Geometry2D.intersect_polygons(band, box):
-		draw_colored_polygon(poly, Color(1, 1, 1, 0.32 * sin(p * PI)))
+		PixelDraw.polygon(self, poly, Color(1, 1, 1, 0.32 * sin(p * PI)))
 
 ## Twinkling four-point stars over an Ultra Rare (web .card-sparkles).
 func _draw_sparkles(img: Rect2) -> void:
@@ -220,7 +220,7 @@ func _draw_sparkles(img: Rect2) -> void:
 		for j in 8:
 			var rad := s if j % 2 == 0 else s * 0.28
 			pts.append(c + Vector2.from_angle(j * PI / 4.0 - PI / 2.0) * rad)
-		draw_colored_polygon(pts, Color(Color("e8f4ff"), 0.45 + 0.55 * k))
+		PixelDraw.polygon(self, pts, Color(Color("e8f4ff"), 0.45 + 0.55 * k))
 
 func _badge_w(text: String) -> float:
 	return UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 12.0
