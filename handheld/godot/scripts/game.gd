@@ -68,6 +68,7 @@ func command(action: String, value: Variant = null, refusable: bool = false) -> 
 		state = reply
 		await sync_random()
 		_announce_sleeves(action, sleeves_before)
+	_compose_ahead()
 	changed.emit()
 	return reply.get("result")
 
@@ -120,6 +121,36 @@ func card_image(id: int) -> String:
 ## The card's picture as a texture (card_image through Backend.texture); null when the card has none.
 func card_texture(id: int) -> Texture2D:
 	return Backend.texture(card_image(id))
+
+## Whether a card's picture can be shown face up now: always for a scan; for a randomized card once its picture is
+## made (asking queues it first). The pack theatre holds a card's flip until then.
+func card_ready(id: int) -> bool:
+	var c := card(id)
+	if not (c.get("randomized") is Dictionary and c.get("data") is Dictionary):
+		return true
+	card_image(id)
+	return faces().is_ready(id)
+
+## The run's randomized cards that screens will show next are composed ahead of display (web drawInBackground of the
+## pool after every command, drawShopStock, and the pack pulls behind the hat): the pool (deck and collection, every
+## pulled card lands there), the shop stock with its bundles and the free packs. Not all of the run's cards: a
+## Randomizer run has 1,000, and the web draws only these too.
+func _compose_ahead() -> void:
+	var run = state.get("run")
+	if random_cards.is_empty() or not run is Dictionary:
+		return
+	var ids: Array = (run.get("pool") as Array).duplicate() if run.get("pool") is Array else []
+	for x in run.get("shop", []) if run.get("shop") is Array else []:
+		if x is Dictionary and x.get("kind") == "single":
+			ids.append(x.get("id"))
+			ids.append_array(x.get("bundle", []) if x.get("bundle") is Array else [])
+	for p in run.get("free_packs", []) if run.get("free_packs") is Array else []:
+		if p is Dictionary and p.get("cards") is Array:
+			ids.append_array(p.cards)
+	for raw in ids:
+		var c := card(int(raw)) if raw != null else {}
+		if c.get("randomized") is Dictionary and c.get("data") is Dictionary:
+			faces().face_path(int(raw), c, true)
 
 var _faces: RandomCardFace
 

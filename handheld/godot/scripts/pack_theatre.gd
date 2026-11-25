@@ -169,6 +169,10 @@ func _reveal_one(quiet: bool = false) -> void:
 	if revealed >= pulls.size():
 		return
 	var pull := pulls[revealed]
+	# A randomized card turns only once its picture is made (never a blank or a back face-up); this step comes back.
+	if not Game.card_ready(pull.id):
+		_later(0.05, _reveal_one.bind(quiet))
+		return
 	revealed += 1
 	pull.turn()
 	if pull.tier == "ultra":
@@ -196,9 +200,14 @@ func _reveal_all() -> void:
 		_deal(true)
 		return
 	fx.clear()
+	var gen := _gen
 	var rare := false
 	for i in range(revealed, pulls.size()):
 		rare = rare or pulls[i].tier != ""
+		while not Game.card_ready(pulls[i].id):
+			await get_tree().process_frame
+			if gen != _gen or _closing:
+				return
 	while revealed < pulls.size():
 		_reveal_one(true)
 	if not _jackpot:

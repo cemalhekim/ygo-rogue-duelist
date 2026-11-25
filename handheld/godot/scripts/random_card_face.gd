@@ -7,10 +7,13 @@ extends Node
 ## (RandomCardPaint). Every screen gets it through Game.card_image(): the picture is served by Backend.texture() under
 ## its own path ("random-cards/<id>.png"), so all screens switch at once.
 ##
-## A card's texture exists from its first request: the card back for the frame or two until its picture is made, then
-## the same ImageTexture is filled in place (screens holding it redraw with the picture, no swap needed). The CPU part
-## (blits and fills) runs a few cards per frame within a small time budget; the text is drawn into a SubViewport and
-## read back after that frame. Pictures stay for the run (Game.sync_random clears them when the run changes).
+## A card's texture exists from its first request and is filled in place when its picture is made (screens holding it
+## redraw with the picture, no swap needed). Until then it is fully transparent: never the back face-up, never another
+## card's art. Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
+## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The CPU part (blits
+## and fills) runs within a small time budget per frame; the text is drawn into a SubViewport and read back after that
+## frame. Pictures stay for the run (Game.sync_random clears them when the run changes); the scans read for composing
+## are let go once the queue is empty.
 
 const W := 288
 const H := 420
@@ -26,32 +29,51 @@ const TEXT_ST := [0.072, 0.752, 0.928, 0.94]
 const STATS := [0.42, 0.911, 0.924, 0.942]
 ## CPU time per frame for composing (ms); at least one card is composed each frame while any wait.
 const BUDGET_MSEC := 6
+## Frame and orb donor scans kept while a batch is composed (many cards share them); art donors are never kept.
+const DONOR_CACHE := 24
+## Attempts at a card whose picture failed before it keeps its fallback.
+const RETRIES := 3
 
-## id -> {tex: ImageTexture, sig: String}
+## id -> {tex: ImageTexture, sig: String, done: bool}
 var _faces := {}
 var _queue: Array[int] = []
-## Scans read for composing (donor id -> Image), kept while the run's pictures are made.
 var _images := {}
 var _real: Array = []
 var _generation := 0
+var _in_flight := 0
+var _failures := {}
 var _placeholder: Image
 var _orb_mask: Image
 
 static func path_of(id: int) -> String:
 	return "random-cards/%d.png" % id
 
-## The texture path of a randomized card's picture; the first request (or one after the card's data changed) queues
-## its composing.
-func face_path(id: int, card: Dictionary) -> String:
+## The texture path of a randomized card's picture. The first request (or one after the card's data changed, or after a
+## failed attempt) queues its composing: at the front for a card on screen, at the back for one queued ahead (`ahead`).
+func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 	var sig := _signature(card)
 	var f = _faces.get(id)
-	if f == null or f.sig != sig:
-		var tex := ImageTexture.create_from_image(_placeholder_image())
-		_faces[id] = {"tex": tex, "sig": sig}
-		Backend.register_texture(path_of(id), tex)
-		if not id in _queue:
+	if f == null:
+		f = {"tex": ImageTexture.create_from_image(_placeholder_image()), "sig": "", "done": false}
+		_faces[id] = f
+		Backend.register_texture(path_of(id), f.tex)
+	if f.sig != sig and int(_failures.get(id, 0)) < RETRIES:
+		f.sig = sig
+		f.done = false
+		_queue.erase(id)
+		if ahead:
 			_queue.append(id)
+		else:
+			_queue.push_front(id)
+	elif not ahead and not f.done and _queue.has(id) and _queue[0] != id:
+		_queue.erase(id)
+		_queue.push_front(id)
 	return path_of(id)
+
+## Whether the card's picture is made (a failed card counts as ready once it shows its fallback).
+func is_ready(id: int) -> bool:
+	var f = _faces.get(id)
+	return f != null and f.done
 
 ## Forgets every picture (a different run: its cards reuse the same ids, web clearRandomCards).
 func clear() -> void:
@@ -60,10 +82,8 @@ func clear() -> void:
 	_faces.clear()
 	_queue.clear()
 	_images.clear()
+	_failures.clear()
 	_generation += 1
-
-func pending() -> int:
-	return _queue.size()
 
 func _signature(card: Dictionary) -> String:
 	var r: Dictionary = card.get("randomized", {})
@@ -72,24 +92,38 @@ func _signature(card: Dictionary) -> String:
 
 func _process(_delta: float) -> void:
 	if _queue.is_empty():
+		if _in_flight == 0 and not _images.is_empty():
+			_images.clear()
 		return
 	var start := Time.get_ticks_msec()
 	_compose(_queue.pop_front())
 	while not _queue.is_empty() and Time.get_ticks_msec() - start < BUDGET_MSEC:
 		_compose(_queue.pop_front())
 
+## A failed attempt: the next request tries again (up to RETRIES); one warning per card.
+func _failed(id: int, f: Dictionary, why: String) -> void:
+	_failures[id] = int(_failures.get(id, 0)) + 1
+	f.sig = ""
+	if _failures[id] == 1:
+		push_warning("Randomized card %d: %s" % [id, why])
+	if _failures[id] >= RETRIES:
+		f.done = true
+
 func _compose(id: int) -> void:
 	var f = _faces.get(id)
+	if f == null:
+		return
 	var card := Game.card(id)
-	if f == null or card.is_empty():
+	if card.is_empty():
+		_failed(id, f, "no card data to draw")
 		return
 	var base := _base(card)
 	if base == null:
 		# No donor frame for this card (web: a failed drawing keeps the art donor's scan).
-		var scan := _image(int(card.randomized.get("art_from", 0)))
+		var scan := _image(int(card.randomized.get("art_from", 0)), false)
 		if scan:
 			f.tex.set_image(scan)
-		print("random card face: no frame donor for ", id)
+		_failed(id, f, "no frame donor, showing its art donor's scan")
 		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
@@ -102,17 +136,23 @@ func _compose(id: int) -> void:
 	paint.size = Vector2(W, H)
 	vp.add_child(paint)
 	add_child(vp)
+	_in_flight += 1
 	_read_back(vp, id, f, _generation)
 
 func _read_back(vp: SubViewport, id: int, f: Dictionary, generation: int) -> void:
 	await RenderingServer.frame_post_draw
+	_in_flight -= 1
 	var img := vp.get_texture().get_image()
 	vp.queue_free()
 	# The run changed or the card was redone while this was drawing: the picture belongs to a card that is gone.
-	if generation != _generation or _faces.get(id) != f or img == null:
+	if generation != _generation or _faces.get(id) != f:
 		return
-	img.convert(Image.FORMAT_RGB8)
+	if img == null or img.is_empty():
+		_failed(id, f, "the picture could not be read back")
+		return
+	img.convert(Image.FORMAT_RGBA8)
 	f.tex.set_image(img)
+	f.done = true
 
 ## The scan-built part: frame, painted-over name bar, orb, stars, art, cleared text box and stat line.
 func _base(card: Dictionary) -> Image:
@@ -121,15 +161,15 @@ func _base(card: Dictionary) -> Image:
 	var d := donors_for(card, _real)
 	if d.is_empty():
 		return null
-	var frame := _image(d.frame)
-	var art := _image(d.art)
+	var frame := _image(d.frame, true)
+	var art := _image(d.art, false)
 	if frame == null or art == null:
 		return null
 	var img := frame.duplicate() as Image
 	var mon := int(card.data.type) & 1 != 0
 	_fill(img, NAME)
 	if mon:
-		var orb := _image(d.orb) if d.orb > 0 else null
+		var orb := _image(d.orb, true) if d.orb > 0 else null
 		if orb:
 			var r := roundi(ORB[2] * W)
 			var at := Vector2i(roundi(ORB[0] * W) - r, roundi(ORB[1] * H) - r)
@@ -196,18 +236,23 @@ static func _first(pool: Array, test: Callable) -> Dictionary:
 			return c
 	return {}
 
-func _image(id: int) -> Image:
+## A card scan at the composing size. `keep`: a frame or orb donor, kept (bounded) while the queue is worked through.
+func _image(id: int, keep: bool) -> Image:
 	if id <= 0:
 		return null
-	if not _images.has(id):
-		var file := Backend.asset("assets/cards/%d.jpg" % id)
-		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
-		if img:
-			img.convert(Image.FORMAT_RGB8)
-			if img.get_size() != Vector2i(W, H):
-				img.resize(W, H, Image.INTERPOLATE_CUBIC)
+	if _images.has(id):
+		return _images[id]
+	var file := Backend.asset("assets/cards/%d.jpg" % id)
+	var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
+	if img:
+		img.convert(Image.FORMAT_RGB8)
+		if img.get_size() != Vector2i(W, H):
+			img.resize(W, H, Image.INTERPOLATE_CUBIC)
+	if keep:
+		if _images.size() >= DONOR_CACHE:
+			_images.erase(_images.keys()[0])
 		_images[id] = img
-	return _images[id]
+	return img
 
 ## Paints a box with its own median colour (web fill), over the donor's printed name, stars, text or stats.
 static func _fill(img: Image, box: Array) -> void:
@@ -234,14 +279,8 @@ func _mask() -> Image:
 					_orb_mask.set_pixel(x, y, Color.WHITE)
 	return _orb_mask
 
-## The card back, shown for the frame or two before the picture is ready (never another card's art).
+## Fully transparent, shown until the picture is made: nothing rather than a back face-up or another card's art.
 func _placeholder_image() -> Image:
 	if _placeholder == null:
-		var file := Backend.asset(DuelLook.CARD_BACK)
-		_placeholder = Image.load_from_file(file) if FileAccess.file_exists(file) else null
-		if _placeholder == null:
-			_placeholder = Image.create(W, H, false, Image.FORMAT_RGB8)
-			_placeholder.fill(Color("2b1a12"))
-		_placeholder.convert(Image.FORMAT_RGB8)
-		_placeholder.resize(W, H, Image.INTERPOLATE_BILINEAR)
+		_placeholder = Image.create(W, H, false, Image.FORMAT_RGBA8)
 	return _placeholder
