@@ -10,10 +10,11 @@ extends Control
 
 const BAR := Rect2(460, 0, 1460, 64)
 const TURN_W := 150.0
-## Face slots (a portrait's own 118x141) under the bar's outer ends. Their face slot ends at x 1902, so the focus
-## frame of a direct attack aimed at it stays on the stage.
-const OWN_FACE := Rect2(462, 70, 118, 141)
-const ENEMY_FACE := Rect2(1784, 70, 118, 141)
+## Face slots in the mat's two free corner columns (Duel Links style, Task 8F I1): yours in column 1 beside your
+## Monster and Spell & Trap rows, theirs in column 9 beside theirs (each two rows tall), so the mat has no holes. The
+## opponent's slot ends at x 1906, so the focus frame of a direct attack aimed at it stays on the stage.
+const OWN_FACE := Rect2(470, 492, 140, 252)
+const ENEMY_FACE := Rect2(1766, 148, 140, 252)
 
 var session: DuelSession
 var lp: Array[Spring] = [Spring.new(0.0, 120.0, 18.0), Spring.new(0.0, 120.0, 18.0)]

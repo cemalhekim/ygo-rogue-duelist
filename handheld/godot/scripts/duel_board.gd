@@ -7,11 +7,11 @@ extends Control
 ## DuelCard nodes (they can travel); the zone frames, piles and phase bar are drawn here, and only redrawn when the
 ## duel changes.
 
-const COL0 := 574.0
-const CELL := Vector2(128, 138)
-const GAP_X := 10.0
+const COL0 := 470.0
+const CELL := Vector2(140, 132)
+const GAP_X := 22.0
 ## Top of each of the five rows; row 3 is the thin phase row.
-const ROW_Y := [152.0, 296.0, 440.0, 490.0, 634.0]
+const ROW_Y := [148.0, 286.0, 424.0, 474.0, 612.0]
 const PHASE_ROW_H := 44.0
 const PHASES := [[1, "DP"], [2, "SP"], [4, "MP1"], [8, "BP"], [256, "MP2"], [512, "EP"]]
 const PILE_NAMES := {"deck": "Deck", "extra": "Extra", "grave": "Graveyard", "banished": "Banished"}

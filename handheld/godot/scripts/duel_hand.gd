@@ -4,7 +4,7 @@ extends Node2D
 ## side, more overlap so the hand never leaves its strip (web --hand-overlap); the focused card lifts and straightens.
 ## The opponent's across the top, face down, except cards an effect showed you (web engine.handRevealed). Every card is a DuelCard node.
 
-const OWN_CENTER := Vector2(1190, 894)
+const OWN_CENTER := Vector2(1188, 900)
 const ARC := 14.0
 const OWN_W := 1300.0
 const OWN_H := 196.0

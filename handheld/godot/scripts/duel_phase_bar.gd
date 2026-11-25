@@ -83,12 +83,14 @@ func _draw() -> void:
 		return
 	var r := DuelBoard.phase_rect(sel)
 	UIKit.draw_focus(self, r.grow(4.0), 8.0, _t)
-	# The caption sits above the bar, over the opponent's Monster Zones' foot.
+	# The caption sits in the bar's own row, beside it (right, else left), so it covers no zone or stat label.
 	var text: String = "End turn?" if armed else str(labels[sel])
 	var f := UIKit.font("display")
-	var fs := UIKit.fit_line(f, text, 520, 34, 20)
+	var room := DuelPromptUI.STRIP.end.x - bar.end.x - 16.0
+	var fs := UIKit.fit_line(f, text, room - 44.0, 34, 20)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var box := Rect2(r.get_center().x - w / 2.0 - 22, r.position.y - 62, w + 44, 52)
-	box.position.x = clampf(box.position.x, bar.position.x, bar.end.x - box.size.x)
+	var box := Rect2(bar.end.x + 16.0, bar.get_center().y - 26.0, w + 44, 52)
+	if box.end.x > DuelPromptUI.STRIP.end.x:
+		box.position.x = bar.position.x - 16.0 - box.size.x
 	draw_style_box(UIKit.panel(Color("6b1020") if armed else Color(0.03, 0.08, 0.11, 0.95), 12, Color("ff8f8f") if armed else Color(UIKit.CURRENT_EDGE, 0.8)), box)
 	draw_string(f, Vector2(box.get_center().x - w / 2.0, box.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

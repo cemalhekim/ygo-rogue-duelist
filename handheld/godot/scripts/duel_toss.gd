@@ -12,7 +12,8 @@ signal done
 
 const SIZE := 150.0
 const FIELD := Rect2(460, 64, 1460, 950)
-const CENTER := Vector2(1171, 462)
+## Over the opponent's two rows (the mat's top half), so your monsters and their stat labels stay in view.
+const CENTER := Vector2(1188, 283)
 const PIPS := [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]]
 ## web toss-3d.js coin faces (SVG paths in an 80 x 80 box): the bust on heads, the star on tails.
 const HEADS := [Vector2(25, 59), Vector2(54, 59), Vector2(47, 52), Vector2(47, 46), Vector2(52, 43), Vector2(52, 38), Vector2(57, 36), Vector2(52, 29), Vector2(50, 20), Vector2(42, 17), Vector2(33, 19), Vector2(27, 26), Vector2(25, 33), Vector2(27, 40), Vector2(32, 47), Vector2(32, 52)]

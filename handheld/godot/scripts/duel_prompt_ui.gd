@@ -9,7 +9,7 @@ extends Modal
 signal answer(response: Dictionary)
 
 ## The strip over the phase row, from the mat's first column to its last.
-const STRIP := Rect2(574, 434, 1232, 56)
+const STRIP := Rect2(470, 418, 1436, 56)
 ## Gold is the focus frame's alone (controller ruling): a legal choice carries a cyan-white rim (the web's .selectable
 ## glow in another hue), a chosen one a green check and a green inner border.
 const RIM := Color("8ff3ff")
