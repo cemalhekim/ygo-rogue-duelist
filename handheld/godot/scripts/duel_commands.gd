@@ -101,7 +101,8 @@ func open_menu(it: Dictionary) -> void:
 	var reason := await activation_reason(it, list)
 	if reason != "":
 		list.push_front({"label": "Activate", "reason": reason})
-	if not s.modals.is_empty() or s.busy:
+	# The focus moved on while the reason was asked: no menu for the card left behind.
+	if not s.modals.is_empty() or s.busy or s.focus.key != str(it.get("key", "")):
 		return
 	Pad.rumble(0.3, 0.2, 0.08)
 	var menu := DuelActionMenu.new(list, it.rect)

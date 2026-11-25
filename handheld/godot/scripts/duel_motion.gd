@@ -216,7 +216,7 @@ func _move(cue: Dictionary) -> void:
 	var pos := int(to.get("position", 0))
 	var reason := int(cue.get("reason", 0))
 	var removal := "tribute" if reason & 2 else "destroy" if reason & 1 else ""
-	var node := _depart(fp, floc, int(from.get("sequence", -1)), code)
+	var node := _depart(fp, floc, int(from.get("sequence", -1)), code, int(from.get("position", DuelSession.FACEUP)) & DuelSession.FACEUP != 0)
 	if node == null:
 		return
 	if removal != "":
@@ -263,8 +263,9 @@ func _move(cue: Dictionary) -> void:
 	screen.after(0.4, func(): flying -= 1)
 	await _wait(maxf(window(cue), flight))
 
-## The node that leaves a place: the hand's or the zone's own card; a pile hands out a new one on top of itself.
-func _depart(p: int, loc: int, seq: int, code: int) -> DuelCard:
+## The node that leaves a place: the hand's or the zone's own card; a pile hands out a new one on top of itself (face
+## up from the Graveyard, from the banished pile only when it lay there face up: `from_up`, hidden information).
+func _depart(p: int, loc: int, seq: int, code: int, from_up: bool = true) -> DuelCard:
 	var node: DuelCard = null
 	if loc == DuelSession.HAND:
 		node = hand.take(p, seq)
@@ -279,7 +280,7 @@ func _depart(p: int, loc: int, seq: int, code: int) -> DuelCard:
 		var kind: String = PILE_KIND[loc]
 		board.take_pile(p, kind)
 		var r := DuelBoard.pile_rect(p, kind)
-		node = _spawn(r.get_center(), r.size, code, p, code > 0 and kind in ["grave", "banished"])
+		node = _spawn(r.get_center(), r.size, code, p, code > 0 and (kind == "grave" or kind == "banished" and from_up))
 	return node
 
 func _spawn(at: Vector2, box: Vector2, code: int, p: int, up: bool) -> DuelCard:

@@ -37,6 +37,7 @@ func show_peek() -> void:
 
 func hide_peek() -> void:
 	open = false
+	_held.clear()
 	_shown.target = 0.0
 
 func per_page() -> int:
@@ -102,7 +103,7 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		var cell := Rect2(grid.position + Vector2((i % COLS) * (w + gap), (i / COLS) * (h + gap)), Vector2(w, h))
 		var public := DuelSession.face_up(c) or int(c.get("location", 0)) == DuelSession.GRAVE
 		var tex := Game.card_texture(int(c.get("code", 0))) if public else null
-		_held[i + page * per_page()] = tex
+		_held["%d:%s:%d" % [p, title, i + page * per_page()]] = tex
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))
