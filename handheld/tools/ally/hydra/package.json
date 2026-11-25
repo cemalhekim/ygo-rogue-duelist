@@ -1,0 +1,8 @@
+{
+  "name": "ygo-handheld-hydra-entry",
+  "private": true,
+  "description": "Hydra Launcher library entry for the handheld build (add-entry.mjs); installed with npm ci by build_windows.py",
+  "dependencies": {
+    "classic-level": "3.0.0"
+  }
+}

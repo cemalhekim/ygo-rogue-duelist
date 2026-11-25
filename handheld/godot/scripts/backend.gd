@@ -24,6 +24,17 @@ var _next := 0
 func _ready() -> void:
 	repo = _find_repo()
 	OS.set_environment("YGO_SAVES", _saves_dir())
+	# One game per saves folder: a second start (a double launch from a shortcut) hands the focus to the running game and
+	# exits before it starts a host of its own.
+	var other := _claim_instance()
+	if other > 0:
+		duplicate_of = other
+		print("Backend: the game is already running (process %d); this start exits" % other)
+		_focus_process(other)
+		_stopping = true
+		get_tree().root.mode = Window.MODE_MINIMIZED
+		get_tree().quit.call_deferred(0)
+		return
 	# A packaged build carries its own Node and Python (runtime\node\node.exe, runtime\python\python.exe next to the .exe);
 	# the host finds that Python through YGO_PYTHON. An environment override and the checkout's PATH lookup still win.
 	var python := _bundled("runtime/python/python.exe")
@@ -97,6 +108,65 @@ func _find_repo() -> String:
 		return packaged
 	return ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
 
+## Set when this start found the game already running (that process id): it starts nothing and exits.
+var duplicate_of := 0
+var _lock_dir := ""
+
+## The single-instance lock: a folder "instance.lock" in the saves root holding "pid". Creating a folder is atomic, so of
+## two starts in the same instant exactly one wins. The owner rewrites "pid" every few seconds (a heartbeat: Godot can
+## only see whether its own child processes run, not another game's), so a lock not refreshed for STALE_S seconds was
+## left by a game that is gone and is taken over (renamed away first, which only one start can do). Returns 0 when this
+## process owns the lock, else the running game's process id.
+const STALE_S := 15
+const HEARTBEAT_MS := 3000
+var _heartbeat_at := 0
+
+func _claim_instance() -> int:
+	var root := _saves_dir()
+	DirAccess.make_dir_recursive_absolute(root)
+	var dir := root.path_join("instance.lock")
+	var pid_file := dir.path_join("pid")
+	for attempt in 80:
+		if DirAccess.make_dir_absolute(dir) == OK:
+			_lock_dir = dir
+			_beat()
+			return 0
+		var pid := int(FileAccess.get_file_as_string(pid_file).strip_edges()) if FileAccess.file_exists(pid_file) else 0
+		var age := Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) if pid > 0 else 0.0
+		if pid > 0 and age < STALE_S:
+			return pid
+		# A stale lock (or one whose owner never wrote its pid within ~2 s) is moved away; the loop then tries again.
+		if pid > 0 or attempt >= 79:
+			var stale := "%s.stale-%d" % [dir, OS.get_process_id()]
+			if DirAccess.rename_absolute(dir, stale) == OK:
+				DirAccess.remove_absolute(stale.path_join("pid"))
+				DirAccess.remove_absolute(stale)
+		OS.delay_msec(25)
+	push_error("Backend: could not take the single-instance lock %s" % dir)
+	return 0
+
+func _beat() -> void:
+	_heartbeat_at = Time.get_ticks_msec() + HEARTBEAT_MS
+	var f := FileAccess.open(_lock_dir.path_join("pid"), FileAccess.WRITE)
+	if f:
+		f.store_string(str(OS.get_process_id()))
+		f.close()
+
+func _release_instance() -> void:
+	if _lock_dir == "":
+		return
+	if int(FileAccess.get_file_as_string(_lock_dir.path_join("pid")).strip_edges()) == OS.get_process_id():
+		DirAccess.remove_absolute(_lock_dir.path_join("pid"))
+		DirAccess.remove_absolute(_lock_dir)
+	_lock_dir = ""
+
+## Brings the running game's window to the front (Windows; best effort, the shell may refuse it).
+func _focus_process(pid: int) -> void:
+	if OS.get_name() != "Windows":
+		return
+	OS.create_process("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command",
+		"(New-Object -ComObject WScript.Shell).AppActivate(%d) | Out-Null" % pid])
+
 ## A file of the packaged build next to the executable ("" in the editor, a checkout run or when it is missing).
 func _bundled(rel: String) -> String:
 	var file := OS.get_executable_path().get_base_dir().path_join(rel)
@@ -113,6 +183,8 @@ func _saves_dir() -> String:
 	return OS.get_user_data_dir().path_join("saves")
 
 func _process(_delta: float) -> void:
+	if _lock_dir != "" and Time.get_ticks_msec() >= _heartbeat_at:
+		_beat()
 	if not _stopping:
 		cards.tick(get_tree())
 	if not ready_ok:
@@ -259,6 +331,7 @@ func shutdown(release: bool = true) -> void:
 	if _stopping:
 		return
 	_stopping = true
+	_release_instance()
 	if release:
 		for id in _waiting.keys():
 			_reply.emit(int(id), {"id": id, "ok": false, "error": "the game is closing"})

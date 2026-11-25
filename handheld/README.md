@@ -35,27 +35,32 @@ python3 handheld/tools/deploy_ally.py        # send what changed to C:\Games\YGO
 ```
 
 `build_windows.py` exports the "Windows Desktop" preset headless with the release template, copies what the game reads
-at runtime into `game\`, adds the official Node.js Windows x64 build (`--node`, default: the version of `node` on the
-build machine) and the official Python embeddable package (`--python`, default 3.14.10), both downloaded once into
+at runtime into `game\`, adds the official Node.js Windows x64 build (`--node`, pinned default 26.8.2) and the
+official Python embeddable package (`--python`, pinned default 3.14.10), both downloaded once into
 `~/Workspace/Personal/_build/cache` and checked against the SHA-256 nodejs.org / python.org publish, and writes
 `manifest.json` (every file with size and SHA-256, plus version, commit, Godot/Node/Python versions). Running it again
-only copies what changed and drops files that left the build. `--skip-export` keeps the staged `.exe`.
+only copies what changed and drops files the previous manifest listed that left the build; it refuses a non-empty
+`--out` folder that holds no manifest of this build. `--skip-export` keeps the staged `.exe`.
 
 Installed layout on the Ally:
 
 ```
 C:\Games\YGO Handheld\
   YGO Handheld.exe      the game (Godot release export, .pck embedded)
-  game\                 pruned repo: the 49 root campaign modules (import closure of campaign_host.py and
+  game\                 pruned repo: the root campaign modules (import closure of campaign_host.py and
                         android/mobile_backend.py), android\mobile_backend.py, data\*.json (not cards.json) and
                         data\decks, android\web\*.js + content/engine-data/scripts/package/build.json + vendor\ (ocgcore)
-                        + sound\ + textures\ + assets\, assets\music\*.mp3, handheld\host, handheld\assets, VERSION
+                        + sound\ + textures\ + assets\ (without *.m4a, *.mp4 and cards-thumb\, which the client cannot
+                        use or never reads), assets\music\*.mp3, handheld\host, handheld\assets, VERSION
   runtime\node\node.exe Node.js (backend.gd starts game\handheld\host\host.mjs with it)
   runtime\python\       Python embeddable (backend.gd passes it to the host as YGO_PYTHON; campaign_host.py puts the
                         game folder on sys.path itself, so python314._pth stays as shipped)
   tools\                helpers (below) and the Hydra entry tool
   manifest.json         what the last deploy installed
 ```
+
+The install folder must be writable by the user who plays: the campaign writes `game\runtime\…` (each duel's
+puzzle), `game\temp\…` (tag duels) and Python's `__pycache__` there. `C:\Games` is; `C:\Program Files` would not be.
 
 In a packaged build `backend.gd` finds `game\` and both runtimes next to the `.exe` without environment variables;
 environment overrides still win, and a checkout run is unchanged.
@@ -65,6 +70,11 @@ device settings file and the composed randomized card faces are in there too). T
 deploy never writes or deletes anything in the user data folder, so updating or even reinstalling the game keeps them.
 Godot's log is `%APPDATA%\Godot\app_userdata\YGO Rogue Duelist Handheld\logs\godot.log`.
 
+**One game at a time**: a second start (a double launch from a shortcut) finds the lock `instance.lock` in the saves
+folder, asks Windows to bring the running game to the front and exits before it starts anything. The running game
+refreshes the lock every 3 s; a lock older than 15 s (a crashed game) is taken over. A crashed game also never leaves
+node/python behind: the host exits when the game's pipe closes or when no game connects within 30 s.
+
 **Updating**: change the code, `build_windows.py`, then `deploy_ally.py`. The deploy compares the Ally's files with
 the manifest and sends only new or changed files (one tar.gz over scp, unpacked and SHA-256-checked on the Ally, then
 the Ally's `manifest.json` is replaced); files of the previous build that are gone are removed, nothing else is deleted.
@@ -73,7 +83,28 @@ other means are not sent again. `--dry-run` only lists what would be sent. It re
 keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist (Handheld)". SSH target: `--host cemal@100.92.201.75`.
 
 The game starts full screen (project setting), uses the Ally's controller through Windows (XInput) and plays sound
-through the default audio driver (WASAPI).
+through the default audio driver (WASAPI). The exe carries the game's icon and version (export preset, written by
+Godot itself; `build_windows.py` keeps the version in step with `VERSION`).
+
+Upstream's AGENTS.md rule that the native Windows desktop version is deprecated is about the old Shadow Run launcher
+build; it does not cover this fork's `handheld/` Godot build.
+
+### Controller on the ROG Ally
+
+The game reads the built-in pad as an XInput controller. Armoury Crate decides what the pad sends: for apps it does not
+know as games it stays in Desktop mode, where the pad acts as keyboard and mouse (D-pad = arrow keys, A = Enter, …,
+plus Windows shortcuts such as screen recording). The game then shows a banner saying so, ignores those keys and
+works again as soon as gamepad input arrives. Two supported fixes, either is enough:
+
+1. Add `C:\Games\YGO Handheld\YGO Handheld.exe` to Armoury Crate's Game Library (Armoury Crate SE → Game Library →
+   add / scan): it then switches the pad to Gamepad mode whenever the game is in front.
+2. Command Center (the button left of the screen) → Control Mode → Gamepad, before or while playing.
+
+`tools\ally-gamepad-mode.ps1` is an **untested experiment** (not used by the game): it asks the controller itself
+to switch to gamepad mode with the HID feature report the open-source G-Helper sends to the Ally (`5A D1 01 01 01`).
+Without `-Apply` it only lists the matching HID interface. `-Apply [-Mode Gamepad|WASD|Mouse]` sends it; Armoury
+Crate may switch the pad back. `tools\xinput-state.ps1` prints whether Windows sees an XInput controller and its
+packet counter, before and after.
 
 ### Helpers on the Ally (`C:\Games\YGO Handheld\tools`)
 
@@ -99,9 +130,16 @@ A probe run on the device: write an env file with `YGO_SAVES=<fresh folder>` and
 powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1
 ```
 
-It refuses while Hydra runs, copies `%APPDATA%\hydralauncher\hydra-db` to `hydra-db.bak-<timestamp>`, writes only its
-own record (key `custom:5d0c7a3e-9b1f-4c62-8e2a-7f1d2c4b6a90`) in the `games` and `gameShopAssets` sublevels with the
-bundled Node and classic-level (`tools\hydra\add-entry.mjs`), and prints it as read back. Running it again corrects the
-same entry (play time kept). Over SSH from the Mac:
+It refuses while any Hydra process runs, copies `%APPDATA%\hydralauncher\hydra-db` to
+`hydra-db.bak-ygohandheld-<timestamp>`, writes only its own record (key `custom:5d0c7a3e-9b1f-4c62-8e2a-7f1d2c4b6a90`)
+in the `games` and `gameShopAssets` sublevels with the bundled Node and classic-level (`tools\hydra\add-entry.mjs`,
+dependencies pinned by `handheld/tools/ally/hydra/package-lock.json`, installed with `npm ci`), and prints it as read
+back. Running it again corrects the same entry (play time kept). Over SSH from the Mac:
 `ssh cemal@100.92.201.75 "powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1"`.
-To refresh the entry after moving the game, run it again. `-DbPath <copy of hydra-db>` tries it on a copy.
+
+- `-Show [-Keys custom:<id>,…]` prints only the named records of those two sublevels (default: this entry); schema
+  checks are done this way on the device, never by copying the database elsewhere (it holds account data).
+- `-Remove` takes the entry out again (with a backup first).
+- Undo by hand: quit Hydra, rename `hydra-db`, copy a `hydra-db.bak-ygohandheld-<timestamp>` folder back as `hydra-db`.
+- Backups are never deleted automatically; `-PruneBackups` deletes this tool's own backups except the newest three.
+- `-DbPath <copy of hydra-db>` works on a copy.

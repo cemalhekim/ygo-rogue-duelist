@@ -8,7 +8,7 @@ on the Ally yet) and --verify hash every file on the Ally instead, so files copi
 again. The changed files travel as one tar.gz (scp), are unpacked into C:\\Games\\YGO Handheld, checked against their
 SHA-256 there, and only then the Ally's manifest is replaced. Files of the previous deploy that the new build no longer
 has are removed; nothing else on the Ally is deleted. Saves live in %APPDATA%\\Godot\\app_userdata\\YGO Rogue Duelist
-Handheld (Godot's user data folder), which a deploy never touches. The deploy refuses to run while the game is open.
+Handheld (Godot's user data folder), which a deploy never touches. The deploy refuses to run while the game, or a node/python it started from runtime\\, runs.
 It also keeps a Start menu and a Desktop shortcut to the game. Safe to run again at any time.
 """
 from __future__ import annotations
@@ -27,6 +27,10 @@ DEFAULT_STAGING = Path.home() / 'Workspace/Personal/_build/ygo-handheld-win'
 DEFAULT_HOST = 'cemal@100.92.201.75'
 ROOT = r'C:\Games\YGO Handheld'
 SHORTCUT = 'YGO Rogue Duelist (Handheld)'
+# The game, or a host/campaign process it started (runtime\\node, runtime\\python), still running from the install folder.
+RUNNING = f"""
+(Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -like '{ROOT}\\*' -and $_.Name -in @('YGO Handheld.exe','node.exe','python.exe','pythonw.exe') }} | ForEach-Object {{ "$($_.Name) $($_.ProcessId)" }}) -join ', '
+"""
 
 
 def ps(host: str, script: str, check: bool = True) -> str:
@@ -77,7 +81,14 @@ if(Test-Path -LiteralPath $root){{
             files[rel] = (int(size), digest)
     manifest = {}
     if 'manifest.json' in files:
-        manifest = json.loads(ps(host, f"[Console]::Out.Write([IO.File]::ReadAllText('{ROOT}\\manifest.json'))"))
+        try:
+            manifest = json.loads(ps(host, f"[Console]::Out.Write([IO.File]::ReadAllText('{ROOT}\\manifest.json'))"))
+            if not isinstance(manifest.get('files'), dict):
+                raise ValueError('no file list')
+        except ValueError as e:
+            # A damaged manifest on the Ally is not trusted: the deploy hashes every file instead.
+            print(f'the manifest on the Ally is unreadable ({e}); hashing the files there instead')
+            manifest = {}
     return files, manifest
 
 
@@ -102,7 +113,8 @@ def apply_script() -> str:
     return f"""
 $root='{ROOT}'
 $d="$root\\.deploy"
-if(Get-Process -Name 'YGO Handheld' -ErrorAction SilentlyContinue){{ throw 'The game is running on the Ally: close it and deploy again.' }}
+$busy=Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -like "$root\\*" -and $_.Name -in @('YGO Handheld.exe','node.exe','python.exe','pythonw.exe') }}
+if($busy){{ throw 'The game (or its node/python) is running on the Ally: close it and deploy again.' }}
 & "$env:SystemRoot\\System32\\tar.exe" -xzf "$d\\upload.tar.gz" -C "$root"
 if($LASTEXITCODE -ne 0){{ throw "tar failed with exit code $LASTEXITCODE" }}
 $sha=[Security.Cryptography.SHA256]::Create()
@@ -161,6 +173,9 @@ def main() -> None:
     local = json.loads((staging / 'manifest.json').read_text())
     started = time.time()
 
+    busy = ps(args.host, RUNNING).strip()
+    if busy:
+        sys.exit(f'deploy_ally: the game is running on the Ally ({busy}); close it and deploy again. Nothing was changed.')
     probe, old = remote_files(args.host, hashed=False)
     if args.verify or not old:
         print('hashing the files on the Ally (first deploy or --verify) …')
@@ -196,7 +211,7 @@ def main() -> None:
             print(f'upload {archive.stat().st_size / 1e6:.1f} MB …')
             ps(args.host, f"New-Item -ItemType Directory -Force -Path '{ROOT}\\.deploy' | Out-Null")
             target = f'{args.host}:' + (ROOT + '\\.deploy\\upload.tar.gz').replace('\\', '/')
-            subprocess.run(['scp', '-q', '-o', 'BatchMode=yes', str(archive), target], check=True)
+            subprocess.run(['scp', '-q', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', str(archive), target], check=True)
         print(ps(args.host, apply_script()).strip())
     print(ps(args.host, shortcut_script(local['exe'])).strip())
     print(f'deploy done in {time.time() - started:.0f} s')

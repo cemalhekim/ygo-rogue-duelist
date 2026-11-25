@@ -120,6 +120,16 @@ async function handle(msg) {
   }
 }
 
+// ---- lifetime ----
+// The game holds the host's stdin open for its whole life. When that pipe closes (the game died, even before it
+// connected) or no trusted client arrives within 30 s, the host stops and takes the campaign process with it, so a
+// crashed game never leaves node/python behind.
+const stop = why => { log(why); py.kill(); process.exit(0); };
+process.stdin.on('end', () => stop('the game closed its pipe, shutting down'));
+process.stdin.on('close', () => stop('the game closed its pipe, shutting down'));
+process.stdin.resume();
+const noClient = setTimeout(() => stop('no client within 30 s, shutting down'), 30000);
+
 // ---- socket ----
 const token = crypto.randomBytes(24).toString('hex');
 const sameToken = given => typeof given === 'string' && given.length === token.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token));
@@ -131,6 +141,7 @@ const server = net.createServer(socket => {
     if (!trusted) {
       if (msg?.op !== 'hello' || !sameToken(msg.token)) { log('rejected a connection without the token'); socket.destroy(); return; }
       trusted = true;
+      clearTimeout(noClient);
       log('client connected');
       socket.write(toJson({id: msg.id, ok: true, result: 'hello'}) + '\n');
       return;

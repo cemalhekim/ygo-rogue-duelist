@@ -14,6 +14,8 @@ extends Node
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   decodes             prints how many card picture decode jobs have started (also printed at quit)
+##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
+##   banner:key / banner:joy  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
 ##   device              prints the OS, GPU, window, screen and refresh rate, vsync, audio driver and controllers
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
@@ -145,6 +147,21 @@ func _ready() -> void:
 		elif step == "framewatch:off":
 			get_tree().process_frame.disconnect(_frame_tick)
 			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
+		elif step == "padmode:exported":
+			# An exported Windows build's input rules: keys do not drive the game, keyboard/mouse shows the banner.
+			Pad.keyboard_map = false
+			Pad.desktop_banner = true
+		elif step == "banner:key":
+			# A key press as the Ally's pad sends it in Desktop mode (goes through Pad's own handling).
+			var k := InputEventKey.new()
+			k.keycode = KEY_DOWN
+			k.pressed = true
+			Pad.handle_real(k)
+		elif step == "banner:joy":
+			var j := InputEventJoypadButton.new()
+			j.button_index = JOY_BUTTON_GUIDE  # unmapped: only marks gamepad input
+			j.pressed = false
+			Pad.handle_real(j)
 		elif step == "device":
 			# What the build runs on: OS, renderer, GPU, window, the controllers Godot sees and the audio driver.
 			var pads := []

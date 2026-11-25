@@ -22,6 +22,7 @@ import ast
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,8 +38,11 @@ EXE = 'YGO Handheld.exe'
 PRESET = 'Windows Desktop'
 DEFAULT_OUT = Path.home() / 'Workspace/Personal/_build/ygo-handheld-win'
 DEFAULT_CACHE = Path.home() / 'Workspace/Personal/_build/cache'
+# Pinned runtimes (the versions installed on the Ally and verified there); change them on purpose only.
+DEFAULT_NODE = '26.8.2'
 DEFAULT_PYTHON = '3.14.10'
-CLASSIC_LEVEL = '3.0.0'
+NAME = 'YGO Rogue Duelist Handheld'
+HYDRA = REPO / 'handheld/tools/ally/hydra'
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db'}
 
 
@@ -82,8 +86,12 @@ def game_files() -> list[str]:
     # the client reads the web's config modules (music-config.js, …), sounds, textures and assets.
     files += [p for p in tree('android/web', '*.js') if p.count('/') == 2]
     files += [f'android/web/{n}' for n in ('package.json', 'content.json', 'engine-data.json', 'scripts.json', 'build.json')]
-    for sub in ('vendor', 'sound', 'textures', 'assets'):
+    for sub in ('vendor', 'sound', 'textures'):
         files += tree(f'android/web/{sub}')
+    # Web assets, less what the Godot client cannot use: AAC music and MP4 videos (no decoder; music comes from
+    # assets/music/*.mp3) and the web's small card thumbnails (nothing in the client, host or campaign reads them).
+    files += [p for p in tree('android/web/assets') if not p.endswith(('.m4a', '.mp4'))
+              and not p.startswith('android/web/assets/cards-thumb/')]
     # Music: Godot has no AAC decoder, so music.gd plays the repo's assets/music/<track>.mp3.
     files += tree('assets/music', '*.mp3')
     files += ['handheld/host/host.mjs', 'handheld/host/duel_extras.mjs', 'handheld/host/campaign_host.py']
@@ -141,20 +149,29 @@ def python_zip(version: str, cache: Path) -> Path:
     return checked(fetch(entry['url'], cache / name), entry['sha256_sum'])
 
 
-def hydra_modules(cache: Path) -> dict[str, Path]:
-    """classic-level (Hydra's LevelDB binding) and its dependencies from npm, with only the win32-x64 prebuilt binary."""
-    prefix = cache / f'hydra-classic-level-{CLASSIC_LEVEL}'
+def hydra_modules(cache: Path) -> tuple[dict[str, Path], dict[str, str]]:
+    """classic-level (Hydra's LevelDB binding) and its dependencies, installed with `npm ci` from the committed
+    handheld/tools/ally/hydra/package-lock.json into the cache: (staged path -> file, {package: version}). Only what runs
+    is staged: package.json and JavaScript files, and the win32-x64 prebuilt binary (no sources, docs or typings;
+    napi-macros only builds the binding)."""
+    lock = (HYDRA / 'package-lock.json').read_bytes()
+    prefix = cache / f'hydra-modules-{hashlib.sha256(lock).hexdigest()[:12]}'
     if not (prefix / 'node_modules/classic-level/package.json').exists():
-        subprocess.run(['npm', 'install', '--prefix', str(prefix), '--ignore-scripts', '--no-audit', '--no-fund',
-                        '--no-save', f'classic-level@{CLASSIC_LEVEL}'], check=True)
+        prefix.mkdir(parents=True, exist_ok=True)
+        for name in ('package.json', 'package-lock.json'):
+            shutil.copyfile(HYDRA / name, prefix / name)
+        subprocess.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd=prefix, check=True)
+    versions = {k.removeprefix('node_modules/'): v['version'] for k, v in json.loads(lock)['packages'].items() if k}
     modules = prefix / 'node_modules'
     result = {}
     for p in sorted(modules.rglob('*')):
         rel = p.relative_to(modules).as_posix()
-        source = rel.startswith('classic-level/deps/') or rel.endswith(('.cc', '.h', '.gyp'))  # the C++ source of the binding
-        if p.is_file() and not source and ('/prebuilds/' not in f'/{rel}' or '/prebuilds/win32-x64/' in f'/{rel}'):
+        package = rel.split('/')[0]
+        runs = rel.endswith(('.js', '.cjs', '.mjs', '/package.json')) or rel.endswith('/prebuilds/win32-x64/classic-level.node')
+        if p.is_file() and runs and package in versions and package != 'napi-macros' and '/deps/' not in rel \
+                and '/test/' not in rel and '/prebuilds/' not in rel.replace('/prebuilds/win32-x64/', '/'):
             result[f'tools/hydra/node_modules/{rel}'] = p
-    return result
+    return result, versions
 
 
 # ---- staging ----
@@ -180,7 +197,19 @@ def unzip_to(archive: Path, members: dict[str, str], dest: Path, extract_dir: Pa
             place(cached, dest / target)
 
 
+def sync_preset_version() -> None:
+    """The exe's file and product version (export_presets.cfg) follow VERSION ("0.2.43" -> "0.2.43.0")."""
+    preset = REPO / 'handheld/godot/export_presets.cfg'
+    version = (REPO / 'VERSION').read_text().strip() + '.0'
+    text = preset.read_text()
+    new = re.sub(r'(application/(?:file|product)_version=)"[^"]*"', rf'\g<1>"{version}"', text)
+    if new != text:
+        preset.write_text(new)
+        print(f'export_presets.cfg: version set to {version} (commit it)')
+
+
 def export_exe(godot: str, out: Path) -> None:
+    sync_preset_version()
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / EXE
         log = Path(tmp) / 'export.log'
@@ -213,8 +242,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, default=DEFAULT_OUT)
     ap.add_argument('--cache', type=Path, default=DEFAULT_CACHE)
-    ap.add_argument('--node', default=subprocess.run(['node', '--version'], capture_output=True, text=True).stdout.strip().lstrip('v'),
-                    help='Node.js version (default: the version of node on this machine)')
+    ap.add_argument('--node', default=DEFAULT_NODE, help=f'Node.js version (default {DEFAULT_NODE})')
     ap.add_argument('--python', default=DEFAULT_PYTHON, help='Python embeddable package version')
     ap.add_argument('--godot', default='godot')
     ap.add_argument('--skip-export', action='store_true', help='keep the staged .exe (assembling data only)')
@@ -222,6 +250,17 @@ def main() -> None:
     out, cache = args.out.expanduser(), args.cache.expanduser()
     if out.resolve().is_relative_to(REPO):
         sys.exit('build_windows: the staging folder must be outside the repo')
+    # The staging folder is either new/empty or one this tool made (its manifest names this build); anything else is
+    # refused, since a rebuild removes files of the previous build from it.
+    path = out / 'manifest.json'
+    old = {}
+    if out.exists() and any(out.iterdir()):
+        try:
+            old = json.loads(path.read_text())
+        except (OSError, ValueError):
+            old = {}
+        if old.get('name') != NAME:
+            sys.exit(f'build_windows: {out} is not empty and holds no manifest of this build; choose an empty folder')
     out.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
     started = time.time()
@@ -248,25 +287,27 @@ def main() -> None:
     sources = {f'tools/{p.name}': p for p in ally.glob('*.ps1')}
     sources['tools/ygo-handheld-hydra-entry.ps1'] = ally / 'hydra/ygo-handheld-hydra-entry.ps1'
     sources['tools/hydra/add-entry.mjs'] = ally / 'hydra/add-entry.mjs'
-    sources |= hydra_modules(cache)
+    modules, module_versions = hydra_modules(cache)
+    sources |= modules
+    sources['tools/hydra/package.json'] = HYDRA / 'package.json'
+    sources['tools/hydra/package-lock.json'] = HYDRA / 'package-lock.json'
     helpers = sorted(sources)
     for rel in helpers:
         place(sources[rel], out / rel)
 
     files = sorted([EXE, *py_members.values(), 'runtime/node/node.exe', 'runtime/node/LICENSE', *helpers,
                     *(f'game/{r}' for r in game)])
-    # Files of an earlier build that are no longer part of it (a module removed from the repo) leave the staging folder.
-    wanted = set(files) | {'manifest.json'}
-    for p in sorted(out.rglob('*')):
-        if p.is_file() and p.relative_to(out).as_posix() not in wanted:
-            print(f'drop stale {p.relative_to(out).as_posix()}')
-            p.unlink()
-
-    path = out / 'manifest.json'
-    old = json.loads(path.read_text()) if path.exists() else {}
+    # Files of the previous build that are no longer part of it (a module removed from the repo) leave the staging
+    # folder; only files that build's manifest lists are ever removed.
+    wanted = set(files)
+    for rel in sorted(old.get('files', {})):
+        stale = out / rel
+        if rel not in wanted and stale.is_file() and stale.resolve().is_relative_to(out.resolve()):
+            print(f'drop stale {rel}')
+            stale.unlink()
     commit = subprocess.run(['git', '-C', str(REPO), 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
     data = {
-        'name': 'YGO Rogue Duelist Handheld',
+        'name': NAME,
         'version': (REPO / 'VERSION').read_text().strip(),
         'commit': commit,
         'built': time.strftime('%Y-%m-%d %H:%M:%S'),
@@ -274,6 +315,7 @@ def main() -> None:
         'godot': subprocess.run([args.godot, '--version'], capture_output=True, text=True).stdout.strip(),
         'node': args.node,
         'python': args.python,
+        'hydra_modules': module_versions,
         'files': manifest(out, files, old),
     }
     path.write_text(json.dumps(data, indent=1))

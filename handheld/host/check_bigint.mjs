@@ -6,11 +6,11 @@
 // Run: node handheld/host/check_bigint.mjs   (exit 0 and "ok" when every check passes)
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {encode, decode} from './duel_extras.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const {DuelEngine, M, R} = await import(path.join(repo, 'android/web/engine.js'));
+const {DuelEngine, M, R} = await import(pathToFileURL(path.join(repo, 'android/web/engine.js')).href);
 
 // The engine's own answer to a race declaration (engine.js auto: ANNOUNCE_RACE picks races as BigInt).
 const prompt = {type: M.ANNOUNCE_RACE, player: 1, count: 1, available: 0x1n | 0x8n | 0x100n};

@@ -32,7 +32,8 @@ const DPAD := {
 	JOY_BUTTON_DPAD_UP: Vector2i(0, -1), JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1),
 	JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0), JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0),
 }
-# Development only: the Ally has no keyboard.
+# Development only (editor / checkout runs): the Ally has no keyboard. An exported build ignores keys; in Windows the
+# keyboard and mouse input it gets is the Ally's pad in Armoury Crate's Desktop mode, which shows DesktopModeBanner.
 const KEYS := {
 	KEY_ENTER: "a", KEY_SPACE: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b", KEY_X: "x", KEY_Y: "y",
 	KEY_Q: "lb", KEY_E: "rb", KEY_1: "lt", KEY_3: "rt", KEY_TAB: "start", KEY_SHIFT: "select",
@@ -44,6 +45,27 @@ var _keys_dir := Vector2i.ZERO
 ## A scripted probe run (probe.gd) takes no real input: keys typed into other windows while the game window has the
 ## focus would otherwise leak into the test.
 var _scripted := OS.get_environment("YGO_PROBE") != ""
+## Keys drive the game only outside an exported build (the plan: controller only).
+var keyboard_map := OS.has_feature("editor")
+## Keyboard or mouse input shows the Desktop mode banner (exported Windows builds; probe step padmode:exported).
+var desktop_banner := not OS.has_feature("editor") and OS.get_name() == "Windows"
+var _banner: DesktopModeBanner
+
+func _ready() -> void:
+	_banner = DesktopModeBanner.new()
+	add_child(_banner)
+
+## Keyboard or mouse input arrived: in an exported Windows build the pad is sending desktop input, say so.
+func desktop_input() -> void:
+	if desktop_banner and not _banner.showing():
+		print("pad: keyboard/mouse input without the gamepad: Desktop mode banner shown")
+		_banner.set_shown(true)
+
+## A real joypad button or stick arrived: the pad is in gamepad mode.
+func joypad_input() -> void:
+	if _banner.showing():
+		print("pad: gamepad input: Desktop mode banner hidden")
+		_banner.set_shown(false)
 
 func lock(ms: int = 100) -> void:
 	_locked_until = Time.get_ticks_msec() + ms
@@ -63,8 +85,13 @@ func held(name: String) -> bool:
 func _input(event: InputEvent) -> void:
 	if _scripted:
 		return
+	handle_real(event)
+
+## Real input (probe runs feed test events here; their own real input is ignored).
+func handle_real(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		device = event.device
+		joypad_input()
 		if DPAD.has(event.button_index):
 			var d: Vector2i = DPAD[event.button_index]
 			_dpad = (_dpad + d) if event.pressed else (_dpad - d)
@@ -73,6 +100,8 @@ func _input(event: InputEvent) -> void:
 			_button(BUTTONS[event.button_index], event.pressed)
 	elif event is InputEventJoypadMotion:
 		device = event.device
+		if absf(event.axis_value) > STICK_ON:
+			joypad_input()
 		if event.axis == JOY_AXIS_TRIGGER_LEFT or event.axis == JOY_AXIS_TRIGGER_RIGHT:
 			var name := "lt" if event.axis == JOY_AXIS_TRIGGER_LEFT else "rt"
 			var on: bool = _held.get(name, false)
@@ -80,7 +109,12 @@ func _input(event: InputEvent) -> void:
 				_button(name, true)
 			elif on and event.axis_value < STICK_OFF:
 				_button(name, false)
+	elif event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 2.0):
+		desktop_input()
 	elif event is InputEventKey and not event.echo:
+		desktop_input()
+		if not keyboard_map:
+			return
 		if KEY_DIRS.has(event.keycode):
 			var d: Vector2i = KEY_DIRS[event.keycode]
 			_keys_dir = d if event.pressed else (Vector2i.ZERO if _keys_dir == d else _keys_dir)
