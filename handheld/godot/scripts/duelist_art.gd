@@ -16,6 +16,8 @@ class_name DuelistArt
 ## centred, standing on the frame's bottom.
 
 static var _boxes := {}
+## Keys already warned about: the missing-head-rect warning is printed once per key, not on every draw.
+static var _warned := {}
 const HEAD_MARGIN := 0.1
 
 ## The full-body art of `c`, null when the duelist has none.
@@ -62,7 +64,10 @@ static func head(c: Dictionary) -> Rect2:
 	if n is Array and n.size() == 4:
 		var ts := tex.get_size()
 		return Rect2(float(n[0]) * ts.x, float(n[1]) * ts.y, float(n[2]) * ts.x, float(n[3]) * ts.y)
-	push_warning("DuelistArt: no head rectangle for %s" % DuelLook.art_key(c, "figure"))
+	var key := DuelLook.art_key(c, "figure")
+	if not _warned.has(key):
+		_warned[key] = true
+		push_warning("DuelistArt: no head rectangle for %s" % key)
 	var used: Rect2 = _measure(tex).used
 	return Rect2(used.position, Vector2(used.size.x, used.size.y * 0.25))
 
