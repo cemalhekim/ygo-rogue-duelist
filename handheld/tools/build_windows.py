@@ -9,7 +9,9 @@ Layout of the staging folder (deployed as it is to C:\\Games\\YGO Handheld by de
     runtime\\node\\node.exe   official Node.js Windows x64 build (backend.gd starts handheld\\host\\host.mjs with it)
     runtime\\python\\         official Python embeddable package (backend.gd hands it to the host as YGO_PYTHON)
     tools\\                 PowerShell helpers for the Ally (handheld/tools/ally: desktop start over SSH, screenshot, close)
-                            and the Hydra Launcher entry tool (tools\\hydra, classic-level from npm)
+                            and the Hydra Launcher entry tool (tools\\hydra, classic-level from npm, each package's
+                            LICENSE file beside it)
+    licenses\\               the Godot engine's licence and its third-party notices (godot\\), the fonts' OFL texts
     manifest.json           every file above with size and SHA-256, plus the versions it was built from
 
 Node and Python are downloaded from nodejs.org / python.org into the cache folder once and checked against the SHA-256
@@ -168,10 +170,39 @@ def hydra_modules(cache: Path) -> tuple[dict[str, Path], dict[str, str]]:
         rel = p.relative_to(modules).as_posix()
         package = rel.split('/')[0]
         runs = rel.endswith(('.js', '.cjs', '.mjs', '/package.json')) or rel.endswith('/prebuilds/win32-x64/classic-level.node')
+        # Each package's own licence file (its top folder) travels with it.
+        runs = runs or (rel.count('/') == 1 and re.match(r'(?i)(licen[cs]e|copying)', rel.split('/')[1]) is not None)
         if p.is_file() and runs and package in versions and package != 'napi-macros' and '/deps/' not in rel \
                 and '/test/' not in rel and '/prebuilds/' not in rel.replace('/prebuilds/win32-x64/', '/'):
             result[f'tools/hydra/node_modules/{rel}'] = p
     return result, versions
+
+
+def godot_licence(godot: str, cache: Path) -> Path:
+    """The Godot engine's licence text and its third-party notices (Engine.get_license_text, get_copyright_info,
+    get_license_info), printed by the same Godot that exports the exe, into the cache: licenses\\godot\\LICENSE.txt."""
+    script = '\n'.join([
+        'extends SceneTree', 'func _init() -> void:',
+        '\tvar out := Engine.get_license_text() + "\\n\\nThird-party components\\n"',
+        '\tfor c in Engine.get_copyright_info():',
+        '\t\tout += "\\n" + str(c.name) + "\\n"',
+        '\t\tfor part in c.parts:',
+        '\t\t\tout += "  Files: %s\\n  Copyright: %s\\n  License: %s\\n" % [", ".join(part.files), "; ".join(part.copyright), part.license]',
+        '\tvar info := Engine.get_license_info()',
+        '\tfor name in info:',
+        '\t\tout += "\\n\\nLicense: %s\\n\\n%s\\n" % [name, info[name]]',
+        '\tprint("@@LICENSE@@\\n" + out)', '\tquit()', ''])
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / 'project.godot').write_text('config_version=5\n')
+        (Path(tmp) / 'licence.gd').write_text(script)
+        run = subprocess.run([godot, '--headless', '--path', tmp, '-s', 'licence.gd'], capture_output=True, text=True)
+    text = run.stdout.partition('@@LICENSE@@\n')[2]
+    if run.returncode != 0 or 'Godot Engine' not in text:
+        sys.exit(f'build_windows: the Godot licence text could not be read (exit {run.returncode}):\n{run.stderr[-2000:]}')
+    dest = cache / 'godot-LICENSE.txt'
+    if not dest.exists() or dest.read_text() != text:
+        dest.write_text(text)
+    return dest
 
 
 # ---- staging ----
@@ -292,6 +323,8 @@ def main() -> None:
     # The bundled fonts' SIL Open Font License texts (licenses\fonts\, listed in manifest.json).
     for lic in sorted((REPO / 'handheld/godot/fonts').glob('*-OFL.txt')):
         sources[f'licenses/fonts/{lic.name}'] = lic
+    # The engine inside the exe: Godot's MIT licence and its third-party notices.
+    sources['licenses/godot/LICENSE.txt'] = godot_licence(args.godot, cache)
     helpers = sorted(sources)
     for rel in helpers:
         place(sources[rel], out / rel)
