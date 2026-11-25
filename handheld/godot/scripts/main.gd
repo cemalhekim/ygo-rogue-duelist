@@ -44,14 +44,21 @@ func show_run() -> void:
 ## The draft stage (web go('draft')): B returns to the title, Next duel to the route map, whose B comes back here (web
 ## screenBack from routes to the previous draft screen). Between duels (stage shop) the editor's B is "Back to shop"
 ## (web header button), or "Back to rewards" while the victory rewards wait (web reward-deck / reward-return), and Next
-## duel with rewards waiting goes back to them (web go('routes') refuses while reward_slots are pending).
+## duel with rewards waiting goes back to them (web go('routes') refuses while reward_slots are pending). At the run's
+## end (the final boss's rewards) both go back to the run's end.
 func show_deck_editor() -> DeckEditor:
 	var e := DeckEditor.new()
 	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
-	if str(run.get("stage", "")) == "shop":
+	var stage := str(run.get("stage", ""))
+	if stage == "shop":
 		e.back_label = "Back to rewards" if _rewards_pending() else "Back to shop"
 		e.back.connect(show_shop)
 		e.next_duel.connect(func(): show_shop() if _rewards_pending() else show_route_map(show_deck_editor))
+	elif stage in ["complete", "gameover"]:
+		# The final boss's rewards opened the editor (web reward-deck → reward-return → go('ending')).
+		e.back_label = "Back to rewards" if _rewards_pending() else "Back"
+		e.back.connect(show_run_end)
+		e.next_duel.connect(show_run_end)
 	else:
 		e.back.connect(show_title)
 		e.next_duel.connect(func(): show_route_map(show_deck_editor))
@@ -105,9 +112,8 @@ func show_duel(resume: bool) -> DuelScreen:
 	return d
 
 ## web completeDuel's routing: a secret challenge returns to the title; every other run goes on to its next stage: the
-## shop (with the victory rewards), or the end of the run (complete / gameover, Task 8: the stand-in names the duel's
-## result and that stage).
-func _after_duel(to: String, note: String, won: bool) -> void:
+## shop (with the victory rewards), or the run's end (complete / gameover).
+func _after_duel(to: String, note: String, _won: bool) -> void:
 	if to == "title":
 		show_title()
 		return
@@ -116,23 +122,28 @@ func _after_duel(to: String, note: String, won: bool) -> void:
 		if note != "":
 			s.toast(note)
 		return
-	var p := show_placeholder()
-	p.heading = "Duel won" if won else "Duel lost"
-	p.note = "The next screen (%s) is not in this build yet." % str(Game.state.run.get("stage", "?")) if Game.state.get("run") is Dictionary else "The next screen is not in this build yet."
-	if note != "":
-		p.toast(note)
+	show_run_end()
 
-## The stand-in for the screens not built yet. B returns to `back_to` (the title by default).
-func show_placeholder(back_to: Callable = Callable()) -> RunPlaceholder:
-	var p := RunPlaceholder.new()
-	p.back.connect(back_to if back_to.is_valid() else show_title)
-	_swap(p)
-	return p
+## The run's end (web go('ending')): New Run goes to the duelists, a run on the next level starts like any new run, the
+## champion's duel and the next loop's shop follow the run, B returns to the title.
+func show_run_end(resumed: bool = false) -> RunEnd:
+	var e := RunEnd.new()
+	e.resumed = resumed
+	e.back.connect(show_title)
+	e.new_run.connect(show_characters)
+	e.started.connect(show_run)
+	e.duel.connect(func(): show_duel(false))
+	e.loop_shop.connect(show_shop)
+	e.rewards_deck.connect(show_deck_editor)
+	_swap(e)
+	return e
 
 func _swap(next: Control) -> void:
 	if current:
 		current.queue_free()
 	current = next
+	# Before the screen starts: a window it opens at once (the rewards) plays its own music over the screen's.
+	Music.play(Music.for_screen(next))
 	add_child(next)
 	Pad.screen = next
 	Pad.lock()
@@ -145,11 +156,15 @@ func _on_open(action: String, title: TitleScreen) -> void:
 			var d := SlotDialog.new(true)
 			d.chosen.connect(_resume.bind(d))
 			title.open_dialog(d)
+		"settings":
+			title.open_dialog(SettingsWindow.new())
 		_:
-			print("open ", action)
+			# Online, Cosmetics, Watch CPU duel, Collection, Stats, Gallery: one panel names the feature.
+			title.open_dialog(NotBuiltDialog.new(title.cards[title.sel].label))
 
 ## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft), the duel (duel, resumed
-## from its saved responses), the shop (shop); the run's end (complete, gameover) shows the placeholder until Task 8.
+## from its saved responses), the shop (shop: its rewards, shadow relic choice and windows), the run's end (complete,
+## gameover).
 func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	dialog.busy = true
 	await Game.command("select-slot", slot, true)
@@ -164,7 +179,9 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 		show_duel(true)
 	elif stage == "shop":
 		show_shop(true)
+	elif stage in ["complete", "gameover"]:
+		show_run_end(true)
 	elif stage == "routes":  # Deliberate guard: solo runs never save this stage today; the web's go(stage) would map it.
 		show_route_map()
 	else:
-		show_placeholder()
+		dialog.status = "This slot has no valid saved run."

@@ -45,15 +45,26 @@ func _load(name: String) -> AudioStream:
 
 ## A sound named by its path under android/web (a boss's name line, "assets/sfx/boss/boss-12.mp3").
 func play_asset(path: String, volume_db: float = -2.0) -> void:
-	play(path, volume_db)
+	play(path, volume_db, "voice")
 
-func play(name: String, volume_db: float = INF) -> void:
+## The menu sounds (Settings › Sound › Menu Sounds); every other sound is a game sound (Sound Effects) unless the caller
+## names its group (a boss's name line: Voice Lines).
+const MENU := ["tick", "press", "open", "back"]
+
+func play(name: String, volume_db: float = INF, group: String = "") -> void:
 	if _released:
 		return
-	# Probe runs are silent (user, 2026-11-24): the log shows what would have played and nothing is played. Under the
-	# Dummy audio driver a playback still held at exit was never freed (the once-seen ObjectDB leak at quit).
+	if group == "":
+		group = "menu" if name in MENU else "sound"
+	# web balancedVolume: the slider times Master Volume; a sound at 0 never starts.
+	var level := GameSettings.level_db(group)
+	# Probe runs are silent (user, 2026-11-24): the log shows what would have played (with its group's level) and
+	# nothing is played. Under the Dummy audio driver a playback still held at exit was never freed (the once-seen
+	# ObjectDB leak at quit).
 	if _logging:
-		print("sfx: ", name)
+		print("sfx: ", name, " (", group, " ", "muted" if level == -INF else "%.1f dB" % level, ")")
+		return
+	if level == -INF:
 		return
 	if not _streams.has(name):
 		_streams[name] = _load(name)
@@ -63,7 +74,7 @@ func play(name: String, volume_db: float = INF) -> void:
 	for p in _players:
 		if not p.playing:
 			p.stream = stream
-			p.volume_db = volume_db if volume_db != INF else VOLUME.get(name, -10.0)
+			p.volume_db = (volume_db if volume_db != INF else VOLUME.get(name, -10.0)) + level
 			p.pitch_scale = randf_range(0.9, 1.1) if name == "tick" else 1.0
 			p.play()
 			_playing[p] = name

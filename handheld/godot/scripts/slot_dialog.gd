@@ -14,8 +14,9 @@ var sel := 0
 var resume := false
 var _pop: Array[Spring] = []
 
-func _init(resume_run: bool = false) -> void:
-	super(Vector2(3 * SLOT_W + 2 * GAP + 120, 640), "Resume a saved run" if resume_run else "Choose a save slot")
+## `heading`: another title for the new-run slots (web showRunSlots(true, title): "Start a new run on Level n?").
+func _init(resume_run: bool = false, heading: String = "") -> void:
+	super(Vector2(3 * SLOT_W + 2 * GAP + 120, 640), heading if heading != "" else ("Resume a saved run" if resume_run else "Choose a save slot"))
 	resume = resume_run
 	slots = Game.state.get("slots", [])
 	if resume:
@@ -77,7 +78,7 @@ func draw_card(t: float) -> void:
 			var dim := UIKit.panel(Color(0.02, 0.05, 0.07, 0.5), 18, Color(0, 0, 0, 0))
 			dim.shadow_size = 0
 			card.draw_style_box(dim, r)
-		if i == sel and not busy:
+		if i == sel and not busy and not covered:
 			UIKit.draw_focus(card, r, 18, t)
 
 func pad_dir(d: Vector2i) -> void:

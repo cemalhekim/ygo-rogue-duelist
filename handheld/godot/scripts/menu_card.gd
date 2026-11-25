@@ -21,7 +21,8 @@ const SIZE := Vector2(340, 500)
 func setup(entry: Array) -> MenuCard:
 	label = entry[0]; card_id = entry[1]; kind = entry[2]; description = entry[3]; action = entry[4]
 	# The web menu's own artwork crops (assets/menu/<id>.jpg); not every menu card has a full card image.
-	art = Backend.texture("assets/menu/%d.jpg" % card_id)
+	# The Gallery card shows its own picture (web: assets/Meerkat.png).
+	art = Backend.texture(entry[5] if entry.size() > 5 else "assets/menu/%d.jpg" % card_id)
 	size = SIZE
 	pivot_offset = SIZE / 2
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,7 +33,7 @@ func _process(dt: float) -> void:
 	for s in [pos, scl, tilt, fade]:
 		s.step(dt)
 	position = pos.value - SIZE / 2
-	var breathe := 0.012 * sin(_t * 2.2) if front else 0.0
+	var breathe := 0.012 * sin(_t * 2.2) if front and not Spring.reduced else 0.0
 	scale = Vector2.ONE * (scl.value + breathe)
 	rotation = tilt.value
 	modulate.a = clampf(fade.value, 0.0, 1.0)

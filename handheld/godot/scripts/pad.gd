@@ -51,7 +51,10 @@ func lock(ms: int = 100) -> void:
 func locked() -> bool:
 	return Time.get_ticks_msec() < _locked_until
 
+## Off when Settings › Effects › Vibration is off (web effect "vibration").
 func rumble(weak: float, strong: float, seconds: float) -> void:
+	if not GameSettings.effect_on("vibration"):
+		return
 	Input.start_joy_vibration(device, weak, strong, seconds)
 
 func held(name: String) -> bool:

@@ -83,6 +83,8 @@ func rewards() -> void:
 	var offer = r.get("reward_slots")
 	if not (offer is Dictionary and offer.get("pending", false)):
 		return
+	# web rewardMusic: the reward windows play the pack music, the shop's own after them.
+	Music.play("packs")
 	# Continue from the title (web load-slot → go('shop') → showVictoryReceipt): the receipt comes first.
 	if s.resumed:
 		s.resumed = false
@@ -108,6 +110,7 @@ func rewards() -> void:
 	await m.closed
 	if _gone():
 		return
+	Music.play(Music.for_screen(s))
 	s.build()
 
 ## Absolute Random's free Random Packs, opened once as soon as the shop shows (web showFreePacks).
@@ -136,6 +139,7 @@ func theatre(packs: Array, owned) -> void:
 		if _gone():
 			return
 	var t := PackTheatre.new(packs, owned)
+	Music.play("packs")
 	s.theatre = t
 	s._apply_focus()
 	s.add_child(t)
@@ -155,6 +159,7 @@ func theatre(packs: Array, owned) -> void:
 	s.legend.visible = true
 	Pad.screen = s
 	Pad.lock()
+	Music.play(Music.for_screen(s))
 
 ## web showRelicFusions: each fusion this visit made, once.
 func fusions() -> void:

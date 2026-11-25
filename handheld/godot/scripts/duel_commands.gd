@@ -161,11 +161,14 @@ func open_pile_menu(entry: Dictionary, rect: Rect2) -> void:
 			s.flow.answer(e.response))
 	s.push(menu)
 
-## Start: web Options (Save / Menu: the duel is saved, then "Duel saved" offers the title; Surrender ends the run).
+## Start: web Options (Settings: the Settings window over the duel; Save / Menu: the duel is saved, then "Duel saved"
+## offers the title; Surrender ends the run).
 func options() -> void:
 	var dialog := DuelOptionsDialog.new()
 	dialog.chosen.connect(func(label: String):
-		if label == "Save / Menu":
+		if label == "Settings":
+			s.push(SettingsWindow.new())
+		elif label == "Save / Menu":
 			dialog.busy = true
 			dialog.status = "Saving the duel…"
 			await s.session.checkpoint()

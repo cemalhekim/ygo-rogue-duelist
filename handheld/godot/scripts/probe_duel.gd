@@ -326,8 +326,18 @@ func _auto(screen: DuelScreen) -> bool:
 	if not r is Dictionary:
 		push_error("probe: engine auto failed: " + Backend.last_error)
 		return false
+	# Your own toss can start while the answer's cues play (a card's coin toss): it is started meanwhile, or the answer
+	# would wait for an A forever.
+	var running := [true]
+	_watch_tosses(screen, running)
 	await screen.flow.answer(r)
+	running[0] = false
 	return true
+
+func _watch_tosses(screen: DuelScreen, running: Array) -> void:
+	while running[0] and is_instance_valid(screen):
+		start_toss(screen)
+		await tree.process_frame
 
 ## Waits until a cue of that sort starts and its card is a moment into its flight: flight (any move or draw),
 ## cpu-flight (the opponent's card moving), draw, destroy-flight (a destroyed card on its way to the Graveyard), lp,

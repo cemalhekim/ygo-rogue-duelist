@@ -13,9 +13,6 @@ var last_error := ""
 ## The deck editor's view (web draftTab, draftSort, deckSearches.draft): kept across screens of a run; the tab and the
 ## filters reset after a duel (web resetDraftFilters(false) on "finish") and for a new run.
 var deck_view := {"tab": "All", "sort": "Newest", "filters": {}}
-## Testing only (probe.gd "fail:<action>"): the next command with this action is refused without reaching the
-## backend, so a probe can show the failure feedback.
-var fail_next := ""
 ## Actions whose reply is only an answer, never a new state (web executeCommand's early return).
 const QUERIES := ["reward-progress", "pack-inspect", "card-sources", "cpu-catalog", "draft-duel-setup", "draft-random-cards"]
 var _card_by_name := {}
@@ -42,12 +39,6 @@ func load_content() -> void:
 ## `refusable`: the screen shows a rule refusal to the player (via last_error); without it every failure is an ERROR in
 ## the log (Backend._request).
 func command(action: String, value: Variant = null, refusable: bool = false) -> Variant:
-	if action == fail_next:
-		fail_next = ""
-		last_ok = false
-		last_error = ""
-		await get_tree().create_timer(0.6).timeout
-		return null
 	var reply = await Backend.campaign(action, value, refusable)
 	last_ok = reply is Dictionary
 	last_error = ""
@@ -116,6 +107,14 @@ func card_image(id: int) -> String:
 	if randomized is Dictionary and randomized.get("art_from") != null:
 		return "assets/cards/%d.jpg" % int(randomized.art_from)
 	return "assets/cards/%d.jpg" % id
+
+var _version := ""
+## The game's version, from the web build's build.json (never written into the UI by hand: AGENTS.md).
+func version() -> String:
+	if _version == "":
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(Backend.asset("build.json")))
+		_version = str(parsed.get("version", "?")) if parsed is Dictionary else "?"
+	return _version
 
 func card_named(name: String) -> Dictionary:
 	return _card_by_name.get(name, {})

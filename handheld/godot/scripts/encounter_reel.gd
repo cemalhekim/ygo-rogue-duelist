@@ -72,7 +72,8 @@ func _process(dt: float) -> void:
 					if pick == _faces[n] and _pool.size() > 1:
 						pick = _pool[(_pool.find(pick) + 1) % _pool.size()]
 					_faces[n] = pick
-		if _t >= 1.45:
+		# Spin/Slots Effects off (or Reduce Motion): the reel stops on the bosses at once (web playEncounterReveal reduced).
+		if _t >= 1.45 or GameSettings.spin_off():
 			_land()
 	elif mode == "final" and not _landed and _t >= 2.1:
 		_land()

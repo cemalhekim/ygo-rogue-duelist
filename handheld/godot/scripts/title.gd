@@ -1,7 +1,9 @@
 class_name TitleScreen
 extends Control
-## Main menu: the web title's card carousel, same entries and order (mobile.js baseMenu), on a fixed 1920x1080 stage.
-## Left/right turns the carousel (wrapping), A opens the front card, Up reaches the Close button.
+## Main menu: the web title's card carousel, same entries and order (mobile.js baseMenu, filtered as renderTitle does:
+## no Tutorial or Achievements card, Watch CPU duel once unlocked, Continue while a slot holds a run, Gallery once
+## unlocked), on a fixed 1920x1080 stage. Left/right turns the carousel (wrapping), A opens the front card, Up reaches the
+## Close button, B asks "Quit game?" (a handheld has no window close button).
 
 const MENU := [
 	["Online", 14731897, "spell", "Tag Duels · Draft Duels · Ultimate Collector", "online"],
@@ -56,12 +58,15 @@ func _ready() -> void:
 	if Game.last_ok:
 		for s in Game.state.get("slots", []):
 			has_save = has_save or bool(s.get("occupied", false))
-		status.text = "v0.2.43 · Fan Experiment · EDOPro core · Progress saved on this device"
+		status.text = "v%s%s · Fan Experiment · EDOPro core · Progress saved on this device" % [Game.version(), _completion()]
 	else:
 		status.text = "The game backend did not start."
-	for entry in MENU:
-		if entry[4] == "continue" and not has_save:
-			continue
+	var profile := Game.profile()
+	var entries: Array = MENU.filter(func(e): return not e[4] in ["tutorial", "achievements"] \
+			and (e[4] != "cpu" or profile.get("cpu_viewer_unlocked", false)) and (e[4] != "continue" or has_save))
+	if profile.get("gallery_unlocked", false):
+		entries.append(["Gallery", 75500286, "spell", "Under construction", "gallery", "assets/Meerkat.png"])
+	for entry in entries:
 		var c := MenuCard.new().setup(entry)
 		cards.append(c)
 		add_child(c)
@@ -71,7 +76,17 @@ func _ready() -> void:
 		if cards[i].action == ("continue" if has_save else "characters"):
 			sel = i
 	_layout(true)
-	legend.set_entries([["dpad", "Browse"], ["a", "Open"]])
+	legend.set_entries(LEGEND)
+
+const LEGEND := [["dpad", "Browse"], ["a", "Open"], ["b", "Quit"]]
+
+## web titleCompletion(): the share of achievements done, " · n% complete" (none without achievements).
+func _completion() -> String:
+	var all: Array = (Game.state.get("achievements", []) as Array).filter(func(a): return a is Dictionary and not a.get("testing", false))
+	if all.is_empty():
+		return ""
+	var done := all.filter(func(a): return a.get("done", false)).size()
+	return " · %d%% complete" % floori(100.0 * done / all.size())
 
 func _wrap(d: int) -> int:
 	var n := cards.size()
@@ -99,6 +114,7 @@ var _dialog: Modal
 func open_dialog(m: Modal) -> void:
 	_dialog = m
 	m.closed.connect(_on_dialog_closed.bind(m))
+	m.legend_changed.connect(func(): legend.set_entries(m.legend_entries))
 	add_child(m)
 	move_child(legend, -1)
 	legend.set_entries(m.legend_entries)
@@ -107,7 +123,7 @@ func open_dialog(m: Modal) -> void:
 func _on_dialog_closed(m: Modal) -> void:
 	if _dialog == m:
 		_dialog = null
-		legend.set_entries([["dpad", "Browse"], ["a", "Open"]])
+		legend.set_entries(LEGEND)
 
 func pad_dir(d: Vector2i) -> void:
 	if _dialog:
@@ -136,15 +152,34 @@ func pad_button(name: String) -> void:
 	if _dialog:
 		_dialog.pad_button(name)
 		return
+	if name == "b":
+		_ask_quit()
+		return
 	if name != "a" or cards.is_empty():
 		return
 	if on_close:
+		# web close-game: the ✕ closes the game at once.
 		close_button.punch()
 		Sfx.play("back")
-		await get_tree().create_timer(0.15).timeout
-		get_tree().quit()
+		_quit()
 		return
 	cards[sel].punch()
 	Sfx.play("open")
 	Pad.rumble(0.3, 0.2, 0.08)
 	open.emit(cards[sel].action)
+
+## B on the title: "Quit game?" (web closeGame, behind one deliberate step since B is also the back button).
+func _ask_quit() -> void:
+	Sfx.play("back")
+	var sure := ConfirmDialog.new("Quit game?", "Your progress is saved on this device.", "Quit game")
+	sure.confirmed.connect(_quit)
+	open_dialog(sure)
+
+func _quit() -> void:
+	if _dialog:
+		_dialog.busy = true
+	await get_tree().create_timer(0.15).timeout
+	Backend.shutdown()
+	Sfx.release()
+	Music.release()
+	get_tree().quit()

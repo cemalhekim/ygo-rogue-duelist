@@ -3,18 +3,49 @@ extends Control
 ## Behind the duel (web .duel background): textures/bg.png, then the opponent's scene (opponent-backgrounds.js) centred
 ## on the board and large enough to reach every edge (vector-backgrounds.js centreOnBoard), and the shade under your
 ## hand (web .hand). Drawn once; `show_scene()` adds the scene when the duel has started.
+## With Simple Backgrounds or Performance Mode (Settings › Display) neither picture is drawn, only the plain gradient
+## (mobile.css .simple-backgrounds .page / .duel); a change made in the duel's Settings redraws it at once.
 
 var scene := false
+static var _plain: GradientTexture2D
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+var _simple := false
+
+## Redrawn the moment the setting changes (the Settings window applies it before saving).
+func _process(_dt: float) -> void:
+	if GameSettings.simple_backgrounds() != _simple:
+		queue_redraw()
+
 func show_scene() -> void:
 	scene = true
 	queue_redraw()
 
+## mobile.css: radial-gradient(ellipse at center, #173846, #06121a 85%).
+static func plain() -> GradientTexture2D:
+	if _plain == null:
+		var g := Gradient.new()
+		g.set_color(0, Color("173846"))
+		g.set_color(1, Color("06121a"))
+		g.set_offset(1, 0.85)
+		_plain = GradientTexture2D.new()
+		_plain.gradient = g
+		_plain.fill = GradientTexture2D.FILL_RADIAL
+		_plain.fill_from = Vector2(0.5, 0.5)
+		_plain.fill_to = Vector2(1.0, 0.5)
+		_plain.width = 256
+		_plain.height = 256
+	return _plain
+
 func _draw() -> void:
+	_simple = GameSettings.simple_backgrounds()
+	if _simple:
+		draw_texture_rect(plain(), Rect2(-260, -150, 2440, 1380), false)
+		UIKit.draw_fade(self, Rect2(460, 780, 1460, 300), Color("06121ed9"))
+		return
 	var tex := Backend.texture("textures/bg.png")
 	if tex:
 		draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))

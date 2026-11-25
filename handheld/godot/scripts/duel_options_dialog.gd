@@ -1,12 +1,12 @@
 class_name DuelOptionsDialog
 extends Modal
 ## The duel's Options window on Start (web duel-options dialog): the entries that work in this client so far, in the
-## web's wording and order ("Save / Menu", "Surrender"); Relics, Curses, Log, Coin bonuses, Flag behaviour and Settings
-## arrive with their screens. Up/down move, A chooses (`chosen` with the label), B closes.
+## web's wording and order ("Settings", "Save / Menu", "Surrender"); Relics, Curses, Log, Coin bonuses and Flag
+## behaviour arrive with their screens. Up/down move, A chooses (`chosen` with the label), B closes.
 
 signal chosen(label: String)
 
-const ENTRIES := ["Save / Menu", "Surrender"]
+const ENTRIES := ["Settings", "Save / Menu", "Surrender"]
 
 var buttons: Array[GameButton] = []
 var sel := 0

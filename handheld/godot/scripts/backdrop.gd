@@ -9,8 +9,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(dt: float) -> void:
-	_t += dt
-	queue_redraw()
+	# Reduce Motion stills the drifting light.
+	if not Spring.reduced:
+		_t += dt
+		queue_redraw()
 
 func _draw() -> void:
 	var vp := get_viewport_rect().size

@@ -239,7 +239,7 @@ func _spin(i: int) -> void:
 	if _working.is_empty():
 		Sfx.play("assets/sfx/reward-reel.wav", -12.0)
 	_working[i] = true
-	slots[i].spin(_prizes()[i], _image(i), _name(i), _tier(i), _pool(), false)
+	slots[i].spin(_prizes()[i], _image(i), _name(i), _tier(i), _pool(), GameSettings.spin_off())
 
 ## web reroll: 15 coins, a new card from the defeated deck in this slot, spun again.
 func _reroll(i: int) -> void:
@@ -258,7 +258,7 @@ func _reroll(i: int) -> void:
 	if not Game.last_ok:
 		status = Game.last_error if Game.last_error != "" else "Unable to reroll."
 	Sfx.play("assets/sfx/reward-reel.wav", -12.0)
-	slots[i].spin(_prizes()[i], _image(i), _name(i), _tier(i), _pool(), false)
+	slots[i].spin(_prizes()[i], _image(i), _name(i), _tier(i), _pool(), GameSettings.spin_off())
 
 func _accept() -> void:
 	if not _can_confirm() or busy:

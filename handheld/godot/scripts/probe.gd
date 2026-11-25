@@ -3,11 +3,15 @@ extends Node
 ##   wait:1.5   up/down/left/right   a b x y lb rb lt rt start select   shot:/abs/path.png   quit
 ## Each input step waits 0.25 s afterwards so animations can play; tap:<input> sends it without the wait, so a
 ## following shot catches a transition mid-way (tap:start;wait:0.06;shot:...).
-##   until:<ClassName>   waits (up to 20 s) until the active screen is of that class, e.g. until:RunPlaceholder
+##   until:<ClassName>   waits (up to 20 s) until the active screen is of that class, e.g. until:RunEnd; on a timeout
+##                       the run fails: an ERROR in the log and exit code 1
 ##   shop:focus=<kind>[:<i>]  debug: puts the shop's focus on a part (tour, scorecard, relics, keeper, strip, item:<i>)
-##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests)
+##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests; probe_game.gd)
 ##   cmd:<action>=<value>  sends a campaign command and waits for it, e.g. cmd:cheat=alteregos (unlocks for a probe;
-##                       the saves are the probe's own YGO_SAVES directory)
+##                       the saves are the probe's own YGO_SAVES directory); a JSON value ({…}, […], a number) is sent
+##                       parsed, whole numbers as integers
+##   settings:<key>=<json>  changes a setting as the Settings window does and saves it (cmd "settings")
+##   modal:<ClassName>   waits (up to 20 s) until the active screen's top dialog is of that class; fails like until:
 ##   hold:<button> / release:<button>   presses / lets go of a button without waiting (hold LT to peek)
 ##   duel:ready / duel:wait  waits until you hold a prompt the screen shows (the CPU's turns play by themselves)
 ##   duel:until=<cue>    waits until a cue starts and its card is a moment into its flight: flight, cpu-flight, draw,
@@ -49,6 +53,8 @@ func _ready() -> void:
 	var script := OS.get_environment("YGO_PROBE")
 	if script == "":
 		return
+	# The probe's own Game (probe_game.gd: the fail:<action> hook), swapped in before anything uses the autoload.
+	Game.set_script(load("res://scripts/probe_game.gd"))
 	# Probe runs are silent (user, 2026-11-24), even without --audio-driver Dummy.
 	AudioServer.set_bus_mute(0, true)
 	await get_tree().create_timer(0.5).timeout
@@ -73,13 +79,22 @@ func _ready() -> void:
 				RenderingServer.force_draw(false)
 			get_viewport().get_texture().get_image().save_png(step.substr(5))
 			print("probe: shot ", step.substr(5))
-		elif step.begins_with("until:"):
+		elif step.begins_with("until:") or step.begins_with("modal:"):
+			var want := step.substr(step.find(":") + 1)
 			var deadline := Time.get_ticks_msec() + 20000
-			while Time.get_ticks_msec() < deadline and not (Pad.screen and Pad.screen.get_script() and Pad.screen.get_script().get_global_name() == step.substr(6)):
+			while Time.get_ticks_msec() < deadline and not _matches(step.begins_with("modal:"), want):
 				await get_tree().process_frame
+			if not _matches(step.begins_with("modal:"), want):
+				push_error("probe: %s timed out after 20 s (screen %s)" % [step, _name(Pad.screen)])
+				_quit(1)
+				return
 		elif step.begins_with("cmd:"):
 			var parts := step.substr(4).split("=", true, 1)
-			await Game.command(parts[0], parts[1] if parts.size() > 1 else null)
+			await Game.command(parts[0], _value(parts[1]) if parts.size() > 1 else null)
+		elif step.begins_with("settings:"):
+			var kv := step.substr(9).split("=", true, 1)
+			GameSettings.put(kv[0], _value(kv[1]))
+			await GameSettings.save({})
 		elif step.begins_with("shop:focus="):
 			# Debug: the shop's focus on a part ("tour", "scorecard", "relics", "keeper", "strip", "item:<stock index>").
 			var f := step.substr(11).split(":")
@@ -87,7 +102,7 @@ func _ready() -> void:
 				Pad.screen.focus = {"kind": f[0], "index": int(f[1]) if f.size() > 1 else -1}
 				Pad.screen._apply_focus()
 		elif step.begins_with("fail:"):
-			Game.fail_next = step.substr(5)
+			Game.set("fail_next", step.substr(5))
 		elif step.begins_with("hold:"):
 			Pad.inject_hold(step.substr(5), true)
 		elif step.begins_with("release:"):
@@ -105,13 +120,47 @@ func _ready() -> void:
 		elif step.begins_with("tap:"):
 			Pad.inject(step.substr(4))
 		elif step == "quit":
-			# The audio server lets go of a stream only on a later mix; quitting while one plays leaks it. The host goes
-			# first (as on a window close), so requests still on their way are answered before the screens are freed.
-			Backend.shutdown()
-			Sfx.release()
-			await get_tree().create_timer(0.1).timeout
-			get_tree().quit()
+			_quit(0)
 			return
 		else:
 			Pad.inject(step)
 			await get_tree().create_timer(0.25).timeout
+
+## The audio server lets go of a stream only on a later mix; quitting while one plays leaks it. The host goes first (as
+## on a window close), so requests still on their way are answered before the screens are freed.
+func _quit(code: int) -> void:
+	Backend.shutdown()
+	Sfx.release()
+	Music.release()
+	await get_tree().create_timer(0.1).timeout
+	get_tree().quit(code)
+
+static func _name(n: Object) -> String:
+	return n.get_script().get_global_name() if n and n.get_script() else ""
+
+## until: the active screen is of that class; modal: its top dialog is.
+func _matches(dialog: bool, want: String) -> bool:
+	if not dialog:
+		return _name(Pad.screen) == want
+	var list = Pad.screen.get("modals") if Pad.screen else null
+	if list is Array and not list.is_empty():
+		return _name(list[-1]) == want
+	var one = Pad.screen.get("_dialog") if Pad.screen else null
+	return one != null and is_instance_valid(one) and _name(one) == want
+
+## A cmd / settings value: JSON when it parses (whole numbers as integers, as the client sends them), else the text.
+static func _value(text: String) -> Variant:
+	var parsed = JSON.parse_string(text) if text != "" and (text[0] in "{[-0123456789" or text in ["true", "false", "null"]) else null
+	return _ints(parsed) if parsed != null or text == "null" else text
+
+static func _ints(v: Variant) -> Variant:
+	if v is float and v == floorf(v):
+		return int(v)
+	if v is Array:
+		return v.map(func(x): return _ints(x))
+	if v is Dictionary:
+		var out := {}
+		for k in v:
+			out[k] = _ints(v[k])
+		return out
+	return v
