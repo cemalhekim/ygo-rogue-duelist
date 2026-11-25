@@ -1,7 +1,8 @@
 class_name MenuCard
 extends Control
 ## One card of the title carousel, drawn like the web menu's card (frame colour by card type, name bar, art,
-## description box). Position, scale and tilt follow springs, so the carousel glides and the front card breathes.
+## description box). Position, scale and tilt follow springs, so the carousel glides; at rest every card is at scale
+## 1.0, unrotated.
 
 var label := ""
 var card_id := 0
@@ -33,8 +34,8 @@ func _process(dt: float) -> void:
 	for s in [pos, scl, tilt, fade]:
 		s.step(dt)
 	position = pos.value - SIZE / 2
-	var breathe := 0.012 * sin(_t * 2.2) if front and not GameSettings.still() else 0.0
-	scale = Vector2.ONE * (scl.value + breathe)
+	# No breathing scale (Task 8F: the card rests on the PX grid; the focus frame breathes instead).
+	scale = Vector2.ONE * scl.value
 	rotation = tilt.value
 	modulate.a = clampf(fade.value, 0.0, 1.0)
 	queue_redraw()

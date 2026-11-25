@@ -40,7 +40,7 @@ func punch() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	scl.target = 1.06 if focused else 1.0
+	scl.target = 1.0  # rest at 1.0 (Task 8F: on the PX grid); the focus kick still bounces
 	scl.step(dt)
 	scale = Vector2.ONE * scl.value
 	queue_redraw()

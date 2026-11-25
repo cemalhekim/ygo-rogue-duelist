@@ -100,10 +100,12 @@ func _layout(snap := false) -> void:
 		var d := _wrap(i - sel)
 		var ad := absi(d)
 		c.front = d == 0 and not on_close
-		c.pos.target = Vector2(960 + d * 300 + signi(d) * 70, 600 + ad * 18)
-		c.scl.target = [1.12, 0.8, 0.68, 0.6][mini(ad, 3)]
-		c.tilt.target = d * 0.035
-		c.fade.target = 1.0 if ad <= 2 else (0.35 if ad == 3 else 0.0)
+		# Task 8F: every card rests at scale 1.0 and unrotated (its blocks and text on the PX grid); depth is shown by
+		# spacing, a small drop and fading, not by scaling. Springs still glide between these rests.
+		c.pos.target = Vector2(960 + d * 330 + signi(d) * 40, 600 + ad * 18)
+		c.scl.target = 1.0
+		c.tilt.target = 0.0
+		c.fade.target = [1.0, 0.85, 0.5, 0.0][mini(ad, 3)]
 		c.z_index = 10 - ad
 		if snap:
 			c.pos.value = c.pos.target; c.scl.value = c.scl.target; c.tilt.value = c.tilt.target; c.fade.value = c.fade.target

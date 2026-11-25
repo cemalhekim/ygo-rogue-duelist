@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 		hold -= dt
 	else:
 		appear.step(dt)
-	scl.target = 1.06 if focused else 1.0
+	scl.target = 1.0  # rest at 1.0 (Task 8F: on the PX grid); the focus kick still bounces
 	scl.step(dt)
 	position = pos.value
 	var a := clampf(appear.value, 0.0, 1.0)

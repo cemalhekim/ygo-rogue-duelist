@@ -120,7 +120,7 @@ func set_focused(v: bool) -> void:
 	if v:
 		scl.kick(1.4)
 	focused = v
-	scl.target = 1.05 if v else 1.0
+	scl.target = 1.0  # rest at 1.0 (Task 8F: on the PX grid); the focus kick still bounces
 	_dirty = true
 
 ## Fades out and frees itself once invisible (no timer is left waiting if the game closes meanwhile).
