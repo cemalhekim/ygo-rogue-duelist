@@ -35,6 +35,13 @@ func _ready() -> void:
 		get_tree().root.mode = Window.MODE_MINIMIZED
 		get_tree().quit.call_deferred(0)
 		return
+	_start_host()
+
+## Seconds the engine may take to print READY and accept the connection before it counts as stopped.
+const START_S := 30
+var _ready_deadline := 0
+
+func _start_host() -> void:
 	# A packaged build carries its own Node and Python (runtime\node\node.exe, runtime\python\python.exe next to the .exe);
 	# the host finds that Python through YGO_PYTHON. An environment override and the checkout's PATH lookup still win.
 	var python := _bundled("runtime/python/python.exe")
@@ -45,11 +52,12 @@ func _ready() -> void:
 		node = _bundled("runtime/node/node.exe")
 	if node == "":
 		node = repo.path_join("runtime/ai/node.exe") if OS.get_name() == "Windows" and FileAccess.file_exists(repo.path_join("runtime/ai/node.exe")) else "node"
+	_ready_deadline = Time.get_ticks_msec() + START_S * 1000
 	# The host prints "READY <port> <token>" once it listens; connecting earlier is refused (and macOS reports the refused
 	# socket as connected for a moment). A thread reads the host's output, so its log never fills the pipe.
 	var proc := OS.execute_with_pipe(node, [repo.path_join("handheld/host/host.mjs")], false)
 	if proc.is_empty():
-		push_error("Backend: could not start the host with %s" % node)
+		_host_lost("could not start %s" % node)
 		return
 	_pid = proc.pid
 	_out_thread = Thread.new()
@@ -97,7 +105,9 @@ func _connect(port: int, token: String) -> void:
 			connected.emit()
 			return
 		await get_tree().process_frame
-	push_error("Backend: could not connect to the host on port %d" % port)
+		if lost or _stopping:
+			return
+	_host_lost("could not connect to it on port %d" % port)
 
 func _find_repo() -> String:
 	var env := OS.get_environment("YGO_REPO")
@@ -113,10 +123,12 @@ var duplicate_of := 0
 var _lock_dir := ""
 
 ## The single-instance lock: a folder "instance.lock" in the saves root holding "pid". Creating a folder is atomic, so of
-## two starts in the same instant exactly one wins. The owner rewrites "pid" every few seconds (a heartbeat: Godot can
-## only see whether its own child processes run, not another game's), so a lock not refreshed for STALE_S seconds was
-## left by a game that is gone and is taken over (renamed away first, which only one start can do). Returns 0 when this
-## process owns the lock, else the running game's process id.
+## two starts in the same instant exactly one wins. A lock is held while its process is alive and runs this game's
+## executable (asked from the system: Godot itself only sees its own child processes); when that cannot be asked, the
+## owner's heartbeat decides (it rewrites "pid" every few seconds; older than STALE_S seconds is stale). A stale lock is
+## taken over at once: renamed to a name unique to this start (only one start's rename can succeed), checked to still be
+## the lock that was judged stale, removed, and the folder created again; only the start whose make_dir succeeds runs.
+## Returns 0 when this process owns the lock, else the running game's process id.
 const STALE_S := 15
 const HEARTBEAT_MS := 3000
 var _heartbeat_at := 0
@@ -132,18 +144,48 @@ func _claim_instance() -> int:
 			_beat()
 			return 0
 		var pid := int(FileAccess.get_file_as_string(pid_file).strip_edges()) if FileAccess.file_exists(pid_file) else 0
-		var age := Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) if pid > 0 else 0.0
-		if pid > 0 and age < STALE_S:
+		if pid > 0 and _lock_held(pid, pid_file):
 			return pid
 		# A stale lock (or one whose owner never wrote its pid within ~2 s) is moved away; the loop then tries again.
 		if pid > 0 or attempt >= 79:
-			var stale := "%s.stale-%d" % [dir, OS.get_process_id()]
-			if DirAccess.rename_absolute(dir, stale) == OK:
-				DirAccess.remove_absolute(stale.path_join("pid"))
-				DirAccess.remove_absolute(stale)
+			var moved := "%s.stale-%d-%d" % [dir, OS.get_process_id(), attempt]
+			if DirAccess.rename_absolute(dir, moved) == OK:
+				var was := int(FileAccess.get_file_as_string(moved.path_join("pid")).strip_edges())
+				if was != pid and was > 0 and _lock_held(was, moved.path_join("pid")) and not DirAccess.dir_exists_absolute(dir):
+					# Another start took the lock over between our look and our rename: give it back.
+					DirAccess.rename_absolute(moved, dir)
+					continue
+				DirAccess.remove_absolute(moved.path_join("pid"))
+				DirAccess.remove_absolute(moved)
+			else:
+				OS.delay_msec(25)
+			continue
 		OS.delay_msec(25)
 	push_error("Backend: could not take the single-instance lock %s" % dir)
 	return 0
+
+## Whether the lock's owner still runs: the process is alive and is this game (same executable name), asked from the
+## system; when the system cannot be asked, a heartbeat younger than STALE_S seconds.
+func _lock_held(pid: int, pid_file: String) -> bool:
+	if pid == OS.get_process_id():
+		return false
+	var name := _process_name(pid)
+	if name != "?":
+		return name != "" and name.to_lower() == OS.get_executable_path().get_file().to_lower()
+	return Time.get_unix_time_from_system() - FileAccess.get_modified_time(pid_file) < STALE_S
+
+## The executable file name of a process ("" when no such process runs, "?" when it cannot be asked).
+func _process_name(pid: int) -> String:
+	var out := []
+	if OS.get_name() == "Windows":
+		if OS.execute("tasklist.exe", ["/FI", "PID eq %d" % pid, "/FO", "CSV", "/NH"], out) != 0 or out.is_empty():
+			return "?"
+		var line := str(out[0]).strip_edges()
+		# '"YGO Handheld.exe","1234",…' or 'INFO: No tasks are running which match the specified criteria.'
+		return line.get_slice("\"", 1) if line.begins_with("\"") else ""
+	if OS.execute("ps", ["-p", str(pid), "-o", "comm="], out) == -1 or out.is_empty():
+		return "?"
+	return str(out[0]).strip_edges().get_file()
 
 func _beat() -> void:
 	_heartbeat_at = Time.get_ticks_msec() + HEARTBEAT_MS
@@ -187,11 +229,26 @@ func _process(_delta: float) -> void:
 		_beat()
 	if not _stopping:
 		cards.tick(get_tree())
+	if _stopping or lost:
+		return
 	if not ready_ok:
+		# Before the connection: the engine died (our own child, so Godot can tell) or took too long to get ready.
+		if _pid > 0 and not OS.is_process_running(_pid):
+			_pid = -1  # reaped: asking about it again is an error
+			_host_lost("it stopped while starting")
+		elif Time.get_ticks_msec() > _ready_deadline:
+			_host_lost("it did not get ready within %d s" % START_S)
 		return
 	_peer.poll()
+	# A killed engine can leave the socket looking connected until something is read, so the process is checked too.
 	if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-		_host_lost()
+		if _pid > 0 and not OS.is_process_running(_pid):
+			_pid = -1
+		_host_lost("it closed the connection")
+		return
+	if _pid > 0 and not OS.is_process_running(_pid):
+		_pid = -1
+		_host_lost("its process ended")
 		return
 	var n := _peer.get_available_bytes()
 	if n <= 0:
@@ -207,24 +264,51 @@ func _process(_delta: float) -> void:
 		if msg is Dictionary:
 			_reply.emit(int(msg.get("id", 0)), msg)
 
-## The host stopped while the game runs (it closed the connection): said once in the log, every waiting request gets a
-## failed reply, and later requests fail at once instead of waiting for a host that is gone.
+## The engine stopped (it closed the connection, died or never got ready): said once in the log, every waiting request
+## and every request waiting for the connection gets a failed reply at once, later requests fail at once, and the
+## player sees EngineStoppedNotice (A restarts the game, B quits). No request ever waits for an engine that is gone.
+signal host_lost
 var lost := false
+var _notice: EngineStoppedNotice
 
-func _host_lost() -> void:
+func _host_lost(why: String = "") -> void:
+	if lost or _stopping:
+		return
 	ready_ok = false
 	lost = true
 	last_error = "the game's backend stopped"
-	push_error("Backend: the host closed the connection (it stopped); campaign and duel requests fail from now on")
+	push_error("Backend: the game engine stopped (%s); campaign and duel requests fail from now on" % why)
 	for id in _waiting.keys():
 		_reply.emit(int(id), {"id": id, "ok": false, "error": last_error})
+	connected.emit()
+	host_lost.emit()
+	_notice = EngineStoppedNotice.new()
+	_notice.detail = why
+	_notice.chosen.connect(_on_notice)
+	add_child(_notice)
+	Pad.overlay = _notice
+	Pad.lock()
+
+## A: a fresh game process (it starts a new engine and opens the title); this one gives up its single-instance lock first
+## so the new one can take it, then quits. B: quit.
+func _on_notice(button: String) -> void:
+	if button == "a":
+		_release_instance()
+		var after := OS.get_environment("YGO_PROBE_AFTER_RESTART")
+		OS.set_environment("YGO_PROBE", after)
+		var pid := OS.create_process(OS.get_executable_path(), OS.get_cmdline_args())
+		print("Backend: restarting the game (new process %d)" % pid)
+	else:
+		print("Backend: quitting after the engine stopped")
+	shutdown()
+	get_tree().quit(0)
 
 func _request(msg: Dictionary, refusable: bool = false) -> Variant:
 	if _stopping or lost:
 		return null
 	if not ready_ok:
 		await connected
-		if _stopping:
+		if _stopping or lost:
 			return null
 	_next += 1
 	var id := _next

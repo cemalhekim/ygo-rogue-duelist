@@ -71,8 +71,13 @@ deploy never writes or deletes anything in the user data folder, so updating or 
 Godot's log is `%APPDATA%\Godot\app_userdata\YGO Rogue Duelist Handheld\logs\godot.log`.
 
 **One game at a time**: a second start (a double launch from a shortcut) finds the lock `instance.lock` in the saves
-folder, asks Windows to bring the running game to the front and exits before it starts anything. The running game
-refreshes the lock every 3 s; a lock older than 15 s (a crashed game) is taken over. A crashed game also never leaves
+folder, asks Windows to bring the running game to the front and exits before it starts anything. A lock counts as
+held only while its process is alive and is this game's executable (tasklist / ps); otherwise (a crashed game) it is
+taken over at once. The running game also refreshes the lock every 3 s, the fallback when the system cannot be asked.
+
+**Engine stopped**: if the engine (host + campaign process) stops or never gets ready (30 s), the game shows "The game
+engine stopped. Press A to restart the game." above every screen: A starts a fresh game process (title screen), B
+quits. Nothing waits for an engine that is gone. A crashed game also never leaves
 node/python behind: the host exits when the game's pipe closes or when no game connects within 30 s.
 
 **Updating**: change the code, `build_windows.py`, then `deploy_ally.py`. The deploy compares the Ally's files with
@@ -84,7 +89,8 @@ keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist (Handheld)". SSH ta
 
 The game starts full screen (project setting), uses the Ally's controller through Windows (XInput) and plays sound
 through the default audio driver (WASAPI). The exe carries the game's icon and version (export preset, written by
-Godot itself; `build_windows.py` keeps the version in step with `VERSION`).
+Godot itself; `build_windows.py` exports from a temporary copy of the project whose preset carries `VERSION`, so
+the tracked `export_presets.cfg` is never rewritten by a build).
 
 Upstream's AGENTS.md rule that the native Windows desktop version is deprecated is about the old Shadow Run launcher
 build; it does not cover this fork's `handheld/` Godot build.

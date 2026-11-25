@@ -16,6 +16,8 @@ const STICK_ON := 0.5
 const STICK_OFF := 0.3
 
 var screen: Node = null
+## A layer that takes every button while it shows (EngineStoppedNotice); directions do nothing then.
+var overlay: Node = null
 var device := 0
 var _dir := Vector2i.ZERO
 var _repeat_at := 0.0
@@ -109,7 +111,10 @@ func handle_real(event: InputEvent) -> void:
 				_button(name, true)
 			elif on and event.axis_value < STICK_OFF:
 				_button(name, false)
-	elif event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 2.0):
+	elif (event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 2.0)) \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		# Real mouse input only: touches turned into mouse events (touch emulation is off in project.godot anyway) and
+		# touch events themselves never show the banner.
 		desktop_input()
 	elif event is InputEventKey and not event.echo:
 		desktop_input()
@@ -124,6 +129,10 @@ func handle_real(event: InputEvent) -> void:
 func _button(name: String, down: bool) -> void:
 	_held[name] = down
 	if locked():
+		return
+	if is_instance_valid(overlay):
+		if down:
+			overlay.pad_button(name)
 		return
 	if down:
 		pressed.emit(name)
@@ -146,7 +155,7 @@ func inject_hold(name: String, down: bool) -> void:
 	_button(name, down)
 
 func _step(d: Vector2i) -> void:
-	if locked():
+	if locked() or is_instance_valid(overlay):
 		return
 	moved.emit(d)
 	if screen and screen.has_method("pad_dir"):

@@ -28,9 +28,10 @@ const toJson = value => JSON.stringify(value, (_k, v) => (typeof v === 'bigint' 
 const readJson = rel => JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8').replace(/^﻿/, ''));
 
 // ---- campaign (CPython) ----
-// UTF-8 mode: on Windows Python would otherwise read and write the pipes (and unspecified files) as cp1252 and crash on
-// the first character outside it (a randomized card's "Ω").
-const py = spawn(python, ['-u', path.join(here, 'campaign_host.py')], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}, windowsHide: true});
+// UTF-8 mode (-X utf8: the embedded Windows Python runs isolated by its ._pth and ignores PYTHONUTF8): on Windows Python
+// would otherwise read and write the pipes and files opened without an encoding as cp1252, and crash on the first
+// character outside it (a randomized card's "Ω"). campaign_host.py also sets its streams to UTF-8 itself.
+const py = spawn(python, ['-X', 'utf8', '-u', path.join(here, 'campaign_host.py')], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}, windowsHide: true});
 py.on('exit', code => { log('campaign process exited', code); process.exit(1); });
 const waiting = new Map();
 let nextPy = 0;

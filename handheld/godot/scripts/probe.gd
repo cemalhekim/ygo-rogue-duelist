@@ -14,8 +14,9 @@ extends Node
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   decodes             prints how many card picture decode jobs have started (also printed at quit)
+##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
 ##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
-##   banner:key / banner:joy  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
+##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
 ##   device              prints the OS, GPU, window, screen and refresh rate, vsync, audio driver and controllers
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
@@ -147,6 +148,10 @@ func _ready() -> void:
 		elif step == "framewatch:off":
 			get_tree().process_frame.disconnect(_frame_tick)
 			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
+		elif step == "hoststop":
+			# Debug: the game engine (host.mjs) stops now, as if it crashed; its campaign process follows it.
+			OS.kill(Backend._pid)
+			Backend._pid = -1  # Godot reaped it in kill(); asking about it again is an error
 		elif step == "padmode:exported":
 			# An exported Windows build's input rules: keys do not drive the game, keyboard/mouse shows the banner.
 			Pad.keyboard_map = false
@@ -157,6 +162,13 @@ func _ready() -> void:
 			k.keycode = KEY_DOWN
 			k.pressed = true
 			Pad.handle_real(k)
+		elif step == "banner:touch":
+			# A screen touch as Godot turns it into a mouse click (emulated device): must not show the banner.
+			var m := InputEventMouseButton.new()
+			m.device = InputEvent.DEVICE_ID_EMULATION
+			m.button_index = MOUSE_BUTTON_LEFT
+			m.pressed = true
+			Pad.handle_real(m)
 		elif step == "banner:joy":
 			var j := InputEventJoypadButton.new()
 			j.button_index = JOY_BUTTON_GUIDE  # unmapped: only marks gamepad input

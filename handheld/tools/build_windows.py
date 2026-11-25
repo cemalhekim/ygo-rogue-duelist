@@ -197,31 +197,26 @@ def unzip_to(archive: Path, members: dict[str, str], dest: Path, extract_dir: Pa
             place(cached, dest / target)
 
 
-def sync_preset_version() -> None:
-    """The exe's file and product version (export_presets.cfg) follow VERSION ("0.2.43" -> "0.2.43.0")."""
-    preset = REPO / 'handheld/godot/export_presets.cfg'
-    version = (REPO / 'VERSION').read_text().strip() + '.0'
-    text = preset.read_text()
-    new = re.sub(r'(application/(?:file|product)_version=)"[^"]*"', rf'\g<1>"{version}"', text)
-    if new != text:
-        preset.write_text(new)
-        print(f'export_presets.cfg: version set to {version} (commit it)')
-
-
 def export_exe(godot: str, out: Path) -> None:
-    sync_preset_version()
+    """Exports from a temporary copy of the Godot project whose export preset carries VERSION as the exe's file and
+    product version ("0.2.43" -> "0.2.43.0"): the tracked export_presets.cfg is never rewritten by a build."""
+    version = (REPO / 'VERSION').read_text().strip() + '.0'
     with tempfile.TemporaryDirectory() as tmp:
+        project = Path(tmp) / 'godot'
+        shutil.copytree(REPO / 'handheld/godot', project)
+        preset = project / 'export_presets.cfg'
+        preset.write_text(re.sub(r'(application/(?:file|product)_version=)"[^"]*"', rf'\g<1>"{version}"', preset.read_text()))
         target = Path(tmp) / EXE
         log = Path(tmp) / 'export.log'
         with open(log, 'w') as f:
-            code = subprocess.run([godot, '--headless', '--path', str(REPO / 'handheld/godot'), '--export-release', PRESET,
-                                   str(target)], stdout=f, stderr=subprocess.STDOUT).returncode
+            code = subprocess.run([godot, '--headless', '--path', str(project), '--export-release', PRESET, str(target)],
+                                  stdout=f, stderr=subprocess.STDOUT).returncode
         text = log.read_text(errors='replace')
         if code != 0 or not target.exists() or 'ERROR' in text:
             sys.exit(f'build_windows: export failed (exit {code}):\n{text[-3000:]}')
         if sha256(target) != (sha256(out / EXE) if (out / EXE).exists() else ''):
             shutil.copyfile(target, out / EXE)
-    print(f'exported {EXE} ({(out / EXE).stat().st_size // 1_000_000} MB)')
+    print(f'exported {EXE} {version} ({(out / EXE).stat().st_size // 1_000_000} MB)')
 
 
 def manifest(out: Path, files: list[str], old: dict) -> dict:
