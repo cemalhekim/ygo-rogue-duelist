@@ -59,7 +59,9 @@ func get_texture(rel: String) -> Texture2D:
 		var hit: Texture2D = _cards[rel]
 		_cards.erase(rel)
 		_cards[rel] = hit
-		if not hit.has_meta("ready") and _queue.has(rel):
+		if (not hit.has_meta("ready") or hit.has_meta("fallback")) and not _jobs.has(rel) and not _closed:
+			# Still loading, or showing a fallback after a timeout: (re)queued at the front, so it upgrades when it
+			# arrives.
 			_queue.erase(rel)
 			_queue.push_front(rel)
 		return hit
@@ -112,8 +114,10 @@ func face_failed(rel: String, files: Array, why: String) -> void:
 	var c = _live(rel)
 	if not c is CanvasTexture:
 		return
-	push_warning("Card picture %s: %s; showing a fallback" % [rel, why])
-	c.set_meta("warned", true)
+	if not c.has_meta("warned"):
+		push_warning("Card picture %s: %s; showing a fallback" % [rel, why])
+		c.set_meta("warned", true)
+	c.set_meta("failed", true)
 	_alt[rel] = files.duplicate()
 	if not _next(rel, c):
 		_give_up(rel, c, why)
@@ -163,6 +167,7 @@ func tick(tree: SceneTree) -> void:
 		c.diffuse_texture = ImageTexture.create_from_image(d[1])
 		c.set_meta("ready", true)
 		c.remove_meta("fallback")
+		c.remove_meta("failed")
 		c.set_meta("bytes", (d[1] as Image).get_data_size())
 		_asked.erase(d[0])
 		if _cards.get(d[0]) == c:
@@ -185,17 +190,21 @@ func tick(tree: SceneTree) -> void:
 	while _jobs.size() < WORKERS and not _queue.is_empty():
 		var rel: String = _queue.pop_front()
 		var c = _cards.get(rel)
-		if c == null or c.has_meta("ready"):
+		if c == null or (c.has_meta("ready") and not c.has_meta("fallback")) or c.has_meta("failed"):
 			continue
 		if _jobs.has(rel):
 			later.append(rel)
 			continue
 		var file := _file(rel)
 		if file == "":
-			# A face not composed yet: face_ready() brings it; one whose attempts all failed shows its fallback now.
-			var failure: Dictionary = Game.faces().failure(int(rel.get_file().get_basename()))
-			if not failure.is_empty() and not c.has_meta("warned"):
-				face_failed(rel, failure.files, failure.why)
+			# A face not composed yet: face_ready() brings it (made again if it was dropped unsaved); one whose
+			# attempts all failed shows its fallback now.
+			var id := int(rel.get_file().get_basename())
+			var failure: Dictionary = Game.faces().failure(id)
+			if not failure.is_empty():
+				face_failed(rel, [], failure.why)
+			else:
+				Game.faces().ensure(id)
 			continue
 		_start(rel, c, file)
 	_queue.append_array(later)
@@ -215,6 +224,8 @@ func placeholder() -> Texture2D:
 	return _placeholder
 
 func _start(rel: String, c: CanvasTexture, file: String) -> void:
+	if _closed:
+		return
 	var fail := false
 	for f in fault:
 		fail = fail or file.contains(str(f))
@@ -244,12 +255,15 @@ func _failed(rel: String, c: CanvasTexture, file: String) -> void:
 	if not _next(rel, c):
 		_give_up(rel, c, "nothing left to try")
 
-## Starts the next fallback file of `rel`; false when none is left.
+## Starts the next fallback file of `rel` (true while a job for it is still running: its result decides); false when
+## none is left.
 func _next(rel: String, c: CanvasTexture) -> bool:
+	if _jobs.has(rel):
+		return true
 	var files: Array = _alt.get(rel, [])
-	while not files.is_empty():
+	while not files.is_empty() and not _closed:
 		var file: String = files.pop_front()
-		if FileAccess.file_exists(file) and not _jobs.has(rel):
+		if FileAccess.file_exists(file):
 			_start(rel, c, file)
 			return true
 	return false
@@ -264,7 +278,6 @@ func _give_up(rel: String, c: CanvasTexture, why: String) -> void:
 	c.set_meta("ready", true)
 	c.set_meta("fallback", true)
 	_asked.erase(rel)
-	_queue.erase(rel)
 
 ## The files tried after `rel`'s own: an HD scan falls back to the game's 288x420 scan.
 func _alternatives(rel: String) -> Array:

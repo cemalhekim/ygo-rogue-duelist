@@ -90,6 +90,10 @@ func _find_repo() -> String:
 		return packaged
 	return ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
 
+## The saves root (YGO_SAVES, else the user data folder's saves): every game and probe run has its own.
+func saves_dir() -> String:
+	return _saves_dir()
+
 func _saves_dir() -> String:
 	var env := OS.get_environment("YGO_SAVES")
 	if env != "":

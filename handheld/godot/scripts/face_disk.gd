@@ -16,8 +16,7 @@ static var fault_save := false
 static var fault_corrupt := false
 
 static func dir() -> String:
-	var root := OS.get_environment("YGO_SAVES")
-	return (root if root != "" else OS.get_user_data_dir().path_join("saves")).path_join("random-faces")
+	return Backend.saves_dir().path_join("random-faces")
 
 static func file(id: int, sig: String) -> String:
 	return "%s/%d-%s.jpg" % [dir(), id, ("v%d|%s" % [VERSION, sig]).md5_text().substr(0, 12)]
@@ -61,7 +60,11 @@ static func prune(keep: Dictionary) -> void:
 	var files: Array = []
 	for name in DirAccess.get_files_at(dir()):
 		var path := dir().path_join(name)
-		if not keep.has(name):
+		if name.ends_with(".tmp"):
+			# A save in progress writes here; only an abandoned one (a minute old) goes.
+			if Time.get_unix_time_from_system() - FileAccess.get_modified_time(path) > 60:
+				DirAccess.remove_absolute(path)
+		elif not keep.has(name):
 			DirAccess.remove_absolute(path)
 		else:
 			files.append([FileAccess.get_modified_time(path), FileAccess.get_size(path), path])

@@ -12,7 +12,7 @@ extends Node
 ##                       parsed, whole numbers as integers
 ##   settings:<key>=<json>  changes a setting as the Settings window does and saves it (cmd "settings")
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
-##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold  debug fault hooks for card pictures
+##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
 ##   framewatch:on / framewatch:off  prints the longest frame between the two (and how many took over 20 ms)
@@ -115,6 +115,10 @@ func _ready() -> void:
 				FaceDisk.fault_corrupt = true
 			elif what == "facehold":
 				Game.faces().hold = true
+			elif what == "facego":
+				Game.faces().hold = false
+			elif what == "nodonor":
+				Game.faces().fault_nodonor = true
 		elif step.begins_with("pixel:"):
 			PixelArt.set_mode(step.substr(6), get_tree())
 		elif step.begins_with("fps:"):
