@@ -75,6 +75,28 @@ func layout() -> void:
 	for i in m:
 		enemy[i].move_to(ENEMY_CENTER + Vector2((i - (m - 1) / 2.0) * estep, 0), Vector2(ew, ENEMY_H))
 		enemy[i].z_index = 0
+	if m != _shown_count:
+		_shown_count = m
+		queue_redraw()
+
+## The opponent's hand size in the mat's top-left cell (the point-mirror of your CHAIN cell), drawn like a pile's
+## count and label so the opponent's corner column has no empty cell.
+var _shown_count := -1
+
+func _draw() -> void:
+	if _shown_count < 0:
+		return
+	var r := DuelBoard.cell(1, 1)
+	PixelDraw.panel(self, PixelDraw.snap_rect(r), Color("062b36b3"), Color("5f8796"))
+	var f := UIKit.font("display")
+	var text := str(_shown_count)
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.D_M).x
+	UIKit.outline_string(self, f, Vector2(r.get_center().x - w / 2.0, roundf(r.position.y + r.size.y * 0.5 + UIKit.D_M * 0.3)), text, UIKit.D_M, UIKit.MUTED)
+	var strip := Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
+	draw_rect(strip, Color("03151bdf"))
+	var tf := UIKit.font("text")
+	var nw := tf.get_string_size("Hand", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
+	draw_string(tf, Vector2(strip.get_center().x - nw / 2.0, strip.position.y + 21), "Hand", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 
 ## The slot size of a hand card (yours or theirs).
 static func card_box(p: int) -> Vector2:

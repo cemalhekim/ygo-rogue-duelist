@@ -10,11 +10,22 @@ extends Control
 
 const BAR := Rect2(460, 0, 1460, 64)
 const TURN_W := 150.0
-## Face slots in the mat's two free corner columns (Duel Links style, Task 8F I1): yours in column 1 beside your
-## Monster and Spell & Trap rows, theirs in column 9 beside theirs (each two rows tall), so the mat has no holes. The
-## opponent's slot ends at x 1906, so the focus frame of a direct attack aimed at it stays on the stage.
-const OWN_FACE := Rect2(470, 492, 140, 252)
-const ENEMY_FACE := Rect2(1766, 148, 140, 252)
+## Face slots in the mat's two free corner columns (Duel Links style): each face at its native 118x141 (one portrait
+## pixel = one stage px, never stretched) in ONE cell — yours in column 1 row 4 beside your Monster Zones, theirs in
+## column 9 row 1 beside their Spell & Trap Zones — with the duelist's name plate in the cell under it. The 9 px the
+## face is taller than a cell overhang into its own plate cell. Derived from DuelBoard's grid.
+const FACE_SIZE := Vector2(118, 141)
+static var OWN_FACE := _face_slot(DuelBoard.cell(1, 4))
+static var ENEMY_FACE := _face_slot(DuelBoard.cell(9, 1))
+static var OWN_PLATE := _plate(DuelBoard.cell(1, 5), OWN_FACE)
+static var ENEMY_PLATE := _plate(DuelBoard.cell(9, 2), ENEMY_FACE)
+
+static func _face_slot(cell: Rect2) -> Rect2:
+	return Rect2(PixelDraw.snap(cell.position.x + (cell.size.x - FACE_SIZE.x) / 2.0), floorf(cell.position.y / UIKit.PX) * UIKit.PX, FACE_SIZE.x, FACE_SIZE.y)
+
+static func _plate(cell: Rect2, face: Rect2) -> Rect2:
+	var top := maxf(cell.position.y, face.end.y + UIKit.PX)
+	return Rect2(cell.position.x, top, cell.size.x, cell.end.y - top)
 
 var session: DuelSession
 var lp: Array[Spring] = [Spring.new(0.0, 120.0, 18.0), Spring.new(0.0, 120.0, 18.0)]
@@ -125,6 +136,8 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if session == null:
 		return
+	_name_plate(OWN_PLATE, _own_name)
+	_name_plate(ENEMY_PLATE, _enemy_name)
 	_posed_face(0, OWN_FACE)
 	_posed_face(1, ENEMY_FACE)
 	var half := (BAR.size.x - TURN_W) / 2.0
@@ -173,18 +186,28 @@ func _face(p: int, slot: Rect2, alpha: float = 1.0) -> void:
 	var f: Dictionary = _faces[p]
 	var tint := Color(1, 1, 1, alpha)
 	if f.is_empty():
-		# No Duel Links face: the game's sprite, head first, in the same slot and frame.
+		# No Duel Links face: the game's sprite, head first, cropped (uniform scale) into the same slot and frame.
 		var sprite := _own_sprite if p == 0 else _enemy_sprite
 		draw_style_box(UIKit.box(Color("0b1d2b"), 8, Color("e9eef2")), slot)
 		if sprite:
-			PixelArt.region(self, sprite, slot.grow(-4), UIKit.cover(sprite, slot.grow(-4).size, 0.0), tint)
-	elif f.framed:
-		PixelArt.region(self, f.tex, slot, f.region, tint)
+			var inner := slot.grow(-UIKit.PX)
+			PixelArt.region(self, sprite, inner, UIKit.cover(sprite, inner.size, 0.0), tint)
 	else:
-		draw_style_box(UIKit.box(Color("0b1d2b"), 8, Color("e9eef2")), slot)
-		PixelArt.region(self, f.tex, slot.grow(-4), f.region, tint)
-		PixelDraw.ring(self, PixelDraw.snap_rect(slot), UIKit.PX, 2, Color("e9eef2"))
+		# The framed face at 1:1 (its region is the slot's 118x141), centred if a portrait is another size.
+		var r := Rect2((slot.get_center() - f.region.size / 2.0).round(), f.region.size)
+		PixelArt.region(self, f.tex, r, f.region, tint)
 	_rims(p, slot)
+
+## The name plate under a face (the cell the face column has left): the name on up to three lines, centred.
+func _name_plate(r: Rect2, name: String) -> void:
+	draw_style_box(UIKit.box(UIKit.PANEL_LO, 8, UIKit.EDGE), r)
+	var tf := UIKit.font("name")
+	var w := r.size.x - 4 * UIKit.PX
+	var fit := UIKit.fit_lines(tf, name, w, UIKit.T_S, UIKit.T_S, 3)
+	var lh := tf.get_height(fit[0])
+	var n: int = fit[1].size()
+	var base := r.get_center().y - lh * n / 2.0 + tf.get_ascent(fit[0])
+	UIKit.draw_lines(self, tf, Vector2(r.position.x + 2 * UIKit.PX, roundf(base)), fit, w, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER)
 
 const SIDE := [Color(119 / 255.0, 185 / 255.0, 214 / 255.0), Color(214 / 255.0, 120 / 255.0, 110 / 255.0)]
 
