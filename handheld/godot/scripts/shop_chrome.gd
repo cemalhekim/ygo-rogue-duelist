@@ -30,7 +30,7 @@ func _draw() -> void:
 			_heading(heads[k], Vector2(ShopLayout.STOCK_X, ShopLayout.SHELF_Y[k] - 10))
 		if favs > 0:
 			var hw := d.get_string_size("Booster packs", HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-			draw_string(UIKit.font("text"), Vector2(ShopLayout.STOCK_X + hw + 24, ShopLayout.SHELF_Y[2] - 14), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("ffd84a"))
+			draw_string(UIKit.font("text"), Vector2(ShopLayout.STOCK_X + hw + 24, ShopLayout.SHELF_Y[2] - 14), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.BOOST)
 	elif DeckRules.fixed(r):
 		_draw_bounty(Rect2(48, 590, 320, 250), r)
 	if ShopRules.level(r) != -1:
@@ -63,5 +63,4 @@ func _draw_bounty(box: Rect2, r: Dictionary) -> void:
 ## web .shop-compact h3: white Arial Black with a dark stroke.
 func _heading(text: String, at: Vector2) -> void:
 	var d := UIKit.font("display")
-	draw_string_outline(d, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, 6, Color("061014"))
-	draw_string(d, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color.WHITE)
+	UIKit.outline_string(self, d, at, text, 36, Color.WHITE, Color("061014"), HORIZONTAL_ALIGNMENT_LEFT, -1)

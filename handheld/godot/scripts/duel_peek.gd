@@ -69,7 +69,7 @@ func _process(dt: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	draw_style_box(UIKit.panel(Color("0b1c25f2"), 20, Color("d9bd66", 0.6)), AREA)
+	draw_style_box(UIKit.panel(Color("0b1c25f2"), 20, Color(UIKit.EDGE, 1.0)), AREA)
 	var half := Vector2((AREA.size.x - 60) / 2.0, (AREA.size.y - 90) / 2.0)
 	for i in SECTIONS.size():
 		var at := AREA.position + Vector2(20 + (i % 2) * (half.x + 20), 20 + (i / 2) * (half.y + 10))
@@ -87,7 +87,7 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 	var f := UIKit.font("display")
 	var head := "%s (%d)" % [title, cards.size()]
 	var fs := UIKit.fit_line(f, head, r.size.x, 34, 18)
-	draw_string(f, r.position + Vector2(0, 32), head, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD)
+	draw_string(f, r.position + Vector2(0, 32), head, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	var grid := Rect2(r.position + Vector2(0, 46), r.size - Vector2(0, 46))
 	if cards.is_empty():
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(grid.position, Vector2(grid.size.x, 40)), "This pile is empty.", 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
@@ -106,4 +106,4 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))
-		PixelArt.rect(self, tex, cell)
+		PixelDraw.card(self, tex, cell)

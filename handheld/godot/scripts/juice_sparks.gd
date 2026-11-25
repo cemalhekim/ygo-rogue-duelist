@@ -24,5 +24,5 @@ func _draw() -> void:
 		var a: float = JuiceFx.keys(e, [[0.0, 0.0], [0.2, 1.0], [1.0, 0.0]])
 		var r := 4.5 * lerpf(0.6, 1.2, e)
 		var at: Vector2 = s.from + s.move * e
-		draw_circle(at, r * 1.8, Color(77 / 255.0, 1.0, 136 / 255.0, 0.35 * a))
-		draw_circle(at, r, Color(234 / 255.0, 1.0, 239 / 255.0, a))
+		PixelDraw.disc(self, at, r * 1.8, Color(77 / 255.0, 1.0, 136 / 255.0, 0.35 * a))
+		PixelDraw.disc(self, at, r, Color(234 / 255.0, 1.0, 239 / 255.0, a))

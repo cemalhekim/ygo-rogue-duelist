@@ -55,4 +55,4 @@ func _draw() -> void:
 		if _tex:
 			PixelArt.rect(self, _tex, Rect2(p - Vector2(18, 18), Vector2(36, 36)), Color(1, 1, 1, 1.0 - t * 0.3))
 	if _flash > 0.0:
-		draw_circle(_flash_at, 30.0 + (1.0 - _flash) * 40.0, Color(1.0, 0.88, 0.45, 0.35 * _flash))
+		PixelDraw.disc(self, _flash_at, 30.0 + (1.0 - _flash) * 40.0, Color(0.75, 1.0, 0.85, 0.35 * _flash))

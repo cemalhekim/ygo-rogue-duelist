@@ -39,7 +39,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(ang) * 1100.0, c + Vector2.from_angle(ang + 0.1) * 1100.0]), col)
 	var pulse := 1.0 if GameSettings.still() else 0.92 + 0.14 * (0.5 + 0.5 * sin(_age * TAU / 1.8))
 	for k in 6:
-		draw_circle(c, 210.0 * pulse * (1.0 - k * 0.15), Color(1.0, 0.95, 0.8, 0.08 * a))
+		PixelDraw.disc(self, c, 210.0 * pulse * (1.0 - k * 0.15), Color(1.0, 0.95, 0.8, 0.08 * a))
 	if _hat:
 		var w := 280.0
 		var h := w * _hat.get_height() / _hat.get_width()

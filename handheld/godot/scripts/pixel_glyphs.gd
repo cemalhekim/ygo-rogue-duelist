@@ -66,3 +66,45 @@ static func _word(ci: CanvasItem, word: String, c: Vector2, color: Color) -> voi
 			for col in 3:
 				if bits & (4 >> col):
 					ci.draw_rect(Rect2(x0 + (i * 4 + col) * P, y0 + row * P, P, P), color)
+
+## Small pixel icons (rows of a bitmap, "#" = block): stars, the No cross, locks, arrows, a check, a heart.
+const ICONS := {
+	"star": ["...#...", "...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", "##...##"],
+	"star_outline": ["...#...", "...#...", "..#.#..", "###.###", ".#...#.", "..#.#..", ".##.##.", "##...##"],
+	"cross": ["##...##", ".##.##.", "..###..", "...#...", "..###..", ".##.##.", "##...##"],
+	"lock": [".###.", "#...#", "#...#", "#####", "#####", "#####", "#####"],
+	"unlock": [".###.", "#...#", "#....", "#####", "#####", "#####", "#####"],
+	"arrow_right": ["..#..", "..##.", "#####", "..##.", "..#.."],
+	"arrow_left": ["..#..", ".##..", "#####", ".##..", "..#.."],
+	"arrow_up": ["..#..", ".###.", "#####", "..#..", "..#.."],
+	"arrow_down": ["..#..", "..#..", "#####", ".###.", "..#.."],
+	"check": ["....#", "...##", "#.##.", "###..", ".#..."],
+	"heart": [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
+}
+
+## Draws icon `name` centred on `c`, each bitmap cell `b` stage px (a whole number of blocks).
+static func icon(ci: CanvasItem, name: String, c: Vector2, color: Color, b: float = P) -> void:
+	var rows: Array = ICONS.get(name, [])
+	if rows.is_empty():
+		return
+	var w: int = str(rows[0]).length()
+	var x0 := PixelDraw.snap(c.x - w * b / 2.0)
+	var y0 := PixelDraw.snap(c.y - rows.size() * b / 2.0)
+	for r in rows.size():
+		var row: String = rows[r]
+		var run := -1
+		for k in w + 1:
+			var on := k < w and row[k] == "#"
+			if on and run < 0:
+				run = k
+			elif not on and run >= 0:
+				ci.draw_rect(Rect2(x0 + run * b, y0 + r * b, (k - run) * b, b), color)
+				run = -1
+
+## An icon with a one-cell dark outline behind it (on pictures).
+static func icon_outlined(ci: CanvasItem, name: String, c: Vector2, color: Color, b: float = P) -> void:
+	icon(ci, name, c + Vector2(b, 0), UIKit.KEYLINE, b)
+	icon(ci, name, c + Vector2(-b, 0), UIKit.KEYLINE, b)
+	icon(ci, name, c + Vector2(0, b), UIKit.KEYLINE, b)
+	icon(ci, name, c + Vector2(0, -b), UIKit.KEYLINE, b)
+	icon(ci, name, c, color, b)

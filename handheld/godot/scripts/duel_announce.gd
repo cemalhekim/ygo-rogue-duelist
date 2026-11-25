@@ -141,9 +141,9 @@ func _response() -> Dictionary:
 func draw_card(_time: float) -> void:
 	var tf := UIKit.font("text")
 	if str(info.get("notice", "")) != "" and not _number():
-		UIKit.draw_block(card, tf, Rect2(40, 84, card.size.x - 80, 40), str(info.notice), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, tf, Rect2(40, 84, card.size.x - 80, 40), str(info.notice), 24, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if _line() != "":
-		UIKit.draw_block(card, tf, Rect2(40, 128, card.size.x - 80, 50), _line(), 26, UIKit.TEXT if not _number() else UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, tf, Rect2(40, 128, card.size.x - 80, 50), _line(), 26, UIKit.TEXT if not _number() else UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	var rects := _rects()
 	for slot in rects.size():
 		var i := page * per_page() + slot

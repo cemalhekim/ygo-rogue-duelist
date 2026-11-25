@@ -248,18 +248,18 @@ func _chip(x: float, left: int, right_edge: bool) -> float:
 	sb.set_corner_radius_all(10)
 	sb.bg_color = Color("6b1020") if urgent else Color("0b1d2b")
 	sb.set_border_width_all(2)
-	sb.border_color = Color("ff5a5a") if urgent else Color("ffe291")
+	sb.border_color = Color("ff5a5a") if urgent else UIKit.NAME
 	if urgent:
 		sb.shadow_color = Color("ff3434", 0.7)
 		sb.shadow_size = 8
 	draw_style_box(sb, r)
-	var ink := Color("ffd0d0") if urgent else Color("ffe291")
+	var ink := Color("ffd0d0") if urgent else UIKit.NAME
 	var hx := r.position.x + 18.0
 	var top := r.position.y + 9.0
 	var bottom := r.end.y - 9.0
 	var mid := (top + bottom) / 2.0
-	draw_colored_polygon(PackedVector2Array([Vector2(hx - 9, top), Vector2(hx + 9, top), Vector2(hx, mid)]), ink)
-	draw_colored_polygon(PackedVector2Array([Vector2(hx, mid), Vector2(hx + 9, bottom), Vector2(hx - 9, bottom)]), ink)
+	PixelDraw.polygon(self, PackedVector2Array([Vector2(hx - 9, top), Vector2(hx + 9, top), Vector2(hx, mid)]), ink)
+	PixelDraw.polygon(self, PackedVector2Array([Vector2(hx, mid), Vector2(hx + 9, bottom), Vector2(hx - 9, bottom)]), ink)
 	draw_string(f, Vector2(r.position.x + 34, r.position.y + 35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
 	return w
 
@@ -281,7 +281,7 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	if pulse != 1.0:
 		var c := Vector2(lp_x + lp_w / 2.0, 34)
 		draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * pulse, 0.0, c) * Transform2D(0.0, -c))
-	var ink := Color("ff6b6b") if critical[p] else Color("fff761")
+	var ink := Color("ff6b6b") if critical[p] else UIKit.TEXT
 	if pulse > 1.0:
 		ink = ink.lerp(Color.WHITE, (pulse - 1.0) / 0.13 * 0.5)
 	draw_string(big, Vector2(lp_x + 2, 53), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("263516"))

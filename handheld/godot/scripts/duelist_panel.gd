@@ -39,6 +39,7 @@ func _ready() -> void:
 		add_child(b)
 	start_button = GameButton.make("START RUN", START.position, START.size)
 	start_button.font_size = 46
+	start_button.tint = UIKit.PRIMARY
 	add_child(start_button)
 
 ## Shows a duelist; `variant` 1 is the alternate (falls back to 0 while it is locked).
@@ -128,13 +129,13 @@ func _draw() -> void:
 	draw_style_box(UIKit.panel(Color(0.02, 0.07, 0.1, 0.78), 18, Color(1, 1, 1, 0.06)), Rect2(-12, HERO.position.y - 12, W + 24, SPECIAL.end.y - HERO.position.y + 12))
 	_draw_hero()
 	if has_alternate and not alternate_open:
-		UIKit.draw_block(self, UIKit.font("text"), Rect2(W / 2.0, VARIANT_Y + 66, W / 2.0, 26), "Beat Challenge LVL 2 or LVL -1", 20, UIKit.MUTED)
+		UIKit.draw_block(self, UIKit.font("text"), Rect2(0, VARIANT_Y + 64, W, 28), "Beat Challenge LVL 2 or LVL -1", UIKit.T_S, UIKit.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	if data.get("engine_deck", false):
 		UIKit.draw_block(self, f, LOADOUT.grow(-20), "All decks are mine!" if variant == 1 else "Your decks are mine!", 64, UIKit.TEXT)
 		return
 	var loadout := LOADOUT
 	if data.get("copycat", false):
-		draw_string(f, Vector2(4, loadout.position.y + 26), "BORROWED DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.GOLD)
+		draw_string(f, Vector2(4, loadout.position.y + 26), "BORROWED DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.NAME)
 		loadout = loadout.grow_side(SIDE_TOP, -34)
 	_draw_packs(Rect2(loadout.position, Vector2(230, loadout.size.y)))
 	_draw_cards(Rect2(loadout.position.x + 246, loadout.position.y, W - 246, loadout.size.y))
@@ -163,12 +164,11 @@ func _draw_hero() -> void:
 	var lc := UIKit.level_colors(level, _t)
 	draw_style_box(UIKit.panel(lc[0], 10, lc[1]), badge)
 	var f := UIKit.font("display")
-	var lw := f.get_string_size("LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	draw_string(f, Vector2(badge.get_center().x - lw / 2.0, badge.position.y + 26), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	var lw := UIKit.font("text").get_string_size("LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
+	draw_string(UIKit.font("text"), Vector2(badge.get_center().x - lw / 2.0, badge.position.y + 26), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
 	var n := str(level)
 	var nw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
-	draw_string_outline(f, Vector2(badge.get_center().x - nw / 2.0, badge.end.y - 10), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, 4, Color(0, 0, 0, 0.6))
-	draw_string(f, Vector2(badge.get_center().x - nw / 2.0, badge.end.y - 10), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color.WHITE)
+	UIKit.outline_string(self, f, Vector2(badge.get_center().x - nw / 2.0, badge.end.y - 10), n, 44, Color.WHITE, Color(0, 0, 0, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 ## Starting packs fanned like cards in a hand (web .draft-pack-fan); without fixed packs a card back and a caption.
 func _draw_packs(r: Rect2) -> void:
@@ -176,7 +176,7 @@ func _draw_packs(r: Rect2) -> void:
 		var caption := "Borrowed deck" if data.get("copycat", false) else ("Victory deck choices" if data.get("engine_deck", false) else "4 random packs")
 		var back := Backend.texture("assets/card-back.jpg")
 		if back:
-			PixelArt.rect(self, back, UIKit.contain(back, Rect2(r.position, r.size - Vector2(0, 40))))
+			PixelDraw.card(self, back, UIKit.contain(back, Rect2(r.position, r.size - Vector2(0, 40))))
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(r.position.x, r.end.y - 36, r.size.x, 36), caption, 22, UIKit.TEXT)
 		return
 	var h := r.size.y - 14
@@ -195,7 +195,7 @@ func _draw_packs(r: Rect2) -> void:
 		var dest := Rect2(-w / 2.0, -h, w, h)
 		draw_rect(dest.grow(3), Color(0, 0, 0, 0.45))
 		if tex:
-			PixelArt.rect(self, tex, dest)
+			PixelDraw.card(self, tex, dest)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## The duelist's signature cards (web .signature-cards).
@@ -210,7 +210,7 @@ func _draw_cards(r: Rect2) -> void:
 		var dest := Rect2(x, r.position.y + (r.size.y - h) / 2.0, w, h)
 		draw_rect(dest.grow(3), Color(0, 0, 0, 0.45))
 		if tex:
-			PixelArt.rect(self, tex, dest)
+			PixelDraw.card(self, tex, dest)
 		x += w + gap
 
 func _draw_relic() -> void:
@@ -222,5 +222,5 @@ func _draw_relic() -> void:
 	var tx := art.end.x + 16
 	var f := UIKit.font("name")
 	var ns := UIKit.fit_line(f, relic_name, r.end.x - tx - 14, 30, 18)
-	draw_string(f, Vector2(tx, r.position.y + 40), relic_name, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.GOLD)
+	draw_string(f, Vector2(tx, r.position.y + 40), relic_name, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.NAME)
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(tx, r.position.y + 50, r.end.x - tx - 14, r.size.y - 58), relic_text, 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)

@@ -121,7 +121,7 @@ func _draw() -> void:
 	var tf := UIKit.font("text")
 	var cx := panel.get_center().x
 	var dy := panel.position.y - PANEL.position.y
-	UIKit.draw_outlined(self, df, "VICTORY" if won else "DEFEAT", cx, 150 + dy, 1000, 96, Color("ffe08a") if won else Color(1.0, 0.36, 0.33), 96)
+	UIKit.draw_outlined(self, df, "VICTORY" if won else "DEFEAT", cx, 150 + dy, 1000, 96, UIKit.COIN if won else Color(1.0, 0.36, 0.33), 96)
 	var names: Array = data.get("names", ["", ""])
 	var lp: Array = data.get("lp", [0, 0])
 	var head := ("%s · " % str(data.reason) if str(data.get("reason", "")) != "" else "") + "Turn %d" % int(data.get("turn", 0))
@@ -132,7 +132,7 @@ func _draw() -> void:
 	var failed := str(data.get("failed", ""))
 	var debug := str(data.get("debug", ""))
 	if failed != "" or debug != "":
-		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 80, y + 20, PANEL.size.x - 160, 200), failed if failed != "" else debug, 30, Color("ffc9a8") if failed != "" else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true, 20)
+		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 80, y + 20, PANEL.size.x - 160, 200), failed if failed != "" else debug, 30, UIKit.NOTICE if failed != "" else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true, 20)
 		return
 	if not won:
 		# The run is over after a lost duel (its stage is "gameover"): said once, the next screen shows the rest.
@@ -140,13 +140,13 @@ func _draw() -> void:
 			UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 80, y + 40, PANEL.size.x - 160, 100), "Game over", 40, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 20)
 		return
 	if int(data.get("deck_min", 0)) > 0:
-		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, y, PANEL.size.x - 80, 32), "Minimum Deck Size +%d" % int(data.deck_min), 26, Color("ffc9a8"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, y, PANEL.size.x - 80, 32), "Minimum Deck Size +%d" % int(data.deck_min), 26, UIKit.NOTICE, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 34.0
 	var total := "+%s" % DuelEnd._thousands(int(data.get("gold", 0)))
 	var tw := df.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
 	var coin := Backend.texture("assets/ui/coins.png")
 	var left := cx - (tw + 70.0) / 2.0
-	draw_string(df, Vector2(left, y + 66), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, Color("ffe08a"))
+	draw_string(df, Vector2(left, y + 66), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, UIKit.COIN)
 	if coin:
 		PixelArt.rect(self, coin, Rect2(left + tw + 12, y + 10, 58, 58))
 	y += 82.0
@@ -168,11 +168,11 @@ func _draw_rows() -> void:
 		draw_rect(box, Color(1, 1, 1, 0.07 if r.header else 0.03))
 		var value := "%s%d" % ["+" if int(r.value) > 0 else "", int(r.value)]
 		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 29), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffe08a"))
+		draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 29), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.COIN)
 		var label := ("Hidden feat! " if r.secret else "") + str(r.label) + ("  · " + str(r.note) if str(r.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not r.header else 26, 18)
-		var ink := Color("8ff3ff") if r.secret else (UIKit.TEXT if not r.header else Color("ffe08a"))
+		var ink := Color("8ff3ff") if r.secret else (UIKit.TEXT if not r.header else UIKit.COIN)
 		draw_string(tf, Vector2(box.position.x + 12, box.position.y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]

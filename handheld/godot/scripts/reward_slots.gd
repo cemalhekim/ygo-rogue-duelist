@@ -192,7 +192,7 @@ func draw_card(_time: float) -> void:
 	var d := UIKit.font("display")
 	var coin := Backend.texture("assets/ui/coins.png")
 	var total := "+" + RouteRules.thousands(int(r.get("last_gold", 0)))
-	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, Color("ffe08a"))
+	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, UIKit.COIN)
 	var tw := d.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
 	if coin:
 		PixelArt.rect(card, coin, Rect2(72 + tw, 46, 56, 56))
@@ -205,7 +205,7 @@ func draw_card(_time: float) -> void:
 	card.draw_style_box(UIKit.panel(Color("10232c"), 12, Color(1, 1, 1, 0.12)), box)
 	if coin:
 		PixelArt.rect(card, coin, Rect2(box.position.x + 14, box.position.y + 14, 48, 48))
-	card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 60), wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color("ffe185"))
+	card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 60), wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.COIN)
 	if deck:
 		UIKit.draw_block(card, d, Rect2(0, 50, card.size.x, 60), "Victory deck choice", 54, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
 

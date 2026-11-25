@@ -21,7 +21,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		var t := "×%d" % count
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 12.0
 		ci.draw_rect(Rect2(art.end.x - w, art.position.y - 6, w, 30), Color("102632eb"))
-		ci.draw_string(f, Vector2(art.end.x - w + 6, art.position.y + 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("ffe7a3"))
+		ci.draw_string(f, Vector2(art.end.x - w + 6, art.position.y + 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.COIN)
 	y = art.end.y + 8.0
 	var name := DuelLook.relic_name(key)
 	UIKit.draw_outlined(ci, d, name, box.get_center().x, y + 38, box.size.x - 16, 40, UIKit.TEXT, 22)
@@ -32,7 +32,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		y += 32.0
 	var price := str(opts.get("price", ""))
 	if price != "":
-		UIKit.draw_block(ci, d, Rect2(box.position.x, y, box.size.x, 30), price, 28, Color("ffdc75"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(ci, d, Rect2(box.position.x, y, box.size.x, 30), price, 28, UIKit.COIN, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 32.0
 	var extras := _extras(key, opts.get("owned"))
 	var extra_h := 0.0

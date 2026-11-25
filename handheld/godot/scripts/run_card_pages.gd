@@ -2,7 +2,7 @@ class_name RunCardPages
 ## The three pages of RunCard (web run-card.js header, portrait, identity, finalDeck / defeat, relicGrid, duelRecord),
 ## drawn into `box` on the card control `ci` with alpha `k` (the page flip).
 
-const BOSS := Color("e8a14a")
+const BOSS := Color("e05a7a")
 
 static func _line(ci: CanvasItem, f: Font, text: String, x: float, y: float, width: float, start: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	var fs := UIKit.fit_line(f, text, width, start, 18)
@@ -154,7 +154,7 @@ static func _relics(ci: CanvasItem, relics: Array, curses: Array, area: Rect2, w
 			_badge(ci, r.position + Vector2(s - 4, 4), 15.0, "×%d" % int(relics[i].count), Color(RunCard.WIN if won else Color("e8f3f1"), k), Color(Color("06121a"), k))
 
 static func _badge(ci: CanvasItem, c: Vector2, radius: float, text: String, fill: Color, ink: Color) -> void:
-	ci.draw_circle(c, radius, fill)
+	PixelDraw.disc(ci, c, radius, fill)
 	var f := UIKit.font("display")
 	var fs := 20 if radius >= 14 else 18
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -173,7 +173,7 @@ static func _curse_strip(ci: CanvasItem, curses: Array, area: Rect2, k: float) -
 	var rows := ceili(n / float(cols))
 	var strip := rows * s + (rows - 1) * g + 30.0
 	var top := area.end.y - strip
-	ci.draw_line(Vector2(area.position.x + 12, top), Vector2(area.end.x - 12, top), Color(1.0, 0.43, 0.47, 0.35 * k), 1.5)
+	PixelDraw.line(ci, Vector2(area.position.x + 12, top), Vector2(area.end.x - 12, top), Color(1.0, 0.43, 0.47, 0.35 * k), maxi(1, roundi((1.5) / 3.0)))
 	for i in n:
 		var row := i / cols
 		var in_row := n - row * cols if row == rows - 1 else cols

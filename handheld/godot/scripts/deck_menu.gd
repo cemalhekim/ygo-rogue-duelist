@@ -126,11 +126,11 @@ func draw_card(t: float) -> void:
 		var shift: float = _nudge.value * 10.0 if on else 0.0
 		var fs := UIKit.fit_line(tf, label, box.size.x - 110, 28, 18)
 		var w := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		card.draw_string(tf, Vector2(box.get_center().x - w / 2.0 + shift, box.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD if label != ANY else UIKit.MUTED)
+		card.draw_string(tf, Vector2(box.get_center().x - w / 2.0 + shift, box.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME if label != ANY else UIKit.MUTED)
 		var arrow := Color(UIKit.TEXT, 1.0 if on else 0.4)
 		var cy := box.get_center().y
-		card.draw_colored_polygon(PackedVector2Array([Vector2(box.position.x + 10, cy), Vector2(box.position.x + 30, cy - 13), Vector2(box.position.x + 30, cy + 13)]), arrow)
-		card.draw_colored_polygon(PackedVector2Array([Vector2(box.end.x - 10, cy), Vector2(box.end.x - 30, cy - 13), Vector2(box.end.x - 30, cy + 13)]), arrow)
+		PixelDraw.polygon(card, PackedVector2Array([Vector2(box.position.x + 10, cy), Vector2(box.position.x + 30, cy - 13), Vector2(box.position.x + 30, cy + 13)]), arrow)
+		PixelDraw.polygon(card, PackedVector2Array([Vector2(box.end.x - 10, cy), Vector2(box.end.x - 30, cy - 13), Vector2(box.end.x - 30, cy + 13)]), arrow)
 		if on and not covered:
 			UIKit.draw_focus(card, r, 14, t)
 	for i in _cells.size():
@@ -138,7 +138,7 @@ func draw_card(t: float) -> void:
 		var r := _cell_rect(i)
 		var on: bool = _cell_on(cell)
 		# On (web aria-pressed): a gold tile with a bright edge; off: the dark tile.
-		var sb := UIKit.panel(Color("b08a35") if on else Color("183642"), 10, Color("ffe08a") if on else Color("456371"))
+		var sb := UIKit.panel(UIKit.CURRENT if on else Color("183642"), 10, UIKit.COIN if on else Color("456371"))
 		if on:
 			sb.set_border_width_all(3)
 		card.draw_style_box(sb, r)
@@ -146,10 +146,10 @@ func draw_card(t: float) -> void:
 		if cell[2]:
 			PixelArt.rect(card, cell[2], UIKit.contain(cell[2], inner))
 		elif cell[3] == "star":
-			DeckTile.draw_mark_symbol(card, r.get_center(), 16.0, 1, Color("ffd46c"))
+			DeckTile.draw_mark_symbol(card, r.get_center(), 16.0, 1, UIKit.BOOST)
 		else:
 			var qw := d.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-			card.draw_string(d, Vector2(r.get_center().x - qw / 2.0, r.get_center().y + 14), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("ffd46c"))
+			card.draw_string(d, Vector2(r.get_center().x - qw / 2.0, r.get_center().y + 14), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.BOOST)
 		if focus_kind == "cell" and _items[sel][1] == i and not covered:
 			UIKit.draw_focus(card, r, 10, t)
 	# The focused icon's name (web title), the only text the icons have.

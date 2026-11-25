@@ -69,9 +69,9 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 	ci.draw_set_transform(pivot + Vector2(0, 2), deg_to_rad(angle), Vector2(s, s))
 	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color(0, 0, 0, 0.35))
 	ci.draw_set_transform(pivot, deg_to_rad(angle), Vector2(s, s))
-	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color("ece46c"))
-	ci.draw_polyline(PackedVector2Array(SHAFT + [SHAFT[0]]), Color("6d5a10"), 1.6, true)
-	ci.draw_colored_polygon(PackedVector2Array(SHINE), Color("fffbd0", 0.7))
+	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color("e6eef2"))
+	ci.draw_polyline(PackedVector2Array(SHAFT + [SHAFT[0]]), Color("3a4650"), 1.6, true)
+	ci.draw_colored_polygon(PackedVector2Array(SHINE), Color("ffffff", 0.7))
 	ci.draw_circle(Vector2.ZERO, 7.4, Color("c63a20"))
 	ci.draw_arc(Vector2.ZERO, 7.4, 0.0, TAU, 24, Color("5e1408"), 1.3, true)
 	ci.draw_circle(Vector2(-2, -2.2), 2.0, Color("f19a7a", 0.8))
@@ -91,4 +91,4 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 			PixelArt.rect(ci, icon, UIKit.contain(icon, Rect2(cx - size / 2.0, y + (56.0 - size) / 2.0, size, size)), Color(1, 1, 1, a))
 		var label := "HEADS" if is_heads else "TAILS"
 		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		ci.draw_string(f, Vector2(cx - lw / 2.0, y + 56.0 + 34.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff0c2", a))
+		ci.draw_string(f, Vector2(cx - lw / 2.0, y + 56.0 + 34.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(UIKit.NAME, a))

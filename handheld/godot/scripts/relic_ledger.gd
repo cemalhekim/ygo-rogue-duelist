@@ -99,7 +99,7 @@ func draw_card(t: float) -> void:
 			var c := "×%d" % int(e.count)
 			var w := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 10.0
 			card.draw_rect(Rect2(box.end.x - w, box.position.y - 4, w, 28), Color("102632eb"))
-			card.draw_string(f, Vector2(box.end.x - w + 5, box.position.y + 18), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ffe7a3"))
+			card.draw_string(f, Vector2(box.end.x - w + 5, box.position.y + 18), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.COIN)
 		if i == sel and not covered and not busy:
 			UIKit.draw_focus(card, box, 10, t)
 	if pages() > 1:
@@ -133,7 +133,7 @@ func _draw_level(box: Rect2, level: int, t: float) -> void:
 	var badge := Rect2(box.position.x, box.position.y + 8, 120, 60)
 	card.draw_style_box(UIKit.panel(cols[0], 10, cols[1]), badge)
 	var d := UIKit.font("display")
-	card.draw_string(d, Vector2(badge.position.x + 12, badge.position.y + 42), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.TEXT)
+	card.draw_string(UIKit.font("text"), Vector2(badge.position.x + 12, badge.position.y + 42), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.TEXT)
 	card.draw_string(d, Vector2(badge.position.x + 64, badge.position.y + 46), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 	card.draw_string(d, Vector2(badge.end.x + 16, badge.position.y + 30), "Challenge level", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
 	var rows: Array = []

@@ -84,7 +84,7 @@ func _draw() -> void:
 		sb.set_corner_radius_all(6)
 		sb.bg_color = Color("102632")
 		sb.set_border_width_all(1)
-		sb.border_color = CURSE_LINE if it.kind != "relic" else Color("ebce78", 0.7)
+		sb.border_color = CURSE_LINE if it.kind != "relic" else Color(UIKit.TIER.super, 0.7)
 		draw_style_box(sb, r)
 		if tex:
 			var dim := Color(1, 1, 1, 0.45) if it.kind == "relic" and negated else Color.WHITE
@@ -102,7 +102,7 @@ func _badge(text: String, r: Rect2) -> void:
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0
 	var box := Rect2(r.end.x - w, r.position.y - 4.0, w, fs + 4.0)
 	draw_rect(box, Color("102632eb"))
-	draw_string(f, Vector2(box.position.x + 3, box.position.y + fs - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffe7a3"))
+	draw_string(f, Vector2(box.position.x + 3, box.position.y + fs - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.COIN)
 
 ## The focusable icons for the duel's focus: [{key, p, loc, seq, pile, rect}].
 func focus_items() -> Array:

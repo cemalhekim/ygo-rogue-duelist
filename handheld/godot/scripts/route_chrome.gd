@@ -52,7 +52,7 @@ func _draw_tools() -> void:
 	if not boss:
 		var coins := RouteRules.coin_label(run.get("gold", 0))
 		var cw := d.get_string_size(coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		draw_string(d, Vector2(x - cw, base + 2), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("ffe08a"))
+		draw_string(d, Vector2(x - cw, base + 2), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.COIN)
 		var icon := Backend.texture("assets/ui/coins.png")
 		if icon:
 			PixelArt.rect(self, icon, Rect2(x - cw - 52, 40, 44, 44))
@@ -69,17 +69,17 @@ func _draw_banner() -> void:
 	draw_style_box(UIKit.panel(Color("2a0f18e6"), 14, Color(Color("d9774f"), 0.45)), r)
 	var glow := 0.5 + 0.2 * sin(_t * 2.0)
 	UIKit.draw_fade(self, Rect2(r.position.x + 8, r.position.y + r.size.y * 0.4, r.size.x - 16, r.size.y * 0.6 - 4), Color(Color("ff5a2a"), 0.18 * glow))
-	UIKit.draw_outlined(self, UIKit.font("display"), "BOSS DUEL", r.get_center().x, r.position.y + 48, 800, 48, Color("ffd7a0"), 24)
+	UIKit.draw_outlined(self, UIKit.font("display"), "BOSS DUEL", r.get_center().x, r.position.y + 48, 800, 48, UIKit.NOTICE, 24)
 
 ## web .boss-economy: the wallet (YOUR COINS and the amount) left of the reroll button.
 func _draw_economy() -> void:
 	var r := ECONOMY
 	draw_style_box(UIKit.panel(Color("05080fee"), 14, Color(Color("b58753"), 0.25)), r)
 	var wallet := Rect2(r.get_center().x - 330, r.position.y + 14, 300, 72)
-	draw_style_box(UIKit.panel(Color("1f2030e8"), 12, Color(Color("efca79"), 0.35)), wallet)
+	draw_style_box(UIKit.panel(Color("1f2030e8"), 12, Color(UIKit.NAME, 0.35)), wallet)
 	var icon := Backend.texture("assets/ui/coins.png")
 	if icon:
 		PixelArt.rect(self, icon, Rect2(wallet.position.x + 14, wallet.position.y + 12, 48, 48))
 	var d := UIKit.font("display")
-	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 30), "YOUR COINS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
-	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 64), RouteRules.coin_label(run.get("gold", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("ffe08a"))
+	draw_string(UIKit.font("text"), Vector2(wallet.position.x + 76, wallet.position.y + 30), "YOUR COINS", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
+	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 64), RouteRules.coin_label(run.get("gold", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, UIKit.COIN)

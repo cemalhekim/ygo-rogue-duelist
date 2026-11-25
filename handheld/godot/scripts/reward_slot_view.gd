@@ -8,7 +8,7 @@ extends Control
 signal landed(slot: int)
 
 const RATIO := 420.0 / 288.0
-const TIER_COLORS := {"common": [Color("9fb4bf"), Color("1b2a33")], "rare": [Color("ffe399"), Color("241003")], "ultra": [Color("b8feff"), Color("231139")]}
+const TIER_COLORS := {"common": [Color("9fb4bf"), Color("1b2a33")], "rare": [UIKit.TIER.rare, Color("0a1a33")], "ultra": [Color("b8feff"), Color("231139")]}
 
 var slot := 0
 ## A card id, or a deck index into the offer's source.
@@ -121,15 +121,15 @@ func _draw() -> void:
 		"waiting":
 			var back := _tex("assets/card-back.jpg")
 			if back:
-				PixelArt.rect(self, back, cr)
+				PixelDraw.card(self, back, cr)
 			draw_rect(Rect2(cr.position.x, cr.get_center().y - 36, cr.size.x, 72), Color(0.02, 0.06, 0.09, 0.78))
-			UIKit.draw_outlined(self, UIKit.font("display"), "SPIN", cr.get_center().x, cr.get_center().y + 18, cr.size.x - 20, 52, Color("ffe08a"), 24)
+			UIKit.draw_outlined(self, UIKit.font("display"), "SPIN", cr.get_center().x, cr.get_center().y + 18, cr.size.x - 20, 52, UIKit.COIN, 24)
 		"spinning":
 			_draw_reel(cr)
 		"landed":
 			var face := _tex(image)
 			if face:
-				PixelArt.rect(self, face, UIKit.contain(face, cr) if portrait else cr)
+				PixelDraw.card(self, face, UIKit.contain(face, cr) if portrait else cr)
 			# web .performance-mode .reward-slot.ultra-reward .reward-card::before/::after: no light sweep.
 			if tier == "ultra" and not GameSettings.lite():
 				_draw_sweep(cr)
@@ -141,7 +141,7 @@ func _draw() -> void:
 		var f := UIKit.font("name")
 		var fs := UIKit.fit_line(f, name, size.x - 24, 28, 18)
 		var w := minf(f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, size.x - 24)
-		var ink := Color("fff0a9") if state == "landed" and tier == "ultra" else UIKit.TEXT
+		var ink := UIKit.TIER.ultra if state == "landed" and tier == "ultra" else UIKit.TEXT
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 24), name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, ink)
 	if chosen:
 		var sb := PixelBox.new()
@@ -172,8 +172,8 @@ func _draw_reel(cr: Rect2) -> void:
 		if tex:
 			UIKit.draw_clipped(self, tex, dest, cr, Color(1, 1, 1, 0.92))
 	var c := cr.get_center()
-	draw_colored_polygon(PackedVector2Array([Vector2(c.x - 14, cr.position.y), Vector2(c.x + 14, cr.position.y), Vector2(c.x, cr.position.y + 22)]), Color("ffe08a"))
-	draw_colored_polygon(PackedVector2Array([Vector2(c.x - 14, cr.end.y), Vector2(c.x + 14, cr.end.y), Vector2(c.x, cr.end.y - 22)]), Color("ffe08a"))
+	PixelDraw.polygon(self, PackedVector2Array([Vector2(c.x - 14, cr.position.y), Vector2(c.x + 14, cr.position.y), Vector2(c.x, cr.position.y + 22)]), UIKit.COIN)
+	PixelDraw.polygon(self, PackedVector2Array([Vector2(c.x - 14, cr.end.y), Vector2(c.x + 14, cr.end.y), Vector2(c.x, cr.end.y - 22)]), UIKit.COIN)
 
 func _draw_rarity(cr: Rect2) -> void:
 	if portrait:
@@ -186,7 +186,7 @@ func _draw_rarity(cr: Rect2) -> void:
 	var sb := UIKit.panel(cols[0], 17, Color(1, 1, 1, 0.3))
 	sb.shadow_size = 4
 	draw_style_box(sb, box)
-	draw_string(d, Vector2(box.position.x + 14, box.position.y + 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, cols[1])
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 14, box.position.y + 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, cols[1])
 
 func _draw_sweep(cr: Rect2) -> void:
 	var p := fmod(_t * 0.5, 1.5) - 0.25

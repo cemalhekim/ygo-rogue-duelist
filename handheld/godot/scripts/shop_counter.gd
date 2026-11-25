@@ -90,15 +90,15 @@ func _draw_balance() -> void:
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
 		PixelArt.rect(self, coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46))
-	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color("ffe185"))
+	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.COIN)
 
 func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 	var k: float = _punch[which].value
 	var box := Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
-	var face := Color("2c6587") if which == "edit" else Color("1d6f5f")
+	var face := Color("2c6587") if which == "edit" else UIKit.PRIMARY
 	if not on:
 		face = Color("2a3338")
-	draw_style_box(UIKit.panel(face, 12, Color("8fd3f0") if on and which == "edit" else (Color("9be8cf") if on else Color(1, 1, 1, 0.1))), box)
+	draw_style_box(UIKit.panel(face, 12, Color("8fd3f0") if on and which == "edit" else (UIKit.PRIMARY_EDGE if on else Color(1, 1, 1, 0.1))), box)
 	var d := UIKit.font("display")
 	var ink := UIKit.TEXT if on else UIKit.MUTED
 	if which == "edit":
@@ -128,15 +128,15 @@ func _draw_next() -> void:
 	var shadow := PackedVector2Array()
 	for v in p:
 		shadow.append(v + Vector2(0, 5))
-	draw_colored_polygon(shadow, Color(0, 0, 0, 0.5))
-	draw_colored_polygon(p, Color("b8463a") if next_on else Color("2a3338"))
+	PixelDraw.polygon(self, shadow, Color(0, 0, 0, 0.5))
+	PixelDraw.polygon(self, p, Color("b8463a") if next_on else Color("2a3338"))
 	var ink := Color("fff2cf") if next_on else UIKit.MUTED
 	var sc := c + Vector2(-s.x * 0.12, 0)
 	var r := s.x * 0.2
-	draw_line(sc + Vector2(-r, -r), sc + Vector2(r, r), ink, 6.0, true)
-	draw_line(sc + Vector2(r, -r), sc + Vector2(-r, r), ink, 6.0, true)
-	draw_line(sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, 5.0, true)
-	draw_line(sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, 5.0, true)
+	PixelDraw.line(self, sc + Vector2(-r, -r), sc + Vector2(r, r), ink, maxi(1, roundi((6.0) / 3.0)))
+	PixelDraw.line(self, sc + Vector2(r, -r), sc + Vector2(-r, r), ink, maxi(1, roundi((6.0) / 3.0)))
+	PixelDraw.line(self, sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, maxi(1, roundi((5.0) / 3.0)))
+	PixelDraw.line(self, sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, maxi(1, roundi((5.0) / 3.0)))
 	if next_on and glyphs:
 		UIKit.draw_prompt(self, "start", Rect2(next_rect.position.x - 18, next_rect.position.y - 18, 52, 52))
 
@@ -161,8 +161,8 @@ func _draw_bubble() -> void:
 	var ink := Color(Color("2b1a0e"), a)
 	if beside:
 		var ty := box.position.y + 24
-		draw_colored_polygon(PackedVector2Array([Vector2(box.position.x, ty - 10), Vector2(box.position.x, ty + 10), Vector2(box.position.x - 14, ty)]), ink)
+		PixelDraw.polygon(self, PackedVector2Array([Vector2(box.position.x, ty - 10), Vector2(box.position.x, ty + 10), Vector2(box.position.x - 14, ty)]), ink)
 	else:
 		var tail := clampf(keeper_rect.get_center().x, box.position.x + 14, box.end.x - 14)
-		draw_colored_polygon(PackedVector2Array([Vector2(tail - 10, box.end.y), Vector2(tail + 10, box.end.y), Vector2(tail, box.end.y + 14)]), ink)
+		PixelDraw.polygon(self, PackedVector2Array([Vector2(tail - 10, box.end.y), Vector2(tail + 10, box.end.y), Vector2(tail, box.end.y + 14)]), ink)
 	UIKit.draw_block(self, f, box.grow(-12), bubble, fs, Color(Color("2b1a0e"), a), HORIZONTAL_ALIGNMENT_CENTER, false, 18)

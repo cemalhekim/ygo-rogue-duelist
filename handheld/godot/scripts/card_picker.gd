@@ -70,7 +70,7 @@ func draw_result(i: int, r: Rect2, _t: float) -> void:
 		_tex[id] = Game.card_texture(id)
 	var tex: Texture2D = _tex[id]
 	if tex:
-		PixelArt.rect(card, tex, r)
+		PixelDraw.card(card, tex, r)
 	if picked != null and int(picked) == id:
 		var sb := PixelBox.new()
 		sb.draw_center = false

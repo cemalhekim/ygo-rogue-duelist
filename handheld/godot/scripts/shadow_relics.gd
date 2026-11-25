@@ -64,7 +64,7 @@ func _draw() -> void:
 	var line := "Choose 1. Its benefit and drawback last for this run." if picked.is_empty() else "Champion Trophy: choose 1 more, or skip it."
 	UIKit.draw_block(self, f, Rect2(160, 230, 1600, 40), line, 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	var standing := "%s LP · %s coins" % [RouteRules.thousands(int(r.get("lp", 0))), RouteRules.thousands(int(r.get("gold", 0)))]
-	UIKit.draw_block(self, f, Rect2(160, 272, 1600, 36), standing, 26, Color("ffe185"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	UIKit.draw_block(self, f, Rect2(160, 272, 1600, 36), standing, 26, UIKit.COIN, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	var opts := _options()
 	for i in opts.size():
 		var box := _box(i)

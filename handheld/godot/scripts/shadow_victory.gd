@@ -41,7 +41,7 @@ func _draw() -> void:
 			var tip := c + Vector2(cos(ang), sin(ang)) * 1400.0
 			var side := Vector2(-sin(ang), cos(ang)) * 160.0
 			draw_colored_polygon(PackedVector2Array([c, tip + side, tip - side]), Color(0.62, 0.36, 0.95, 0.16 * a))
-	draw_circle(c, 360, Color(0.55, 0.25, 0.85, 0.22 * a))
+	PixelDraw.disc(self, c, 360, Color(0.55, 0.25, 0.85, 0.22 * a))
 	var f := UIKit.font("display")
 	var pulse := 1.0 + (0.02 * sin(_t * 3.0) if not GameSettings.reduced_motion() else 0.0)
 	UIKit.draw_outlined(self, f, "You Have Conquered the Shadow Realm", 960, 500, 1600, int(96 * pulse), Color(0.93, 0.86, 1.0, a), 40)

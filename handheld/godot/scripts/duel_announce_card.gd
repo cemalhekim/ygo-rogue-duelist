@@ -174,7 +174,7 @@ func draw_card(_time: float) -> void:
 		if not _textures.has(path):
 			_textures[path] = Backend.texture(path)
 		if _textures[path]:
-			PixelArt.rect(card, _textures[path], Rect2(r.position + Vector2(8, 4), Vector2(56.0 / DuelCard.RATIO, 56)))
+			PixelDraw.card(card, _textures[path], Rect2(r.position + Vector2(8, 4), Vector2(56.0 / DuelCard.RATIO, 56)))
 		var name := str(e.get("name", ""))
 		var fs := UIKit.fit_line(tf, name, r.size.x - 70, 26, 18)
 		card.draw_string(tf, Vector2(r.position.x + 62, r.get_center().y + fs * 0.36), name, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 70, fs, UIKit.TEXT)

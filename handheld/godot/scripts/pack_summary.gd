@@ -131,7 +131,7 @@ func _draw() -> void:
 	for h in _heads:
 		var r: Rect2 = h[1]
 		var fs := UIKit.fit_line(f, h[0], r.size.x, 28, 18)
-		draw_string(f, Vector2(r.position.x, r.position.y + 30), h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffe3a2"))
+		draw_string(f, Vector2(r.position.x, r.position.y + 30), h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	if pages > 1:
 		# Page n/m with its LT/RT prompts, left of the Close button.
 		var text := "Page %d/%d" % [page + 1, pages]

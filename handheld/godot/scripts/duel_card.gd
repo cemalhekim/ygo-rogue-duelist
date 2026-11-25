@@ -38,7 +38,7 @@ var excess := false:
 			_dirty = true
 var sway := 0.0
 var sway_at := Vector2.ZERO
-const POWER := [Color.WHITE, Color("ffd27a"), Color("ffab3d"), Color("ff7a2a"), Color("9fdcff"), Color("e6f7ff")]
+const POWER := [Color.WHITE, Color("9fffcf"), Color("ff9de2"), Color("ff6a6a"), Color("9fdcff"), Color("e6f7ff")]
 ## The card has a legal action now (web .zone.selectable rim: a pale gold glow).
 var glow := false:
 	set(v):
@@ -173,24 +173,17 @@ func _draw() -> void:
 	var squash := clampf(absf(flip.value), 0.03, 1.0)
 	draw_set_transform(Vector2.ZERO, turn.value * PI / 2.0, Vector2(squash, 1.0))
 	var r := Rect2(-pic / 2.0, pic)
+	r = PixelDraw.snap_rect(r)
 	if glow:
-		var rim := PixelBox.new()
-		rim.bg_color = Color(0, 0, 0, 0)
-		rim.set_corner_radius_all(4)
-		rim.set_border_width_all(3)
-		rim.border_color = Color("fff4b8")
-		rim.shadow_color = Color("fff4b8", 0.75)
-		rim.shadow_size = 10
-		draw_style_box(rim, r.grow(2.0))
-	draw_rect(Rect2(r.position + Vector2(0, 3), r.size), Color(0, 0, 0, 0.45))
+		# Selectable: a light ring of blocks two blocks out (never gold: gold is the focus frame).
+		PixelDraw.ring(self, r.grow(3 * UIKit.PX), 2 * UIKit.PX, 1, Color(UIKit.CURRENT_EDGE, 0.9))
 	var tex := _face if face_up else _back
 	if flip.value < 0.0 and _old != null:
 		tex = _old
-	if tex:
-		PixelArt.rect(self, tex, r)
+	PixelDraw.card(self, tex, r, clampf((scl.value - 1.0) * 6.0, 0.0, 1.0))
 	if excess:
-		# web .hand.fx-overflow > .fx-excess > img: a 2 px red outline just inside the card.
-		draw_rect(r.grow(-1.0), Color("ff4a4a"), false, 2.0)
+		# web .hand.fx-overflow > .fx-excess > img: a red outline just inside the card (one block).
+		PixelDraw.ring(self, r, UIKit.PX, 0, Color("ff4a4a"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not stats.is_empty():
 		_draw_stats(Rect2(-b / 2.0, b))
@@ -211,8 +204,7 @@ func _draw_level(at: Vector2) -> void:
 		PixelArt.rect(self, star, Rect2(at, Vector2(20, 20)))
 	var f := UIKit.font("text")
 	var text := str(level_note)
-	draw_string_outline(f, at + Vector2(23, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.9))
-	draw_string(f, at + Vector2(23, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("ffe39b"))
+	UIKit.outline_string(self, f, at + Vector2(23, 18), text, UIKit.T_S, UIKit.NAME, Color(0, 0, 0, 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 ## web .zone .power: "ATK / DEF" on a dark strip at the zone's foot; a raised ATK green, a lowered one red.
 func _draw_stats(box: Rect2) -> void:
@@ -223,7 +215,7 @@ func _draw_stats(box: Rect2) -> void:
 	var fs := UIKit.fit_line(f, atk + sep + def, box.size.x - 6, 22, 18)
 	var h := fs + 6.0
 	var strip := Rect2(box.position.x, box.end.y - h, box.size.x, h)
-	draw_rect(strip, Color("071011d9"))
+	draw_rect(PixelDraw.snap_rect(strip), Color("071011d9"))
 	var w := f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var x := strip.get_center().x - w / 2.0
 	var base_y := strip.position.y + (h + fs * 0.7) / 2.0
@@ -242,9 +234,9 @@ func _draw_stats(box: Rect2) -> void:
 ## web .card-counter: a gold-bordered chip.
 func _draw_chip(text: String, at: Vector2) -> float:
 	var f := UIKit.font("text")
-	var fs := 18
+	var fs := UIKit.T_S
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0
 	var r := Rect2(at, Vector2(w, fs + 8.0))
-	draw_style_box(UIKit.panel(Color("172330eb"), 5, Color("ffe291")), r)
-	draw_string(f, at + Vector2(6, fs + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffe291"))
+	draw_style_box(UIKit.panel(Color("172330eb"), 5, UIKit.NAME), r)
+	draw_string(f, at + Vector2(6, fs + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	return r.size.y

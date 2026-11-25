@@ -270,8 +270,8 @@ func _draw_zone_frame(r: Rect2, p: int) -> void:
 ## web .locked-zone: a red cross.
 func _draw_cross(r: Rect2) -> void:
 	var c := Color("e05a5a", 0.85)
-	draw_line(r.position, r.end, c, 3.0, true)
-	draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), c, 3.0, true)
+	PixelDraw.line(self, r.position, r.end, c, maxi(1, roundi((3.0) / 3.0)))
+	PixelDraw.line(self, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), c, maxi(1, roundi((3.0) / 3.0)))
 
 func _draw_pile(p: int, kind: String) -> void:
 	var r := pile_rect(p, kind)
@@ -279,7 +279,7 @@ func _draw_pile(p: int, kind: String) -> void:
 	sb.bg_color = Color("062b36b3")
 	sb.set_corner_radius_all(5)
 	sb.set_border_width_all(2)
-	sb.border_color = Color("d9bd66")
+	sb.border_color = Color("5f8796")
 	draw_style_box(sb, r)
 	var pk := str(p) + kind
 	if pile_glow.get(pk, false):
@@ -287,7 +287,7 @@ func _draw_pile(p: int, kind: String) -> void:
 		rim.bg_color = Color(0, 0, 0, 0)
 		rim.set_corner_radius_all(6)
 		rim.set_border_width_all(3)
-		rim.border_color = Color("fff4b8")
+		rim.border_color = UIKit.CURRENT_EDGE
 		rim.shadow_color = Color("fff4b8", 0.75)
 		rim.shadow_size = 10
 		draw_style_box(rim, r.grow(2.0))
@@ -301,19 +301,18 @@ func _draw_pile(p: int, kind: String) -> void:
 		var pic := Rect2(r.get_center() - Vector2(w, w * DuelCard.RATIO) / 2.0, Vector2(w, w * DuelCard.RATIO))
 		# web .zone.pile.stacked: a Deck of more than 10 cards shows its thickness.
 		if kind == "deck" and count > 10:
-			for k in [6.0, 3.0]:
-				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(0.05, 0.08, 0.1, 0.9))
-				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(1, 1, 1, 0.25), false, 1.0)
-		PixelArt.rect(self, tex, pic)
+			for k in [2.0 * UIKit.PX, UIKit.PX]:
+				PixelDraw.panel(self, Rect2(pic.position + Vector2(k, -k), pic.size), Color(0.05, 0.08, 0.1, 0.95), UIKit.EDGE, 2)
+		PixelDraw.card(self, tex, PixelDraw.snap_rect(pic))
 	var f := UIKit.font("display")
 	var text := str(count)
-	var w2 := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-	var at := Vector2(r.get_center().x - w2 / 2.0, r.position.y + r.size.y * 0.5 + 10)
-	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 6, Color(0, 0, 0, 0.9))
+	var cs := UIKit.fit_line(f, text, r.size.x - 12, UIKit.D_M, UIKit.D_S)
+	var w2 := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x
+	var at := Vector2(r.get_center().x - w2 / 2.0, r.position.y + r.size.y * 0.5 + cs * 0.3)
 	var ink := Color.WHITE
 	if p == 0 and kind == "deck" and deck_warn != "":
-		ink = Color("ffc74a") if deck_warn == "warn" else Color("ff4d4d")
-	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, ink)
+		ink = UIKit.WARN if deck_warn == "warn" else UIKit.BAD
+	UIKit.outline_string(self, f, at, text, cs, ink)
 	var name: String = PILE_NAMES[kind]
 	var strip := Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
 	draw_rect(strip, Color("03151bdf"))
@@ -333,14 +332,16 @@ func _draw_phases() -> void:
 		var r := phase_rect(i)
 		var sb := PixelBox.new()
 		sb.set_corner_radius_all(4)
-		sb.bg_color = Color("f8f275") if active else Color("6d8796")
+		sb.bg_color = UIKit.CURRENT if active else Color("6d8796")
 		if active:
-			sb.shadow_color = Color("ffff88", 0.8)
+			sb.shadow_color = Color(UIKit.CURRENT_EDGE, 0.8)
+			sb.border_color = UIKit.CURRENT_EDGE
+			sb.set_border_width_all(3)
 			sb.shadow_size = 9
 		draw_style_box(sb, r)
 		var fs := UIKit.fit_line(f, label, r.size.x - 8, 32, 18)
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(f, Vector2(r.get_center().x - w / 2.0, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("168a8e") if active else Color("163344"))
+		draw_string(f, Vector2(r.get_center().x - w / 2.0, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE if active else Color("163344"))
 
 ## The field's focusable places: occupied zones and every pile. [{key, p, loc, seq, pile, rect}]
 func items() -> Array:

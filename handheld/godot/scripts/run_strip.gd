@@ -25,10 +25,10 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_style_box(UIKit.panel(Color(0.03, 0.09, 0.12, 0.8), 14, Color(Color("efca79"), 0.25)), r)
+	draw_style_box(UIKit.panel(Color(0.03, 0.09, 0.12, 0.8), 14, Color(UIKit.NAME, 0.25)), r)
 	var d := UIKit.font("display")
 	var cy := size.y / 2.0
-	draw_string(d, Vector2(28, cy + 12), "VICTORIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color("efca79"))
+	draw_string(d, Vector2(28, cy + 12), "VICTORIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.NAME)
 	var wins := 0
 	var at := -1
 	for i in marks.size():
@@ -54,24 +54,24 @@ func _draw() -> void:
 		return
 	var step := (x1 - x0) / (n - 1)
 	var done := (n - 1) if at < 0 else at
-	draw_line(Vector2(x0, cy), Vector2(x1, cy), Color(1, 1, 1, 0.16), 6.0, true)
-	draw_line(Vector2(x0, cy), Vector2(x0 + step * done, cy), Color("c79a45"), 6.0, true)
+	PixelDraw.line(self, Vector2(x0, cy), Vector2(x1, cy), Color(1, 1, 1, 0.16), maxi(1, roundi((6.0) / 3.0)))
+	PixelDraw.line(self, Vector2(x0, cy), Vector2(x0 + step * done, cy), UIKit.IN_DECK, maxi(1, roundi((6.0) / 3.0)))
 	for i in n:
 		var m: Dictionary = marks[i]
 		var c := Vector2(x0 + step * i, cy)
-		var fill: Color = {"won": Color("efca79"), "lost": Color("c0425a"), "next": Color("17394a"), "ahead": Color("17394a")}[m.state]
-		var edge := Color("ffd54a") if m.state == "next" else (Color("f7e2ad") if m.state == "won" else Color(1, 1, 1, 0.35))
+		var fill: Color = {"won": UIKit.IN_DECK, "lost": Color("c0425a"), "next": Color("17394a"), "ahead": Color("17394a")}[m.state]
+		var edge := UIKit.CURRENT_EDGE if m.state == "next" else (Color("d8fff0") if m.state == "won" else Color(1, 1, 1, 0.35))
 		var s := 15.0 if m.boss else 12.0
 		if m.state == "next":
 			var glow := 0.4 + 0.3 * sin(_t * 4.0)
-			draw_circle(c, s + 9.0, Color(Color("ffd54a"), glow * 0.35))
+			PixelDraw.disc(self, c, s + 9.0, Color(UIKit.CURRENT, glow * 0.35))
 		if m.boss:
 			var pts := PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)])
-			draw_colored_polygon(pts, fill)
+			PixelDraw.polygon(self, pts, fill)
 			pts.append(pts[0])
-			draw_polyline(pts, edge, 3.0, true)
+			PixelDraw.polyline(self, pts, edge, maxi(1, roundi((3.0) / 3.0)))
 		else:
-			draw_circle(c, s, fill)
-			draw_arc(c, s, 0, TAU, 32, edge, 3.0, true)
+			PixelDraw.disc(self, c, s, fill)
+			PixelDraw.circle_ring(self, c, s, maxi(1, roundi((3.0) / 3.0)), edge)
 	if focused:
 		UIKit.draw_focus(self, r, 14, _t)

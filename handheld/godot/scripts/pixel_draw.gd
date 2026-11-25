@@ -97,24 +97,27 @@ static func panel_rid(ci: RID, r: Rect2, fill_color: Color, border: Color, s: in
 
 ## A stepped disc (pips, coin tosses, A/B/X/Y glyphs): one rect per block row, `d` blocks across.
 static func disc(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
-	var n := maxi(1, int(roundf(radius * 2.0 / P)))
-	var x0 := snap(center.x - n * P / 2.0)
-	var y0 := snap(center.y - n * P / 2.0)
+	# Big glows use bigger blocks (one per 120 px of radius) so a disc stays a few dozen rects.
+	var b := P * maxf(1.0, floorf(radius / 120.0))
+	var n := maxi(1, int(roundf(radius * 2.0 / b)))
+	var x0 := snap(center.x - n * b / 2.0)
+	var y0 := snap(center.y - n * b / 2.0)
 	var rr := n / 2.0
 	for i in n:
 		var dy := i + 0.5 - rr
 		var half := floorf(sqrt(maxf(0.0, rr * rr - dy * dy)) + 0.35)
 		if half <= 0.0:
 			continue
-		ci.draw_rect(Rect2(x0 + (rr - half) * P, y0 + i * P, half * 2.0 * P, P), color)
+		ci.draw_rect(Rect2(x0 + (rr - half) * b, y0 + i * b, half * 2.0 * b, b), color)
 
 ## A stepped ring (open circle) `t` blocks thick, e.g. progress rings and target markers.
 static func circle_ring(ci: CanvasItem, center: Vector2, radius: float, t: int, color: Color) -> void:
-	var n := maxi(2, int(roundf(radius * 2.0 / P)))
-	var x0 := snap(center.x - n * P / 2.0)
-	var y0 := snap(center.y - n * P / 2.0)
+	var b := P * maxf(1.0, floorf(radius / 120.0))
+	var n := maxi(2, int(roundf(radius * 2.0 / b)))
+	var x0 := snap(center.x - n * b / 2.0)
+	var y0 := snap(center.y - n * b / 2.0)
 	var ro := n / 2.0
-	var ri := maxf(0.0, ro - t)
+	var ri := maxf(0.0, ro - maxf(1.0, roundf(t * P / b)))
 	for i in n:
 		var dy := i + 0.5 - ro
 		var outer := floorf(sqrt(maxf(0.0, ro * ro - dy * dy)) + 0.35)
@@ -122,10 +125,10 @@ static func circle_ring(ci: CanvasItem, center: Vector2, radius: float, t: int, 
 		if outer <= 0.0:
 			continue
 		if inner <= 0.0:
-			ci.draw_rect(Rect2(x0 + (ro - outer) * P, y0 + i * P, outer * 2.0 * P, P), color)
+			ci.draw_rect(Rect2(x0 + (ro - outer) * b, y0 + i * b, outer * 2.0 * b, b), color)
 		else:
-			ci.draw_rect(Rect2(x0 + (ro - outer) * P, y0 + i * P, (outer - inner) * P, P), color)
-			ci.draw_rect(Rect2(x0 + (ro + inner) * P, y0 + i * P, (outer - inner) * P, P), color)
+			ci.draw_rect(Rect2(x0 + (ro - outer) * b, y0 + i * b, (outer - inner) * b, b), color)
+			ci.draw_rect(Rect2(x0 + (ro + inner) * b, y0 + i * b, (outer - inner) * b, b), color)
 
 ## A pill (fully stepped ends): a panel whose corner steps follow its height.
 static func pill(ci: CanvasItem, r: Rect2, fill_color: Color, border: Color = Color(0, 0, 0, 0)) -> void:
@@ -141,8 +144,12 @@ static func divider(ci: CanvasItem, from: Vector2, to: Vector2, color: Color) ->
 ## A straight pixel line between two points as a row of blocks (arrows, aim lines, rays): no anti-aliasing.
 static func line(ci: CanvasItem, a: Vector2, b: Vector2, color: Color, blocks: int = 1) -> void:
 	var d := b - a
-	var n := int(maxf(absf(d.x), absf(d.y)) / P)
 	var sz := Vector2.ONE * P * blocks
+	if absf(d.y) < 0.5 or absf(d.x) < 0.5:
+		var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - sz / 2.0
+		ci.draw_rect(snap_rect(Rect2(lo, d.abs() + sz)), color)
+		return
+	var n := int(maxf(absf(d.x), absf(d.y)) / P)
 	for i in n + 1:
 		var p := a + d * (float(i) / maxf(1.0, n))
 		ci.draw_rect(Rect2(Vector2(snap(p.x), snap(p.y)) - sz / 2.0, sz), color)
@@ -182,7 +189,57 @@ static func card_over(ci: CanvasItem, r: Rect2, edge: Color = UIKit.KEYLINE) -> 
 
 ## A card picture with its pixel frame (shadow, picture through PixelArt, outline).
 static func card(ci: CanvasItem, tex: Texture2D, r: Rect2, lift: float = 0.0, modulate: Color = Color.WHITE) -> void:
+	r = snap_rect(r)
 	card_under(ci, r, lift, 0.55 * modulate.a)
 	if tex:
 		PixelArt.rect(ci, tex, r, modulate)
 	card_over(ci, r, Color(UIKit.KEYLINE, modulate.a))
+
+## A filled polygon as block rows (scanline over the block grid, even-odd): arrows, triangles, stars, bubble tails.
+## Bigger shapes use bigger blocks (one more per 240 px of height) so the row count stays small.
+static func polygon(ci: CanvasItem, pts: PackedVector2Array, color: Color) -> void:
+	var n := pts.size()
+	if n < 3:
+		return
+	var lo := pts[0].y
+	var hi := pts[0].y
+	for p in pts:
+		lo = minf(lo, p.y)
+		hi = maxf(hi, p.y)
+	var b := P * maxf(1.0, floorf((hi - lo) / 240.0))
+	var y := floorf(lo / b) * b
+	var xs := PackedFloat32Array()
+	while y < hi:
+		var cy := y + b / 2.0
+		xs.clear()
+		for i in n:
+			var a := pts[i]
+			var c := pts[(i + 1) % n]
+			if (a.y <= cy and c.y > cy) or (c.y <= cy and a.y > cy):
+				xs.append(a.x + (cy - a.y) / (c.y - a.y) * (c.x - a.x))
+		xs.sort()
+		for k in range(0, xs.size() - 1, 2):
+			var x0 := roundf(xs[k] / b) * b
+			var x1 := roundf(xs[k + 1] / b) * b
+			if x1 > x0:
+				ci.draw_rect(Rect2(x0, y, x1 - x0, b), color)
+		y += b
+
+## An open (or closed, when the first point is repeated) line through points, `blocks` thick.
+static func polyline(ci: CanvasItem, pts: PackedVector2Array, color: Color, blocks: int = 1) -> void:
+	for i in pts.size() - 1:
+		line(ci, pts[i], pts[i + 1], color, blocks)
+
+## A gradient as flat bands: `steps` vertical strips (across) or horizontal strips (down) from `a` to `b`.
+static func bands(ci: CanvasItem, r: Rect2, a: Color, b: Color, steps: int = 4, across: bool = false) -> void:
+	r = snap_rect(r)
+	var span := r.size.x if across else r.size.y
+	var at := 0.0
+	for i in steps:
+		var next := snap(span * (i + 1) / steps) if i < steps - 1 else span
+		var c := a.lerp(b, float(i) / maxf(1.0, steps - 1))
+		if across:
+			ci.draw_rect(Rect2(r.position.x + at, r.position.y, next - at, r.size.y), c)
+		else:
+			ci.draw_rect(Rect2(r.position.x, r.position.y + at, r.size.x, next - at), c)
+		at = next

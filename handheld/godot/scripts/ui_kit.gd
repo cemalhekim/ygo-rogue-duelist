@@ -26,7 +26,15 @@ const CURRENT_EDGE := Color("8fe6f2")
 const NAME := Color("a9dcff")
 const GOOD := Color("62d17a")
 const BAD := Color("ef5f5f")
-## A gain / stat-up / bonus value (was amber).
+## A warning that is not yet bad (low deck, low LP): orange, clearly apart from the focus gold.
+const WARN := Color("ff8f52")
+## Coins, prices and coin totals: money green (never gold).
+const COIN := Color("8ff0b0")
+## Refusals and notices (was peach): a light red.
+const NOTICE := Color("ffb3b3")
+## In the Deck / owned / done marks (teal, matching the stack pips).
+const IN_DECK := Color("72deb1")
+## A gain / stat-up / bonus value, favourites and the Yes mark (was amber).
 const BOOST := Color("ff9de2")
 ## Rarity tiers: a tier colour for pills and sparkle (never a solid gold frame).
 const TIER := {"rare": Color("7fb6ff"), "super": Color("c792ff"), "ultra": Color("ff7ad0")}
@@ -193,9 +201,30 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 ## the text at the top of the box instead of centring it (card text); `smallest` is the size it never shrinks below.
 static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false, smallest: int = 12) -> void:
 	var fs := fit_block(f, text, rect.size, start, smallest)
+	# The display face's smallest step is 38: a heading that still does not fit goes to the body face.
+	if em(f) == FACES.display[1] and not _block_fits(f, text, rect.size, fs):
+		f = font("text")
+		fs = fit_block(f, text, rect.size, T_M, smallest)
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
 	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
 	ci.draw_multiline_string(f, Vector2(roundf(rect.position.x), roundf(y)), text, align, rect.size.x, fs, -1, color, WRAP)
+
+static func _block_fits(f: Font, text: String, box: Vector2, fs: int) -> bool:
+	if f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y:
+		return false
+	for part in text.replace("\n", " ").split(" ", false):
+		if f.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.x:
+			return false
+	return true
+
+## The font and on-grid size for one line of `text` in `width`: `f` stepped down to its smallest size, then, if a
+## display-face line still does not fit, the body face (whose steps are smaller). [font, size]
+static func fit_face(f: Font, text: String, width: float, start: int, smallest: int = 12) -> Array:
+	var fs := fit_line(f, text, width, start, smallest)
+	if em(f) == FACES.display[1] and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		var t := font("text")
+		return [t, fit_line(t, text, width, T_M, smallest)]
+	return [f, fs]
 
 ## The stage px of one font pixel at size `fs` (2 or 3 and multiples; 1 for other fonts).
 static func font_px(f: Font, fs: int) -> float:
@@ -267,9 +296,9 @@ static func draw_fade(ci: CanvasItem, rect: Rect2, color: Color) -> void:
 
 ## Text with a dark pixel outline (the web roster's stroked names), one line, shrunk to `width` and centred on `center_x`.
 static func draw_outlined(ci: CanvasItem, f: Font, text: String, center_x: float, baseline: float, width: float, start: int, color: Color, smallest: int = 12) -> void:
-	var fs := fit_line(f, text, width, start, smallest)
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	outline_string(ci, f, Vector2(center_x - w / 2.0, baseline), text, fs, color)
+	var ff: Array = fit_face(f, text, width, start, smallest)
+	var w: float = ff[0].get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, ff[1]).x
+	outline_string(ci, ff[0], Vector2(center_x - w / 2.0, baseline), text, ff[1], color)
 
 static var _grey: ShaderMaterial
 ## Greyscale material for locked pictures (web: filter grayscale(1)).

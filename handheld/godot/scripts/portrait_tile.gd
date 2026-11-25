@@ -89,13 +89,13 @@ func _draw_overlay() -> void:
 		sb.draw_center = false
 		sb.set_corner_radius_all(10)
 		sb.set_border_width_all(4)
-		sb.border_color = Color(Color("ffdb6e"), glow)
+		sb.border_color = Color(UIKit.IN_DECK, glow)
 		sb.anti_aliasing = true
 		_overlay.draw_style_box(sb, r.grow(-2))
 	if star:
 		var c := Vector2(size.x - 18, 18)
-		_overlay.draw_circle(c, 13, Color(0.027, 0.094, 0.141, 0.85))
-		_overlay.draw_arc(c, 13, 0, TAU, 32, Color(0.83, 0.96, 1, 0.45), 1.5, true)
+		PixelDraw.disc(_overlay, c, 13, Color(0.027, 0.094, 0.141, 0.85))
+		PixelDraw.circle_ring(_overlay, c, 13, maxi(1, roundi((1.5) / 3.0)), Color(0.83, 0.96, 1, 0.45))
 		var sf := UIKit.font("text")
 		var sw := sf.get_string_size("★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		_overlay.draw_string(sf, c + Vector2(-sw / 2.0, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("e5f9ff"))

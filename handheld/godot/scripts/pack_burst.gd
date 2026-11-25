@@ -40,6 +40,6 @@ func _draw() -> void:
 			var p := 1.0 - (1.0 + 7.0 * t) * exp(-7.0 * t)
 			var pos: Vector2 = b.at + Vector2.from_angle(angle) * distance * p
 			var a := clampf(1.0 - t / (LIFE - 0.2), 0.0, 1.0)
-			var col := Color("ffd36b") if b.rare else Color("fff2c4")
-			draw_circle(pos, 9.0 * a, Color(col, 0.25 * a))
-			draw_circle(pos, 4.0 + 2.0 * a, Color(col, a))
+			var col := UIKit.TIER.rare if b.rare else Color("e8f4ff")
+			PixelDraw.disc(self, pos, 9.0 * a, Color(col, 0.25 * a))
+			PixelDraw.disc(self, pos, 4.0 + 2.0 * a, Color(col, a))

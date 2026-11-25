@@ -80,7 +80,7 @@ static func draw_tiles(ci: Control, tiles: Array, picked: Dictionary, first: int
 			if not textures.has(path):
 				textures[path] = Backend.texture(path)
 			if textures[path]:
-				PixelArt.rect(ci, textures[path], pic, Color(1, 1, 1, 1) if picked.has(i) or picked.is_empty() else Color(0.8, 0.8, 0.8))
+				PixelDraw.card(ci, textures[path], pic, 0.0, Color(1, 1, 1, 1) if picked.has(i) or picked.is_empty() else Color(0.8, 0.8, 0.8))
 			if str(e.badge) != "":
 				var bw := tf.get_string_size(str(e.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 12
 				ci.draw_style_box(UIKit.panel(Color("172330eb"), 5, Color("9ac2b4")), Rect2(pic.position + Vector2(4, 4), Vector2(bw, 26)))

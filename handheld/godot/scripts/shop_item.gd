@@ -113,8 +113,7 @@ func _draw() -> void:
 		var w2 := f2.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 		var at := art.get_center() + Vector2(-w2 / 2.0, fs2 * 0.3)
 		draw_set_transform(art.get_center(), -0.25, Vector2.ONE)
-		draw_string_outline(f2, at - art.get_center(), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 6, Color(0, 0, 0, k))
-		draw_string(f2, at - art.get_center(), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1.0, 0.3, 0.3, k))
+		UIKit.outline_string(self, f2, at - art.get_center(), t, fs2, Color(1.0, 0.3, 0.3, k), Color(0, 0, 0, k), HORIZONTAL_ALIGNMENT_LEFT, -1)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if focused:
 		UIKit.draw_focus(self, r, 10, _t)
@@ -131,7 +130,7 @@ func _draw_price() -> void:
 	var sb := UIKit.panel(Color("18222e") if sold else Color("071822dd"), 6, Color(0, 0, 0, 0))
 	sb.shadow_size = 0
 	draw_style_box(sb, box)
-	var ink := Color("cccccc") if sold or flags.get("locked", false) else (BAD if not flags.get("afford", true) else Color("ffdc75"))
+	var ink := Color("cccccc") if sold or flags.get("locked", false) else (BAD if not flags.get("afford", true) else UIKit.COIN)
 	draw_string(f, Vector2(box.position.x + 7, box.position.y + 29), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	if icon and _coin:
 		PixelArt.rect(self, _coin, Rect2(box.end.x - 32, box.position.y + 5, 26, 26))
@@ -152,8 +151,8 @@ func _draw_owned() -> void:
 	# web shop-badges.js: a stack of two cards, then the count.
 	var p := box.position + Vector2(6, 5)
 	draw_rect(Rect2(p + Vector2(5, 0), Vector2(11, 14)), ink, false, 2.0)
-	draw_polyline(PackedVector2Array([p + Vector2(2, 4), p + Vector2(2, 18), p + Vector2(13, 18)]), ink, 2.0)
-	draw_string(f, Vector2(box.position.x + 26, box.position.y + 21), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
+	PixelDraw.polyline(self, PackedVector2Array([p + Vector2(2, 4), p + Vector2(2, 18), p + Vector2(13, 18)]), ink, maxi(1, roundi((2.0) / 3.0)))
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 26, box.position.y + 21), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, ink)
 
 ## Bottom right: the purchase tick (filled cyan when picked).
 func _draw_tick() -> void:
@@ -164,7 +163,7 @@ func _draw_tick() -> void:
 	draw_style_box(sb, box)
 	if picked:
 		var c := box.get_center()
-		draw_polyline(PackedVector2Array([c + Vector2(-10, 0), c + Vector2(-3, 8), c + Vector2(11, -8)]), Color("061418"), 4.0, true)
+		PixelDraw.polyline(self, PackedVector2Array([c + Vector2(-10, 0), c + Vector2(-3, 8), c + Vector2(11, -8)]), Color("061418"), maxi(1, roundi((4.0) / 3.0)))
 
 ## Top right of a relic: the lock (closed and lit when locked).
 func _draw_lock() -> void:
@@ -176,25 +175,12 @@ func _draw_lock() -> void:
 	draw_style_box(sb, box)
 	var ink := Color("0b3140") if on else Color("c9d6da")
 	var c := box.get_center()
-	draw_rect(Rect2(c.x - 9, c.y - 1, 18, 13), ink)
-	if on:
-		draw_arc(Vector2(c.x, c.y - 3), 6.0, PI, TAU, 10, ink, 3.0, true)
-		draw_line(Vector2(c.x - 6, c.y - 3), Vector2(c.x - 6, c.y), ink, 3.0)
-		draw_line(Vector2(c.x + 6, c.y - 3), Vector2(c.x + 6, c.y), ink, 3.0)
-	else:
-		draw_arc(Vector2(c.x, c.y - 5), 6.0, PI, TAU * 0.93, 10, ink, 3.0, true)
-		draw_line(Vector2(c.x - 6, c.y - 5), Vector2(c.x - 6, c.y), ink, 3.0)
+	PixelGlyphs.icon(self, "lock" if on else "unlock", c, ink)
 
 func _draw_star() -> void:
 	var art := art_rect()
 	var c := Vector2(art.end.x - 20, art.position.y + 20)
-	var pts := PackedVector2Array()
-	for k in 10:
-		var rad := 15.0 if k % 2 == 0 else 6.5
-		pts.append(c + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * rad)
-	draw_colored_polygon(pts, Color("ffd84a"))
-	pts.append(pts[0])
-	draw_polyline(pts, Color("3a2a05"), 2.0, true)
+	PixelGlyphs.icon_outlined(self, "star", c, UIKit.BOOST)
 
 ## web .shop-ultra: a light sweep over the art.
 func _draw_shine(dest: Rect2) -> void:

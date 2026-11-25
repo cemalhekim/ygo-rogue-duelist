@@ -175,7 +175,7 @@ func _draw_switch(key: String, on: bool, r: Rect2) -> void:
 	card.draw_style_box(pill, r)
 	var d := r.size.y - 12
 	var x := lerpf(r.position.x + 6, r.end.x - 6 - d, clampf(k.value, 0.0, 1.0))
-	card.draw_circle(Vector2(x + d / 2.0, r.get_center().y), d / 2.0, Color.WHITE if on else Color("b9c6cc"))
+	PixelDraw.disc(card, Vector2(x + d / 2.0, r.get_center().y), d / 2.0, Color.WHITE if on else Color("b9c6cc"))
 	var f := UIKit.font("display")
 	var label := "ON" if on else "OFF"
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
@@ -212,7 +212,7 @@ func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
 		var fill := UIKit.panel(Color("1d9a7f"), 7, Color(0, 0, 0, 0))
 		fill.shadow_size = 0
 		card.draw_style_box(fill, Rect2(track.position, Vector2(maxf(14.0, track.size.x * k), track.size.y)))
-	card.draw_circle(Vector2(track.position.x + track.size.x * k, track.get_center().y), 17, Color.WHITE)
+	PixelDraw.disc(card, Vector2(track.position.x + track.size.x * k, track.get_center().y), 17, Color.WHITE)
 	var fs := UIKit.fit_line(f, label, lw, 34, 18)
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	card.draw_string(f, Vector2(r.end.x - w, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

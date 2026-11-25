@@ -168,7 +168,7 @@ func _draw_card_frame() -> void:
 	if wheel:
 		wheel.draw(card, card.size.x / 2.0, 24.0, phase in ["result", "over"])
 		if phase == "start":
-			UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 58, card.size.x - 40, 48), "Press A to start the wheel spin", 28, Color("ffdf81"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+			UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 58, card.size.x - 40, 48), "Press A to start the wheel spin", 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		return
 	var f := UIKit.font("display")
 	for i in results.size():
@@ -184,10 +184,10 @@ func _draw_card_frame() -> void:
 			label = ("HEADS" if results[i] == 1 else "TAILS") if coin else str(results[i])
 		if label != "":
 			var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-			card.draw_string(f, Vector2(c.x - w / 2.0, c.y + SIZE / 2.0 + 58.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("fff0c2"))
+			card.draw_string(f, Vector2(c.x - w / 2.0, c.y + SIZE / 2.0 + 58.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.NAME)
 	if phase == "start":
 		var text := "Press A to start the %s" % ("coin toss" if coin else "dice roll")
-		UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 72, card.size.x - 40, 60), text, 28, Color("ffdf81"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 72, card.size.x - 40, 60), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 
 ## A coin turning about its vertical axis: squeezed by cos(angle), the face you see swaps when it passes edge-on.
 func _draw_coin(c: Vector2, angle: float) -> void:
@@ -195,15 +195,15 @@ func _draw_coin(c: Vector2, angle: float) -> void:
 	var s := SIZE / 80.0
 	var ink := Color("eddaa7")
 	card.draw_set_transform(c, 0.0, Vector2(maxf(absf(sx), 0.06), 1.0))
-	card.draw_circle(Vector2.ZERO, 40.0 * s, Color("a58b58"))
-	card.draw_circle(Vector2.ZERO, 38.0 * s, Color("30291a"))
-	card.draw_arc(Vector2.ZERO, 38.0 * s, 0.0, TAU, 64, Color("e8cc89"), 3.0, true)
-	card.draw_arc(Vector2.ZERO, 33.0 * s, 0.0, TAU, 64, ink, 2.5, true)
+	PixelDraw.disc(card, Vector2.ZERO, 40.0 * s, Color("8d99a3"))
+	PixelDraw.disc(card, Vector2.ZERO, 38.0 * s, Color("26303a"))
+	PixelDraw.circle_ring(card, Vector2.ZERO, 38.0 * s, maxi(1, roundi((3.0) / 3.0)), Color("e6eef2"))
+	PixelDraw.circle_ring(card, Vector2.ZERO, 33.0 * s, maxi(1, roundi((2.5) / 3.0)), ink)
 	var pts := PackedVector2Array()
 	for p in (HEADS if sx >= 0.0 else STAR):
 		pts.append((p - Vector2(40, 40)) * s * Vector2(1.0 if sx >= 0.0 else -1.0, 1.0))
 	pts.append(pts[0])
-	card.draw_polyline(pts, ink, 3.0, true)
+	PixelDraw.polyline(card, pts, ink, maxi(1, roundi((3.0) / 3.0)))
 	card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## A die tumbling: tilted and squashed while it rolls (its shown face changing), square on its result once landed.
@@ -222,6 +222,6 @@ func _draw_die(c: Vector2, o: Dictionary) -> void:
 		var col: int = (n - 1) % 3
 		var row: int = (n - 1) / 3
 		var p := Vector2(-half * 0.55 + col * half * 0.55, -half * 0.55 + row * half * 0.55)
-		card.draw_circle(p, half * 0.15, Color("71d4df", 0.25))
-		card.draw_arc(p, half * 0.15, 0.0, TAU, 24, Color("bceef3"), 2.5, true)
+		PixelDraw.disc(card, p, half * 0.15, Color("71d4df", 0.25))
+		PixelDraw.circle_ring(card, p, half * 0.15, maxi(1, roundi((2.5) / 3.0)), Color("bceef3"))
 	card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

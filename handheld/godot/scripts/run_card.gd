@@ -168,9 +168,9 @@ func _draw() -> void:
 			RunCardPages.record(self, d, inner, accent, k)
 	var f := UIKit.font("display")
 	var label := "page %d / %d" % [page + 1, PAGES]
-	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var w := UIKit.font("text").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 	var y := r.end.y - 22
-	draw_string(f, Vector2(r.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.MUTED)
+	draw_string(UIKit.font("text"), Vector2(r.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 	if page > 0:
 		UIKit.draw_prompt(self, "lt", Rect2(r.get_center().x - w / 2.0 - 56, y - 26, 36, 32))
 	if page < PAGES - 1:

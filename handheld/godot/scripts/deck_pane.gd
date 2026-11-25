@@ -175,10 +175,10 @@ func focused_tile() -> DeckTile:
 
 func _draw() -> void:
 	draw_style_box(UIKit.panel(Color("0b1d26b3"), 12, Color("53798477")), Rect2(Vector2.ZERO, size))
-	draw_line(Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), 2.0)
+	PixelDraw.line(self, Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), maxi(1, roundi((2.0) / 3.0)))
 	var f := UIKit.spaced("display", 2)
 	var head := title.to_upper()
-	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("ffe2a3"))
+	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.NAME)
 	var hw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 	draw_string(UIKit.font("display"), Vector2(PAD + 4 + hw + 12, 38), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("cfe0e6"))
 	if pages() > 1:

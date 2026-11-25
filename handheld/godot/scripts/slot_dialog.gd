@@ -57,7 +57,7 @@ func draw_card(t: float) -> void:
 		card.draw_string(name_font, Vector2(r.get_center().x - hw / 2.0, r.position.y + 48), head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UIKit.TEXT)
 		# Portrait (web .slot-portrait): rounded square, gold border when focused.
 		var p := Rect2(r.get_center().x - 100, r.position.y + 66, 200, 200)
-		card.draw_style_box(UIKit.panel(Color("163845"), 20, Color("ffe19a") if i == sel else Color("86a9b6")), p)
+		card.draw_style_box(UIKit.panel(Color("163845"), 20, UIKit.CURRENT_EDGE if i == sel else Color("86a9b6")), p)
 		if not c.is_empty():
 			var tex := Backend.texture("assets/" + str(c.get("sprite", "")))
 			if tex:
@@ -72,7 +72,7 @@ func draw_card(t: float) -> void:
 			action = "Resume" if run is Dictionary else "Empty"
 		var action_size := UIKit.fit_line(name_font, action, r.size.x - 28, 34, 18)
 		var aw := name_font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size).x
-		card.draw_string(name_font, Vector2(r.get_center().x - aw / 2.0, r.end.y - 26), action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size, UIKit.GOLD if i == sel else UIKit.TEXT)
+		card.draw_string(name_font, Vector2(r.get_center().x - aw / 2.0, r.end.y - 26), action, HORIZONTAL_ALIGNMENT_LEFT, -1, action_size, UIKit.NAME if i == sel else UIKit.TEXT)
 		if not _usable(i):
 			# A disabled slot (web button:disabled) is greyed over.
 			var dim := UIKit.panel(Color(0.02, 0.05, 0.07, 0.5), 18, Color(0, 0, 0, 0))

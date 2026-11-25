@@ -104,7 +104,7 @@ func draw_header() -> void:
 	var fw := tf.get_string_size(fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	var fx := (card.size.x - fw - 48.0) / 2.0
 	UIKit.draw_prompt(card, "select", Rect2(fx, 88, 34, 34))
-	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("ffd76a") if on else UIKit.TEXT)
+	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.BOOST if on else UIKit.TEXT)
 	UIKit.draw_block(card, tf, Rect2(x, 134, w, 96), _summary, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	# Sort (web <select data-pack-sort>) and the registration count.
 	var label: String = "Sort by: " + SORTS[sort][1]
@@ -131,18 +131,18 @@ func _draw_chip(tf: Font) -> void:
 	var b := UIKit.font("name")
 	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var r := Rect2((card.size.x - w - 110.0) / 2.0, 318, w + 110.0, 44)
-	card.draw_style_box(UIKit.panel(Color("2b2410d9"), 22, Color("efca79")), r)
+	card.draw_style_box(UIKit.panel(Color("2b2410d9"), 22, UIKit.NAME), r)
 	var x := r.position.x + 18.0
 	card.draw_string(tf, Vector2(x, r.position.y + 30), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.TEXT)
 	x += tf.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	card.draw_string(b, Vector2(x, r.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("efca79"))
+	card.draw_string(b, Vector2(x, r.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.NAME)
 	x += b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	card.draw_string(tf, Vector2(x, r.position.y + 30), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
 	# ✕ (drawn: the game fonts have no such glyph) on its round button, the Y prompt beside it.
 	var c := Vector2(r.end.x - 66.0, r.get_center().y)
-	card.draw_circle(c, 15.0, Color("183f50"))
-	card.draw_line(c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, 2.5, true)
-	card.draw_line(c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, 2.5, true)
+	PixelDraw.disc(card, c, 15.0, Color("183f50"))
+	PixelDraw.line(card, c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, maxi(1, roundi((2.5) / 3.0)))
+	PixelDraw.line(card, c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, maxi(1, roundi((2.5) / 3.0)))
 	UIKit.draw_prompt(card, "y", Rect2(r.end.x - 44.0, r.position.y + 5, 34, 34))
 
 func extra_legend() -> Array:

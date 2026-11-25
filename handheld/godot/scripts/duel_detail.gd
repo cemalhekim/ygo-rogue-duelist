@@ -10,9 +10,9 @@ extends Control
 
 const AREA := Rect2(0, 0, 400, 1080)
 const PAD := 18.0
-const NAME_GOLD := Color("f2dc89")
+const NAME_INK := UIKit.NAME
 const BADGE := Color("95e4c8")
-const STATS := Color("ffeab6")
+const STATS := Color("e6f2ff")
 const SOURCE_LINE := 44.0
 const ATTRIBUTES := {1: "EARTH", 2: "WATER", 4: "FIRE", 8: "WIND", 16: "LIGHT", 32: "DARK", 64: "DIVINE"}
 
@@ -184,12 +184,12 @@ func _draw() -> void:
 	var art := _art_rect()
 	if _art:
 		draw_rect(Rect2(art.position + Vector2(0, 4), art.size), Color(0, 0, 0, 0.5))
-		PixelArt.rect(self, _art, art)
+		PixelDraw.card(self, _art, art)
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(_card.get("name", "")) if not _card.is_empty() else str(shown.get("title", ""))
 	var ns := UIKit.fit_line(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
-	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_GOLD)
+	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_INK)
 	y += 46.0
 	if _card.is_empty():
 		if str(shown.get("note", "")) != "":
@@ -225,7 +225,7 @@ func _draw_hint(box: Rect2) -> void:
 		return
 	var hint_y := box.end.y - 34.0
 	UIKit.draw_prompt(self, "x", Rect2(box.position.x, hint_y, 30, 30))
-	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.GOLD)
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.NAME)
 
 func _info_art_rect() -> Rect2:
 	var side := 260.0
@@ -235,12 +235,12 @@ func _info_art_rect() -> Rect2:
 func _draw_info() -> void:
 	var art := _info_art_rect()
 	if _art:
-		PixelArt.rect(self, _art, UIKit.contain(_art, art))
+		PixelDraw.card(self, _art, UIKit.contain(_art, art))
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(shown.get("title", ""))
 	var ns := UIKit.fit_line(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
-	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_GOLD)
+	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_INK)
 	y += 46.0
 	draw_string(UIKit.font("text"), Vector2(PAD, y + 24), str(shown.get("note", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BADGE)
 	var box := _text_rect()
@@ -272,7 +272,7 @@ func _draw_sources(at: Vector2, draw := true) -> int:
 				else:
 					PixelArt.region(self, tex, icon, UIKit.cover(tex, icon.size))
 			if label != "":
-				draw_string(f, Vector2(x + 42, y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
+				draw_string(UIKit.font("text"), Vector2(x + 42, y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
 		x += w + 10.0
 	return lines
 ## web cardBadges: the Monster Type, frame and Attribute icons, then "Effect Monster · Spellcaster · LIGHT".

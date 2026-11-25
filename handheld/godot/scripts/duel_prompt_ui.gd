@@ -103,13 +103,13 @@ func draw_strip(text: String, status: String = "") -> void:
 	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	if status == "":
-		UIKit.draw_block(self, tf, STRIP.grow(-8), text, 28, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(self, tf, STRIP.grow(-8), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		return
 	# Two lines (20 and 18 px), their glyphs as far from the strip's top as from its bottom.
 	var fs := UIKit.fit_line(tf, text, STRIP.size.x - 24, 20, 18)
 	var fs2 := UIKit.fit_line(tf, status, STRIP.size.x - 24, 18, 18)
 	var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(tf, Vector2(STRIP.get_center().x - w / 2.0, STRIP.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.GOLD)
+	draw_string(tf, Vector2(STRIP.get_center().x - w / 2.0, STRIP.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	var w2 := tf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 	draw_string(tf, Vector2(STRIP.get_center().x - w2 / 2.0, STRIP.position.y + 43), status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, UIKit.TEXT)
 
@@ -147,15 +147,15 @@ func draw_picked(r: Rect2, number: int = 0) -> void:
 ## The green check badge (a number for an ordered pick) in a rect's top right corner.
 static func draw_badge(ci: CanvasItem, r: Rect2, number: int = 0) -> void:
 	var c := r.position + Vector2(r.size.x - 20, 20)
-	ci.draw_circle(c, 18, Color(0.02, 0.1, 0.06))
-	ci.draw_circle(c, 15, PICKED)
+	PixelDraw.disc(ci, c, 18, Color(0.02, 0.1, 0.06))
+	PixelDraw.disc(ci, c, 15, PICKED)
 	if number > 0:
 		var f := UIKit.font("display")
 		var t := str(number)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		ci.draw_string(f, c + Vector2(-w / 2.0, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.INK)
+		var w := UIKit.font("text").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
+		ci.draw_string(UIKit.font("text"), c + Vector2(-w / 2.0, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.INK)
 	else:
-		ci.draw_polyline(PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]), UIKit.INK, 4.0, true)
+		PixelDraw.polyline(ci, PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]), UIKit.INK, maxi(1, roundi((4.0) / 3.0)))
 
 ## Prompt windows that keep the board in view draw no card panel of their own unless they lay one out.
 func _draw_card_frame() -> void:

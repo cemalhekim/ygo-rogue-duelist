@@ -145,7 +145,7 @@ func draw_card(_time: float) -> void:
 	var tf := UIKit.font("text")
 	var count := pick.count_text()
 	if count != "":
-		UIKit.draw_block(card, tf, Rect2(60, 84, SIZE.x - 120, 40), count, 26, UIKit.GOLD)
+		UIKit.draw_block(card, tf, Rect2(60, 84, SIZE.x - 120, 40), count, 26, UIKit.NAME)
 	var focus := Rect2()
 	if live() and sel < _rects().size():
 		focus = _rects()[sel]

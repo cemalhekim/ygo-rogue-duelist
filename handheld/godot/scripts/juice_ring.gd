@@ -34,4 +34,4 @@ func _draw() -> void:
 	if a <= 0.01:
 		return
 	var w := maxf(rim * s, 1.0)
-	draw_arc(center, diameter * s / 2.0 - w / 2.0, 0.0, TAU, 96, Color(color, color.a * a), w, true)
+	PixelDraw.circle_ring(self, center, diameter * s / 2.0, maxi(1, roundi(w / PixelDraw.P)), Color(color, color.a * a))

@@ -70,7 +70,7 @@ func _draw() -> void:
 func _draw_card_frame() -> void:
 	card.draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.94), 14, Color(1, 1, 1, 0.16)), Rect2(Vector2.ZERO, card.size))
 	for i in _notes:
-		UIKit.draw_block(card, UIKit.font("text"), _notes[i], str(entries[i].reason), 20, Color("ffc9a8"), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+		UIKit.draw_block(card, UIKit.font("text"), _notes[i], str(entries[i].reason), 20, UIKit.NOTICE, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 
 func pad_dir(d: Vector2i) -> void:
 	if is_closing() or d.y == 0:

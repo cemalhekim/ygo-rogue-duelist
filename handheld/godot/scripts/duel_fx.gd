@@ -86,8 +86,8 @@ func _draw() -> void:
 		var a := sin(PI * clampf(k, 0.0, 1.0))
 		var from: Vector2 = _beam.from
 		var to: Vector2 = from.lerp(_beam.to, clampf(k * 1.6, 0.0, 1.0))
-		draw_line(from, to, Color("ffd06b", 0.35 * a), 22.0, true)
-		draw_line(from, to, Color("fff3c4", 0.95 * a), 7.0, true)
+		PixelDraw.line(self, from, to, Color("ff8a6a", 0.35 * a), maxi(1, roundi((22.0) / 3.0)))
+		PixelDraw.line(self, from, to, Color("ffe2da", 0.95 * a), maxi(1, roundi((7.0) / 3.0)))
 	if not chain.is_empty():
 		_draw_chain()
 	if not _banner.is_empty():
@@ -100,8 +100,7 @@ func _draw() -> void:
 		col.a = 1.0 - k * k
 		var fs: int = x.get("size", 56)
 		var w := f.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0, 0, 0, col.a * 0.9))
-		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		UIKit.outline_string(self, f, at - Vector2(w / 2.0, 0), x.text, fs, col, Color(0, 0, 0, col.a * 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 ## The banner wipes open from its middle (its text shows once the band is wide enough to hold it), then band and
 ## text fade out together at the very end (the last fifth of its life, 0.2 s at most), so no empty band is ever left
@@ -138,8 +137,7 @@ func _draw_banner() -> void:
 		var sweep := fmod(age / maxf(life, 0.01), 1.0)
 		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12 * fade))
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
-	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9 * fade))
-	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8, fade))
+	UIKit.outline_string(self, f, base, text, fs, Color(1.0, 0.95, 0.8, fade), Color(0, 0, 0, 0.9 * fade), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)
@@ -149,7 +147,7 @@ func _draw_chain() -> void:
 	var tex: Texture2D = chain.get("tex")
 	var pic := Rect2(r.position + Vector2(14, 10), Vector2(100.0 / DuelCard.RATIO, 100))
 	if tex:
-		PixelArt.rect(self, tex, pic, Color(1, 1, 1, k))
+		PixelDraw.card(self, tex, pic, 0.0, Color(1, 1, 1, k))
 	var x := pic.end.x + 18
 	var room := r.end.x - x - 16
 	var f := UIKit.font("display")

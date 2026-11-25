@@ -71,8 +71,7 @@ func _draw() -> void:
 		var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var base := Vector2(c.x - tw / 2.0, c.y - (h + 10.0 + label_h) / 2.0 + h + 10.0 + fs * 0.8)
 		draw_string_outline(f, base, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(color, 0.45 * la))
-		draw_string_outline(f, base, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, la))
-		draw_string(f, base, title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, la))
+		UIKit.outline_string(self, f, base, title, fs, Color(1, 1, 1, la), Color(0, 0, 0, la), HORIZONTAL_ALIGNMENT_LEFT, -1)
 	if hearts:
 		_draw_hearts()
 
@@ -91,8 +90,7 @@ func _draw_hearts() -> void:
 			y = FIELD.end.y - FIELD.size.y * 0.05 - 1080.0 * 0.55 * e
 			s = lerpf(0.5, 1.2, e)
 		var fs := int(45 * s)
-		draw_string_outline(f, Vector2(x, y), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color("ff329b", 0.4 * ha))
-		draw_string(f, Vector2(x, y), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffacd9", ha))
+		UIKit.outline_string(self, f, Vector2(x, y), "♥", fs, Color("ffacd9", ha), Color("ff329b", 0.4 * ha), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 var _sb := PixelBox.new()
 

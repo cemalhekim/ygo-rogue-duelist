@@ -5,13 +5,13 @@ extends Control
 ## sparkles. A "NEW" badge marks a card the player did not own before (Open all summary). Grows on focus.
 
 const RATIO := 420.0 / 288.0
-const BORDER := {"": Color("6d719a"), "rare": Color("ffdb79"), "super": Color("d6c4f4"), "ultra": Color("a5f5ff")}
+const BORDER := {"": Color("6d719a"), "rare": UIKit.TIER.rare, "super": Color("d6c4f4"), "ultra": Color("a5f5ff")}
 const FILL := {
 	"": [Color("101725"), Color("101725")], "rare": [Color("59422c"), Color("131326")],
 	"super": [Color("443755"), Color("171528")], "ultra": [Color("362462"), Color("143747")],
 }
-const GLOW := {"rare": Color("ffc658"), "super": Color("b89bdf"), "ultra": Color("af65ff")}
-const BADGE := {"rare": [Color("ffe497"), Color("271805")], "super": [Color("c9aff1"), Color("291c37")], "ultra": [Color("b8feff"), Color("231139")]}
+const GLOW := {"rare": UIKit.TIER.rare, "super": Color("b89bdf"), "ultra": Color("af65ff")}
+const BADGE := {"rare": [UIKit.TIER.rare, Color("0a1a33")], "super": [Color("c9aff1"), Color("291c37")], "ultra": [Color("b8feff"), Color("231139")]}
 
 const NAME_START := 20
 const NAME_MIN := 18
@@ -148,12 +148,12 @@ func _draw() -> void:
 	sb.border_color = border
 	draw_style_box(sb, r)
 	var img := image_rect()
-	PixelArt.rect(self, _face if face_up else _back, img)
+	PixelDraw.card(self, _face if face_up else _back, img)
 	var name_box := Rect2(6, img.end.y + 2, size.x - 12, name_h - 4)
 	if face_up and name_h >= 20.0:
 		# The theatre sizes the name box so every name of the pack fits at 18 px or more (name_height()).
 		if caption != "":
-			UIKit.draw_block(self, UIKit.font("display"), name_box, caption, 30, Color("efca79"), HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
+			UIKit.draw_block(self, UIKit.font("display"), name_box, caption, 30, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
 		else:
 			UIKit.draw_block(self, UIKit.font("text"), name_box, title, NAME_START, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
 	if face_up:
@@ -169,7 +169,7 @@ func _draw() -> void:
 			used = _draw_badge(Rarity.label(t), BADGE[t][0], BADGE[t][1], Vector2(img.position.x + 4, foot), false)
 		if fresh:
 			var y := foot if used + _badge_w("NEW") + 12.0 <= img.size.x else foot - 32.0
-			_draw_badge("NEW", Color("fbe487"), Color("15212b"), Vector2(img.end.x - 4, y), true)
+			_draw_badge("NEW", UIKit.BOOST, Color("15212b"), Vector2(img.end.x - 4, y), true)
 	else:
 		UIKit.draw_block(self, UIKit.font("display"), name_box, "?", 34, UIKit.MUTED)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -220,7 +220,7 @@ func _draw_sparkles(img: Rect2) -> void:
 		draw_colored_polygon(pts, Color(Color("fff7cb"), 0.45 + 0.55 * k))
 
 func _badge_w(text: String) -> float:
-	return UIKit.font("display").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12.0
+	return UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 12.0
 
 ## A small label on the picture (web .pack-pull b, .new-card-marker); returns its width.
 func _draw_badge(text: String, bg: Color, ink: Color, at: Vector2, right: bool) -> float:
@@ -228,5 +228,5 @@ func _draw_badge(text: String, bg: Color, ink: Color, at: Vector2, right: bool) 
 	var w := _badge_w(text)
 	var box := Rect2(at - Vector2(w if right else 0.0, 0), Vector2(w, 28.0))
 	draw_style_box(_soft(bg, 4), box)
-	draw_string(f, Vector2(box.position.x + 6, box.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 6, box.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, ink)
 	return w

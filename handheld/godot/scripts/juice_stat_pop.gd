@@ -5,7 +5,7 @@ extends JuiceFx
 ## 1.1 s. Under Reduce Motion it only fades in and out where it appears.
 
 var text := ""
-var color := Color("ffe04a")
+var color := UIKit.GOOD
 var size_px := 18
 var at := Vector2.ZERO
 var still := false
@@ -16,7 +16,7 @@ func _init(zone_top: Vector2, delta: int, reduced: bool) -> void:
 	# The ▲ / ▼ is drawn as a triangle at the text's cap height (the display font has no such glyph).
 	up = delta > 0
 	text = ("+" if up else "") + str(absi(delta)) + " ATK"
-	color = Color("ffe04a") if delta > 0 else Color("ff5b64")
+	color = UIKit.GOOD if delta > 0 else Color("ff5b64")
 	# web: 13 + |change| / 120 px, 14 to 34; never under the stage's 18 px minimum.
 	size_px = int(clampf(13.0 + absi(delta) / 120.0, 18.0, 34.0) * 1.25)
 	at = zone_top
@@ -47,9 +47,8 @@ func _draw() -> void:
 	var pts := PackedVector2Array([Vector2(base.x, base.y), Vector2(base.x + tri, base.y), Vector2(base.x + tri / 2.0, top)]) if up else PackedVector2Array([Vector2(base.x, top), Vector2(base.x + tri, top), Vector2(base.x + tri / 2.0, base.y)])
 	var ring := pts.duplicate()
 	ring.append(pts[0])
-	draw_polyline(ring, Color(0, 0, 0, 0.8 * a), 4.0, true)
-	draw_colored_polygon(pts, Color(color, a))
+	PixelDraw.polyline(self, ring, Color(0, 0, 0, 0.8 * a), maxi(1, roundi((4.0) / 3.0)))
+	PixelDraw.polygon(self, pts, Color(color, a))
 	base.x += tri + gap
 	draw_string(f, base + Vector2(2, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, a))
-	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.8 * a))
-	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(color, a))
+	UIKit.outline_string(self, f, base, text, fs, Color(color, a), Color(0, 0, 0, 0.8 * a), HORIZONTAL_ALIGNMENT_LEFT, -1)

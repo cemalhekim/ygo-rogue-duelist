@@ -5,8 +5,8 @@ extends Control
 ## Spyglass, and the Start duel button ("Challenge boss" on a boss round). A row whose reward or pack is missing is
 ## left out, as in the web. The focusable parts are listed by items(); the route map moves the focus between them.
 
-const PRIMARY := Color("ba3778")
-const TIER_BORDER := {1: Color("b87c48"), 2: Color("c5d3df"), 3: Color("e9c96d"), 4: Color("b28be8")}
+const PRIMARY := UIKit.PRIMARY
+const TIER_BORDER := {1: Color("b87c48"), 2: Color("c5d3df"), 3: Color("e05a7a"), 4: Color("b28be8")}
 
 var opponent := 0
 var boss := false
@@ -214,7 +214,7 @@ func _draw_tier(rect: Rect2, t: int) -> void:
 		inner.draw_center = false
 		inner.set_corner_radius_all(6)
 		inner.set_border_width_all(1)
-		inner.border_color = Color("a17a31")
+		inner.border_color = Color("8a2a44")
 		draw_style_box(inner, rect.grow(-7))
 
 ## The unknown opponent: "?" on a dark blue glow, the cost on the frame (web .encounter-mystery .reveal-cost).
@@ -225,7 +225,7 @@ func _draw_mystery(r: Dictionary) -> void:
 	var c := _hero.get_center()
 	for k in 6:
 		var rad := minf(_hero.size.x, _hero.size.y) * (0.48 - k * 0.07)
-		draw_circle(c, rad, Color(Color("384764"), 0.18 * dim))
+		PixelDraw.disc(self, c, rad, Color(Color("384764"), 0.18 * dim))
 	var big := UIKit.font("name")
 	var fs := int(minf(_hero.size.y * 0.5, 160.0))
 	var qw := big.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -243,7 +243,7 @@ func _draw_mystery(r: Dictionary) -> void:
 	var iw := 34.0 if icon else 0.0
 	var x := c.x - (lw + iw + aw) / 2.0
 	var base := _hero.end.y - 22.0
-	var ink := Color(Color("ffe2a3") if cost.can else Color("c8b48a"), dim)
+	var ink := Color(UIKit.NAME if cost.can else UIKit.MUTED, dim)
 	draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
 	if icon:
 		PixelArt.rect(self, icon, Rect2(x + lw, base - 27, 28, 28), Color(1, 1, 1, dim))
@@ -262,7 +262,7 @@ func _draw_boost() -> void:
 	if icon:
 		PixelArt.rect(self, icon, UIKit.contain(icon, ib))
 	var tx := Rect2(_boost.position.x + 68, _boost.position.y, _boost.size.x - 72, _boost.size.y)
-	draw_string(UIKit.font("display"), Vector2(tx.position.x, tx.position.y + 28), "SHOP BOOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
+	draw_string(UIKit.font("text"), Vector2(tx.position.x, tx.position.y + 28), "SHOP BOOST", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(tx.position.x, tx.position.y + 34, tx.size.x, tx.size.y - 36), str(_reward.get("label", "")), 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 
 ## The guaranteed pack: its picture, GUARANTEED PACK, the name (★ when it is a favourite) and "View contents".
@@ -274,10 +274,10 @@ func _draw_pack() -> void:
 		PixelArt.rect(self, tex, UIKit.contain(tex, ib))
 	var x := ib.end.x + 14
 	var w := _pack.end.x - x - 10
-	draw_string(UIKit.font("display"), Vector2(x, _pack.position.y + 32), "GUARANTEED PACK", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
+	draw_string(UIKit.font("text"), Vector2(x, _pack.position.y + 32), "GUARANTEED PACK", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 	var name := str(_pack_info.get("name", "")) + (" ★" if PackFacts.favourite(pack_id()) else "")
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(x, _pack.position.y + 40, w, 56), name, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
-	draw_string(UIKit.font("text"), Vector2(x, _pack.position.y + 120), "View contents", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("efca79"))
+	draw_string(UIKit.font("text"), Vector2(x, _pack.position.y + 120), "View contents", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.NAME)
 
 ## A curse icon with its ×N badge (web .curse-icon).
 func _draw_curse(k: int) -> void:
@@ -290,7 +290,7 @@ func _draw_curse(k: int) -> void:
 	if int(s.count) > 1:
 		var t := "×%d" % int(s.count)
 		var f := UIKit.font("display")
-		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var tw := UIKit.font("text").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 		var b := Rect2(rect.end.x - tw - 6, rect.end.y - 20, tw + 10, 26)
 		draw_style_box(_fill(Color("1b0d14"), 6), b)
-		draw_string(f, Vector2(b.position.x + 5, b.end.y - 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ffd7df"))
+		draw_string(UIKit.font("text"), Vector2(b.position.x + 5, b.end.y - 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color("ffd7df"))

@@ -109,7 +109,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.04, 0.9 * a))
 	var glow := Color(0.55, 0.2, 0.7, 0.22 * a) if mode != "versus" else Color(0.2, 0.45, 0.7, 0.22 * a)
 	for k in 5:
-		draw_circle(Vector2(960, 560), 620.0 - k * 110.0, Color(glow, glow.a * (0.4 + k * 0.15)))
+		PixelDraw.disc(self, Vector2(960, 560), 620.0 - k * 110.0, Color(glow, glow.a * (0.4 + k * 0.15)))
 	var d := UIKit.font("display")
 	match mode:
 		"slot":
@@ -122,7 +122,7 @@ func _draw() -> void:
 			_draw_versus(a, d)
 
 func _title(text: String, y: float, a: float) -> void:
-	UIKit.draw_outlined(self, UIKit.font("display"), text, 960, y, 1600, 120, Color(Color("ffe3a2"), a), 40)
+	UIKit.draw_outlined(self, UIKit.font("display"), text, 960, y, 1600, 120, Color(UIKit.NAME, a), 40)
 
 func _draw_windows(a: float) -> void:
 	var n := _faces.size()
@@ -131,7 +131,7 @@ func _draw_windows(a: float) -> void:
 	var x := 960.0 - (n * w + (n - 1) * gap) / 2.0
 	for i in n:
 		var r := Rect2(x + i * (w + gap), 320, w, 460)
-		draw_style_box(UIKit.panel(Color(Color("0d1a24"), a), 18, Color(Color("efca79") if _landed else Color("6d719a"), a)), r)
+		draw_style_box(UIKit.panel(Color(Color("0d1a24"), a), 18, Color(UIKit.NAME if _landed else Color("6d719a"), a)), r)
 		var c := Game.character(int(_faces[i]))
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
 		var shake := 0.0 if _landed or GameSettings.reduced_motion() else sin(_t * 70.0) * 40.0
@@ -159,7 +159,7 @@ func _draw_versus(a: float, d: Font) -> void:
 	var lk := clampf(_t / 0.45, 0.0, 1.0)
 	var ease := 1.0 - pow(1.0 - lk, 3.0)
 	_side(players, Rect2(200 - 90 * (1.0 - ease), 300, 560, 600), lp[0], a * ease, 1.0, {})
-	draw_string(d, Vector2(960 - d.get_string_size("VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x / 2.0, 640), "VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150, Color(Color("ffd54a"), a))
+	draw_string(d, Vector2(960 - d.get_string_size("VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x / 2.0, 640), "VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150, Color(Color("ff6a5a"), a))
 	if _landed:
 		var rk := clampf((_t - 0.85) / 0.55, 0.0, 1.0)
 		var re := 1.0 - pow(1.0 - rk, 3.0)
@@ -183,4 +183,4 @@ func _side(ids: Array, r: Rect2, life: int, a: float, bright: float, faces: Dict
 	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
 	var x := r.get_center().x - (lw + tw) / 2.0
 	draw_string(d, Vector2(x, r.end.y - 20), "LP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(UIKit.MUTED, a))
-	draw_string(d, Vector2(x + lw, r.end.y - 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(Color("ffe3a2"), a))
+	draw_string(d, Vector2(x + lw, r.end.y - 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(UIKit.NAME, a))

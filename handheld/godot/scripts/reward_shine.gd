@@ -42,7 +42,7 @@ func _draw() -> void:
 		var side := Vector2.from_angle(ang) * 300.0
 		var c: Color = b[0]
 		draw_polygon(PackedVector2Array([base + Vector2(-12, 0), base + Vector2(12, 0), tip + side, tip - side]), PackedColorArray([Color(c, 0.5 * a), Color(c, 0.5 * a), Color(c, 0.0), Color(c, 0.0)]))
-	draw_circle(Vector2(960, 540), 380.0, Color(1.0, 0.95, 0.75, 0.12 * a))
+	PixelDraw.disc(self, Vector2(960, 540), 380.0, Color(1.0, 0.95, 0.75, 0.12 * a))
 	for b in (_bits if not GameSettings.reduced_motion() else []):
 		draw_set_transform(origin + Vector2(b.x, b.y), b.r, Vector2.ONE)
 		draw_rect(Rect2(-6, -3, 12, 6), Color(b.c, a))

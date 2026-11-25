@@ -278,13 +278,13 @@ func _draw() -> void:
 		pass
 	elif _line2 == "":
 		var fs := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
-		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.GOLD, k))
+		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.NAME, k))
 	elif tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > _text_w:
 		# Too long for one line: heading and text share both lines, wrapped.
 		UIKit.draw_block(self, tf, Rect2(tx, STRIP.position.y + 3, _text_w, STRIP.size.y - 6), _line1 + ": " + _line2, 20, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	else:
 		var fs1 := UIKit.fit_line(tf, _line1, _text_w, 20, 18)
-		draw_string(tf, Vector2(tx, STRIP.position.y + 24), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color(UIKit.GOLD, k))
+		draw_string(tf, Vector2(tx, STRIP.position.y + 24), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color(UIKit.NAME, k))
 		var fs2 := UIKit.fit_line(tf, _line2, _text_w, 18, 18)
 		draw_string(tf, Vector2(tx, STRIP.position.y + 47), _line2, HORIZONTAL_ALIGNMENT_LEFT, _text_w, fs2, Color(UIKit.TEXT, k))
 	var df := UIKit.font("display")

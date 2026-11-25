@@ -192,7 +192,7 @@ func _draw_aura(c: Vector2, a: float) -> void:
 		var pts := PackedVector2Array([c])
 		for j in 5:
 			pts.append(c + Vector2.from_angle(a0 + j * (TAU / 30.0) / 4.0) * r)
-		draw_colored_polygon(pts, Color(0.937, 0.776, 0.475, 0.11 * a))
+		draw_colored_polygon(pts, Color(0.8, 0.9, 1.0, 0.11 * a))
 
 ## Small gold motes rising around the pack (web .pack-sparks).
 func _draw_sparks(pr: Rect2, a: float) -> void:
@@ -202,7 +202,7 @@ func _draw_sparks(pr: Rect2, a: float) -> void:
 		var p := fmod(_t / 3.2 + i * 0.137, 1.0)
 		var x := pr.get_center().x + (float(i % 8) - 3.5) * 62.0 + sin(_t * 1.3 + i) * 10.0
 		var y := pr.end.y - p * (pr.size.y + 60.0)
-		draw_circle(Vector2(x, y), 2.5 + float(i % 3), Color(1.0, 0.88, 0.55, a * sin(p * PI) * 0.8))
+		PixelDraw.disc(self, Vector2(x, y), 2.5 + float(i % 3), Color(0.9, 0.95, 1.0, a * sin(p * PI) * 0.8))
 
 func _draw_strip(a: float) -> void:
 	if a <= 0.01:
@@ -210,11 +210,13 @@ func _draw_strip(a: float) -> void:
 	var r := strip_rect()
 	r.position.y += _enter_dy()
 	var sb := PixelBox.new()
-	sb.bg_color = Color(Color("dfb453"), a)
+	sb.bg_color = Color(UIKit.PRIMARY, a)
+	sb.border_color = Color(UIKit.PRIMARY_EDGE, a)
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(8)
 	sb.anti_aliasing = true
 	draw_style_box(sb, r)
 	var f := UIKit.spaced("display", 5)
 	var text := "OPEN PACK"
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-	draw_string(f, Vector2(r.get_center().x - w / 2.0, r.position.y + 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Color("17172c"), a))
+	draw_string(f, Vector2(r.get_center().x - w / 2.0, r.position.y + 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Color.WHITE, a))

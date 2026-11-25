@@ -12,7 +12,7 @@ extends DuelPromptUI
 ##             the opponent before the Battle Phase command is sent, so it takes one confirm; B steps back.
 ## A single target is focused at once: one A, never a list.
 
-const TRAIL_A := Color("ffe27a")
+const TRAIL_A := Color("ff8a6a")
 const TRAIL_B := Color("ff8a4c")
 
 var mode := ""
@@ -149,7 +149,7 @@ func _draw() -> void:
 	# request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
 	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
 	var tf := UIKit.font("text")
-	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 266, STRIP.position.y + 3, 256, STRIP.size.y - 6), _status(t), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for i in targets.size():
 		if targets[i].kind != "choose":
@@ -194,7 +194,7 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 	var u := d / length
 	var n := Vector2(-u.y, u.x)
 	var body := maxf(0.0, length - 16.0)
-	draw_line(from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), 26.0, true)
+	PixelDraw.line(self, from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), maxi(1, roundi((26.0) / 3.0)))
 	var flow := fmod(_t * 57.0, 24.0)
 	var s := -24.0 + flow
 	while s < body:
@@ -203,9 +203,9 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 			var a1 := clampf(s + part[1], 0.0, body)
 			if a1 > a0:
 				var fade := clampf((a0 + a1) / 2.0 / maxf(1.0, body * 0.22), 0.0, 1.0)
-				draw_line(from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), 12.0, true)
+				PixelDraw.line(self, from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), maxi(1, roundi((12.0) / 3.0)))
 		s += 24.0
 	var pulse := 0.75 + 0.25 * sin(_t * 10.5) if enemy else 1.0
 	var head := PackedVector2Array([tip + u * 26.0, tip - u * 8.0 + n * 18.0, tip - u * 8.0 - n * 18.0])
-	draw_colored_polygon(PackedVector2Array([tip + u * 32.0, tip - u * 12.0 + n * 24.0, tip - u * 12.0 - n * 24.0]), Color(TRAIL_B, 0.45 * pulse))
-	draw_colored_polygon(head, Color("fff4c2") if enemy else TRAIL_A)
+	PixelDraw.polygon(self, PackedVector2Array([tip + u * 32.0, tip - u * 12.0 + n * 24.0, tip - u * 12.0 - n * 24.0]), Color(TRAIL_B, 0.45 * pulse))
+	PixelDraw.polygon(self, head, Color("ffd0c4") if enemy else TRAIL_A)

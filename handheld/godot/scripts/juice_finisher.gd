@@ -166,8 +166,7 @@ func _draw() -> void:
 	var sy := _top + fs + 6.0 + ss * 0.85
 	var col := Color("bfefff") if level < 0 else Color("ffd2a8")
 	for ch in small:
-		draw_string_outline(sf, Vector2(x, sy), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, 5, Color(0, 0, 0, 0.85))
-		draw_string(sf, Vector2(x, sy), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, col)
+		UIKit.outline_string(self, sf, Vector2(x, sy), ch, ss, col, Color(0, 0, 0, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1)
 		x += sf.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x + sp
 	if level < 0 and not reduced:
 		_draw_cut(base - fs * 0.36)
@@ -223,5 +222,4 @@ func _draw_word(n: Node2D) -> void:
 			# web text-shadow: a coloured glow and a 3 px black drop.
 			var glow := Color("7fd8ff") if level < 0 else Color("ff3b1a")
 			n.draw_string(f, at + Vector2(3, 3), L.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, a))
-			n.draw_string_outline(f, at, L.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, Color(glow, 0.45 * a))
-		n.draw_string(f, at, L.ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(flat, a))
+			UIKit.outline_string(n, f, at, L.ch, size, Color(flat, a), Color(glow, 0.45 * a), HORIZONTAL_ALIGNMENT_LEFT, -1)

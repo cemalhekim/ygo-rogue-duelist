@@ -38,7 +38,7 @@ func _draw() -> void:
 	_draw_count_line(Rect2(48, 92, 1480, 40))
 	var help := "Press X to inspect a card" + (" · LT / RT turn the pages" if paged else "")
 	var tf := UIKit.font("text")
-	draw_string(tf, Vector2(48, 158), help, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(tf, help, 1480, 22, 18), Color("efca79"))
+	draw_string(tf, Vector2(48, 158), help, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(tf, help, 1480, 22, 18), UIKit.NAME)
 	_draw_tabs()
 
 ## The count line, shrunk as one piece until it fits its box: text runs and the deck-kind chips (a small card-frame
@@ -99,7 +99,7 @@ func _draw_tabs() -> void:
 		if on:
 			var k := 1.0 + 0.06 * sin(clampf(_tab_pop.value, 0.0, 1.0) * PI)
 			r = Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
-		draw_style_box(UIKit.panel(Color("8a6d2f") if on else UIKit.PANEL, 12, Color("f2cf83") if on else Color(1, 1, 1, 0.14)), r)
+		draw_style_box(UIKit.panel(UIKit.CURRENT.darkened(0.25) if on else UIKit.PANEL, 12, UIKit.CURRENT_EDGE if on else Color(1, 1, 1, 0.14)), r)
 		var label: String = "Extra Deck" if t == "Extra" else t
 		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 		draw_string(d, Vector2(r.get_center().x - w / 2.0, r.get_center().y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT if on else UIKit.MUTED)

@@ -142,7 +142,7 @@ func _draw_hand(tip: Vector2, dir: Vector2, k: float) -> void:
 	draw_style_box(UIKit.panel(skin, 7, ink), finger)
 	draw_style_box(UIKit.panel(skin, 10, ink), palm)
 	for i in 3:
-		draw_line(Vector2(-6 + i * 10, 34), Vector2(-6 + i * 10, 46), ink, 2.5)
+		PixelDraw.line(self, Vector2(-6 + i * 10, 34), Vector2(-6 + i * 10, 46), ink, maxi(1, roundi((2.5) / 3.0)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func draw_card(_time: float) -> void:

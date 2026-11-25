@@ -46,5 +46,5 @@ func _draw() -> void:
 				move = (PATH[j - 1][1] as Vector2).lerp(PATH[j][1], f)
 				a = lerpf(PATH[j - 1][2], PATH[j][2], f)
 				break
-		draw_circle(at + move, 6.0, Color(1.0, 212 / 255.0, 119 / 255.0, 0.25 * a))
-		draw_circle(at + move, 2.5, Color(1.0, 228 / 255.0, 163 / 255.0, a))
+		PixelDraw.disc(self, at + move, 6.0, Color(1.0, 212 / 255.0, 119 / 255.0, 0.25 * a))
+		PixelDraw.disc(self, at + move, 2.5, Color(1.0, 228 / 255.0, 163 / 255.0, a))

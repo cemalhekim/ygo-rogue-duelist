@@ -22,7 +22,7 @@ func draw_card(_time: float) -> void:
 	var title := str(deck.get("name", ""))
 	var ns := UIKit.fit_line(nf, title, w - 80, 40, 24)
 	var tw := nf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x
-	card.draw_string(nf, Vector2((w - tw) / 2.0, 560), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.GOLD)
+	card.draw_string(nf, Vector2((w - tw) / 2.0, 560), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.NAME)
 	# Controller wording for the web's "Tap the cards to change your deck." (the deck editor adds and removes with A).
 	var line := "%d cards. Press A on the cards to change your deck." % deck.get("cards", []).size()
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(40, 584, w - 80, 90), line, 28, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

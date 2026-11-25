@@ -137,9 +137,9 @@ func _draw_unlocks(box: Rect2) -> void:
 	if pages() > 1:
 		var f := UIKit.font("display")
 		var label := "page %d / %d" % [page + 1, pages()]
-		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var w := UIKit.font("text").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 		var y := box.end.y - 14
-		draw_string(f, Vector2(box.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.MUTED)
+		draw_string(UIKit.font("text"), Vector2(box.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 		# Only toward a page that exists (as the run card's pager).
 		if page > 0:
 			UIKit.draw_prompt(self, "lb", Rect2(box.get_center().x - w / 2.0 - 52, y - 28, 36, 36))

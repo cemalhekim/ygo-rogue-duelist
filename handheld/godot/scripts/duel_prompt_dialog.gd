@@ -372,7 +372,7 @@ func draw_card(_time: float) -> void:
 	if mode == "pick" and notice == "" and tiles.size() > 0 and kind != DuelActions.M_RACE and kind != DuelActions.M_ATTRIB:
 		notice = "Choose materials from your hand or field. Required total: %d%s." % [int(m.get("amount", 0)), " or more" if m.get("select_max", false) else ""] if kind == DuelActions.M_SUM else "Choose %d–%d cards." % [int(m.get("min", 1)), int(m.get("max", 1))]
 	if notice != "":
-		UIKit.draw_block(card, tf, Rect2(60, y, SIZE.x - 120, 44), notice, 28, UIKit.GOLD)
+		UIKit.draw_block(card, tf, Rect2(60, y, SIZE.x - 120, 44), notice, 28, UIKit.NAME)
 	if mode == "pick":
 		_draw_tiles()
 		UIKit.draw_block(card, tf, Rect2(60, SIZE.y - 150, SIZE.x - 120, 36), status_line, 24, UIKit.TEXT if valid else UIKit.MUTED)
