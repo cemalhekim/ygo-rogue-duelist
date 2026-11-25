@@ -24,11 +24,11 @@ func draw_header() -> void:
 			continue
 		var r := Rect2(tiles[i].position, tiles[i].size).grow(5.0)
 		var rim := PixelBox.new()
-		rim.bg_color = Color("fff4b8", 0.18)
+		rim.bg_color = Color(UIKit.CURRENT, 0.18)
 		rim.set_corner_radius_all(10)
 		rim.set_border_width_all(3)
-		rim.border_color = Color("fff4b8")
-		rim.shadow_color = Color("fff4b8", 0.7)
+		rim.border_color = UIKit.CURRENT_EDGE
+		rim.shadow_color = Color(UIKit.CURRENT_EDGE, 0.7)
 		rim.shadow_size = 10
 		card.draw_style_box(rim, r)
 

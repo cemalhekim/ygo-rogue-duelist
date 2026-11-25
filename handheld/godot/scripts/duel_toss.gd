@@ -193,7 +193,7 @@ func _draw_card_frame() -> void:
 func _draw_coin(c: Vector2, angle: float) -> void:
 	var sx := cos(angle)
 	var s := SIZE / 80.0
-	var ink := Color("eddaa7")
+	var ink := UIKit.TEXT
 	card.draw_set_transform(c, 0.0, Vector2(maxf(absf(sx), 0.06), 1.0))
 	PixelDraw.disc(card, Vector2.ZERO, 40.0 * s, Color("8d99a3"))
 	PixelDraw.disc(card, Vector2.ZERO, 38.0 * s, Color("26303a"))

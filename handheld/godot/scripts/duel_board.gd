@@ -288,7 +288,7 @@ func _draw_pile(p: int, kind: String) -> void:
 		rim.set_corner_radius_all(6)
 		rim.set_border_width_all(3)
 		rim.border_color = UIKit.CURRENT_EDGE
-		rim.shadow_color = Color("fff4b8", 0.75)
+		rim.shadow_color = Color(UIKit.CURRENT_EDGE, 0.75)
 		rim.shadow_size = 10
 		draw_style_box(rim, r.grow(2.0))
 	if not _pile_tex.has(pk):

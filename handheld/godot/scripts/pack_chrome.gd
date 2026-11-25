@@ -69,4 +69,4 @@ func _draw() -> void:
 	draw_string(f, Vector2(60, 122), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	var tf := UIKit.font("text")
 	var ls := UIKit.fit_line(tf, progress, 1400, 28, 18)
-	draw_string(tf, Vector2(60, 964), progress, HORIZONTAL_ALIGNMENT_LEFT, -1, ls, UIKit.NAME if gold else Color("d2c6af"))
+	draw_string(tf, Vector2(60, 964), progress, HORIZONTAL_ALIGNMENT_LEFT, -1, ls, UIKit.NAME if gold else UIKit.MUTED)

@@ -217,7 +217,7 @@ func _draw_sparkles(img: Rect2) -> void:
 		for j in 8:
 			var rad := s if j % 2 == 0 else s * 0.28
 			pts.append(c + Vector2.from_angle(j * PI / 4.0 - PI / 2.0) * rad)
-		draw_colored_polygon(pts, Color(Color("fff7cb"), 0.45 + 0.55 * k))
+		draw_colored_polygon(pts, Color(Color("e8f4ff"), 0.45 + 0.55 * k))
 
 func _badge_w(text: String) -> float:
 	return UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 12.0
