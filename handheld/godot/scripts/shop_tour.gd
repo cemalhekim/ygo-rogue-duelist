@@ -12,7 +12,7 @@ const STEPS := [
 	["ledger", "Your relics", "This button lists the relics you own. You can sell them there."],
 	["reroll", "Reroll", "REROLL replaces everything on sale with new stock, for the coins shown on it."],
 	["edit", "Edit deck", "Change your deck between duels. Card stats there include your relics, and before a boss duel also the boss's known curses."],
-	["strip", "Your run", "This track shows your duels: bosses are diamonds and the next duel is ringed in gold. Press A on it to see the next boss and its curses."],
+	["strip", "Your run", "This track shows your duels: bosses are diamonds and the next duel is ringed in teal. Press A on it to see the next boss and its curses."],
 	["next", "Next duel", "When you are done, choose your next opponent here."],
 ]
 const GLOW := UIKit.LIT

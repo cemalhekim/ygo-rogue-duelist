@@ -38,8 +38,8 @@ func _init(result: Dictionary) -> void:
 	button = GameButton.make("Try again" if str(data.get("failed", "")) != "" else "Continue", Vector2(panel.get_center().x - 170, panel.end.y - 96), Vector2(340, 70))
 	button.font_size = 36
 	button.focused = true
-	if not data.get("won", false):
-		button.tint = Color("7a2030")
+	# The one action of the result: primary (coral) on victory and defeat alike.
+	button.tint = UIKit.PRIMARY
 	add_child(button)
 	_shown.target = 1.0
 

@@ -140,13 +140,8 @@ func _draw_overlay() -> void:
 	if focused:
 		UIKit.draw_focus(_overlay, r, 10, _t)
 	elif selected:
-		var sel := PixelBox.new()
-		sel.draw_center = false
-		sel.set_corner_radius_all(11)
-		sel.set_border_width_all(3)
-		sel.border_color = Color("f77eb1")
-		sel.anti_aliasing = true
-		_overlay.draw_style_box(sel, r.grow(1))
+		# The chosen duelist: the "current" ring (teal, as a selected tab), allocation-free.
+		PixelDraw.ring(_overlay, PixelDraw.snap_rect(r.grow(1)), UIKit.PX, 2, UIKit.CURRENT_EDGE)
 
 ## One face and size for a whole roster: the largest on-grid step at which the longest name fits `width`, in the display
 ## face if every name fits it, else in the body face (never one tile in each).

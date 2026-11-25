@@ -134,7 +134,7 @@ func _draw() -> void:
 	# Still glow behind the pack (web .pack-tear-art::before), gone once the tear starts.
 	if not opening:
 		for i in 4:
-			draw_style_box(_glow(Color(1.0, 0.91, 0.63, 0.12 * k - i * 0.025 * k), 8 + i * 7), local.grow(6 + i * 7))
+			draw_style_box(_glow(Color(UIKit.LIT, 0.12 * k - i * 0.025 * k), 8 + i * 7), local.grow(6 + i * 7))
 	# Body below the tear line, dropping away.
 	var body := PackedVector2Array()
 	var body_uv := PackedVector2Array()

@@ -16,6 +16,7 @@ func _init() -> void:
 	super(Vector2(1400, 900), "")
 	rows = DuelResult.reward_rows(ShopRules.run())
 	button = GameButton.make("Continue", Vector2(card.size.x / 2.0 - 170, card.size.y - 106), Vector2(340, 72))
+	button.tint = UIKit.PRIMARY
 	button.font_size = 38
 	button.focused = true
 	card.add_child(button)

@@ -137,8 +137,8 @@ func draw_card(t: float) -> void:
 		var cell: Array = _cells[i]
 		var r := _cell_rect(i)
 		var on: bool = _cell_on(cell)
-		# On (web aria-pressed): a web-gold (a non-gold role here, Task 8F) tile with a bright edge; off: the dark tile.
-		var sb := UIKit.panel(UIKit.CURRENT if on else Color("183642"), 10, UIKit.COIN if on else Color("456371"))
+		# On (web aria-pressed): a "current" (teal) tile with its light edge; off: the dark tile.
+		var sb := UIKit.panel(UIKit.CURRENT if on else Color("183642"), 10, UIKit.CURRENT_EDGE if on else Color("456371"))
 		if on:
 			sb.set_border_width_all(3)
 		card.draw_style_box(sb, r)

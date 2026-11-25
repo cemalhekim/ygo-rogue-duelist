@@ -126,6 +126,9 @@ func build() -> void:
 func _button(label: String, action: String, y: float, tint: Color) -> void:
 	var b := GameButton.make(label, Vector2(1340, y), Vector2(520, 92))
 	b.font_size = 40
+	# Only the recommended (first, focused by default) action is primary; a later primary request stays neutral.
+	if tint == UIKit.PRIMARY and buttons.any(func(o: GameButton) -> bool: return o.tint == UIKit.PRIMARY):
+		tint = Color(0, 0, 0, 0)
 	b.tint = tint
 	buttons.append(b)
 	actions.append(action)
