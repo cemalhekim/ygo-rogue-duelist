@@ -20,8 +20,8 @@ var shown := false
 ## Answers the engine refused in a row for the prompt you hold (reset when one is taken).
 var refusals := 0
 var ended := false
-## web chainMode (the toggle arrives with the prompt screens).
-var chain_mode := "sometimes"
+## The duel has begun (the chain indicator and the running legend show from then on).
+var started := false
 
 func _init(owner: DuelScreen) -> void:
 	screen = owner
@@ -29,6 +29,7 @@ func _init(owner: DuelScreen) -> void:
 
 ## The duel has started or resumed: the opening cues are the entrance's (dropped), then the loop runs.
 func begin() -> void:
+	started = true
 	await Backend.duel("takeCues")
 	await _run(false)
 
@@ -77,9 +78,15 @@ func _run(player_action: bool) -> void:
 			if not await _cpu(m):
 				break
 			continue
-		var plan = await Backend.duel("playerPlan", [chain_mode, _setting("autoPlacement", true), _setting("autoPickSingle", true), clampi(int(_setting("manualResponseWindow", 200)), 0, 2000)])
+		var plan = await Backend.duel("playerPlan", [screen.chain.plan_mode(session.serial), _setting("autoPlacement", true), _setting("autoPickSingle", true), clampi(int(_setting("manualResponseWindow", 200)), 0, 2000)])
 		if plan is Dictionary and plan.get("response") is Dictionary:
-			await _wait(float(plan.get("delay", 50)) / 1000.0)
+			# web manual response window: your cards that could answer glow; A (or a hold) offers the window after all.
+			if plan.get("manual", false):
+				if await screen.chain.response_window(float(plan.get("delay", 200)) / 1000.0, m) == "respond":
+					screen.chain.held_prompt = session.serial
+					continue
+			else:
+				await _wait(float(plan.get("delay", 50)) / 1000.0)
 			print("duel: answered for you (prompt %d): %s" % [int(m.get("type", -1)), JSON.stringify(DuelSession._ints(plan.response))])
 			if not await session.respond(plan.response) and session.failure == "refused":
 				screen.toast("Selection could not resolve: " + session.error)

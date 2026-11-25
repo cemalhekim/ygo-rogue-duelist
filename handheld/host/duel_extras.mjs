@@ -95,7 +95,8 @@ export async function statForecast(d, p, loc, seq, negated) {
 // queue is touched; plain data (the host turns BigInt codes into numbers).
 export const takeCues = d => (Array.isArray(d.visuals) ? d.visuals.splice(0) : []);
 
-const CHAIN_MODES = new Set(['always', 'sometimes', 'never']);
+// 'off' is the web's rightClickNoChain (hold B): only a forced window is offered.
+const CHAIN_MODES = new Set(['always', 'sometimes', 'never', 'off']);
 
 // web scheduleAI for your own prompts: the answers the web gives without asking you. A chain window the chain mode
 // does not offer is passed (after the manual response window when it is the opponent's turn and you hold a card
@@ -111,12 +112,13 @@ export async function playerPlan(d, mode, autoPlacement, autoPickSingle, manualM
   const m = d.pending;
   if (!m || m.player !== 0 || d.finished) return null;
   const card = code => d.cards.get(Number(code));
-  // mobile.js offerChain (no held overrides: the chain toggle and holds arrive with the prompt screens).
-  const offer = !!m.forced || chainWindowAllowed(m, mode, d.activeChain, {turnPlayer: d.player, phase: d.phase,
+  // mobile.js offerChain: the client passes the held overrides as the mode ('always' while A is held or for the prompt
+  // it was released on, 'off' while B is held).
+  const offer = !!m.forced || mode !== 'off' && chainWindowAllowed(m, mode, d.activeChain, {turnPlayer: d.player, phase: d.phase,
     attackers: d.query(1 - m.player, L.MZONE)?.filter(c => c && c.position & 1).length, card, script: code => d.scripts?.[`c${code}.lua`]});
   const manualWindow = m.type === M.SELECT_CHAIN && d.player !== 0 && !m.forced && relicTriggerIndex(m) < 0 && !offer
     && m.selects?.some(c => (c.controller ?? c.player) === 0 && [L.HAND, L.MZONE, L.SZONE, L.GRAVE, L.REMOVED].includes(c.location));
-  if (manualWindow) return {response: encode({type: R.SELECT_CHAIN, index: null}), delay: manualMs};
+  if (manualWindow) return {response: encode({type: R.SELECT_CHAIN, index: null}), delay: manualMs, manual: true};
   const automatic = automaticChainResponse(m, !offer, M, R);
   if (automatic) return {response: encode(automatic), delay: 50};
   // mobile.js autoPlaces / autoPlacement: every offered place is one of your Monster or Spell & Trap Zones.
@@ -163,6 +165,8 @@ export async function promptInfo(d) {
     subject: Number(m.code || m.card?.code || (material ? d.materialSubject : 0)) || 0,
     attackTarget: m.type === M.SELECT_CARD && hint === 549 && d.attacker?.player === m.player,
     direct: [M.SELECT_YESNO, M.SELECT_EFFECTYN].includes(m.type) && Number(m.description) === 31,
+    // The monster declaring the attack (MobileDuel.attacker, set when the Battle Phase command named it): the aim arrow's start.
+    attacker: d.attacker ? {controller: Number(d.attacker.player ?? d.attacker.controller ?? 0), sequence: Number(d.attacker.sequence)} : null,
     timeWizard: d.name(d.effect?.code) === 'Time Wizard',
     // The card whose effect is resolving (MobileDuel.effect), for a question that names no card of its own.
     effect: Number(d.effect?.code) || 0,
@@ -192,4 +196,24 @@ export async function announceCards(d, query, offset, limit) {
   const q = query.toLowerCase();
   const all = d.choices(m).filter(c => c.label.toLowerCase().includes(q));
   return {total: all.length, cards: all.slice(offset, offset + limit).map(c => ({code: Number(c.code), name: c.label}))};
+}
+
+// mobile.js activationReason ("Why can't I?"): for your Spell or Trap in hand or Set with no Activate on offer, the
+// reason its greyed Activate shows (activation-reasons.js activationBlock), '' when no greyed Activate belongs in the
+// menu. Read-only: it reads the snapshot, the pending prompt and the content names, and asks the engine nothing.
+// Arguments are validated: a location (hand or Spell & Trap Zone) and a sequence.
+let contentAll = null;
+const content = () => (contentAll ??= JSON.parse(fs.readFileSync(path.join(repo, 'android/web/content.json'), 'utf8').replace(/^﻿/, '')));
+export async function activationReason(d, loc, seq) {
+  const [{activationBlock, SET_TURN_TEXT}, {M, L}] = await Promise.all([web('activation-reasons.js'), web('duel.js')]);
+  if (![L.HAND, L.SZONE].includes(loc)) throw new Error('activationReason: location must be the hand or a Spell & Trap Zone');
+  if (!Number.isInteger(seq) || seq < 0 || seq > 255) throw new Error('activationReason: bad sequence');
+  if (d.finished || !d.pending) return '';
+  const snap = d.snapshot(), me = snap?.players?.[0] || {};
+  const live = loc === L.HAND ? me.hand?.[seq] : me.spells?.[seq];
+  const code = Number(live?.code);
+  if (!code) return '';
+  const c = d.cards.get(code), f = loc === L.SZONE ? live : null, names = content();
+  const setTurnException = !!(f?.status & 0x10) && [...(me.spells || []), ...(me.monsters || [])].some(x => x && x.position & 5 && SET_TURN_TEXT.test(d.cards.get(Number(x.code))?.desc || ''));
+  return activationBlock({setTurnException, type: c?.data?.type, desc: c?.desc, loc, seq, faceDown: !!f && !(f.position & 5), status: f?.status, pending: d.pending, turnPlayer: d.player, phase: d.phase, lp: snap.lp?.[0] ?? d.lp?.[0], spells: me.spells, modifiers: d.aiModifiers, relicName: k => names.artifacts?.[k]?.[0], curseName: k => names.curses?.[k]?.[0], M, L});
 }

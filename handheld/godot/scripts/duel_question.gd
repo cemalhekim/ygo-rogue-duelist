@@ -253,6 +253,14 @@ func _draw() -> void:
 	var r := _anchor()
 	if r.size != Vector2.ZERO:
 		draw_rim(r)
+	# A chain window: every card of yours that can respond carries the rim (web .reaction-available); the focused
+	# choice's card is the one the card panel shows.
+	if kind == DuelActions.M_CHAIN:
+		for row in rows:
+			var src: Dictionary = row.source
+			var at := place_rect(src) if not src.is_empty() else Rect2()
+			if at.size != Vector2.ZERO and at != r:
+				draw_rim(at)
 	var k := clampf(_shown.value * 1.4, 0.0, 1.0)
 	var shown: Array = _pages[_page()] if not _pages.is_empty() else []
 	var wide: bool = shown.size() == 1 and _wide.has(shown[0])

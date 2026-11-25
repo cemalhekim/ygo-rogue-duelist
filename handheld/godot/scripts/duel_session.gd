@@ -31,6 +31,8 @@ var countdowns: Array = []
 var revealed: Dictionary = {}
 ## Debug only (probe duel:custom): answers are not recorded in the run.
 var unsaved := false
+## Counts the engine's prompts: a new one with every answer the engine takes (DuelChain tells a held prompt by it).
+var serial := 0
 
 func run() -> Dictionary:
 	return Game.state.get("run") if Game.state.get("run") is Dictionary else {}
@@ -126,6 +128,7 @@ func respond(response: Dictionary) -> bool:
 		failure = "refused"
 		return false
 	snap = s
+	serial += 1
 	await _read_extras()
 	var saved := true
 	if not unsaved:

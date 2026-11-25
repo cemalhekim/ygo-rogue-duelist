@@ -249,11 +249,8 @@ func _flip(cue: Dictionary, up: bool) -> void:
 	var code := int(cue.get("code", 0))
 	node.set_face(code if code > 0 else node.code, up and (code > 0 or node.code > 0), DuelLook.back_for(p))
 
-## web coin / dice: the result is shown (the 3D toss arrives with the prompt screens).
+## web coin / dice (play3DToss): the toss plays over the field (DuelToss), the chain panel and banner put away.
 func _toss(cue: Dictionary) -> void:
-	var results: Array = cue.get("results", [])
-	var words: Array = []
-	for r in results:
-		words.append(("Heads" if int(r) == 1 else "Tails") if str(cue.kind) == "coin" else str(int(r)))
-	fx.banner(("Coin toss: " if str(cue.kind) == "coin" else "Dice roll: ") + ", ".join(words), 1.2)
-	await _wait(1.0)
+	fx.retire_chain()
+	fx.clear_banner()
+	await DuelToss.play(screen, cue)

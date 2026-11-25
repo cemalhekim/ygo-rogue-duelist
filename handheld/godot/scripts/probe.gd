@@ -12,6 +12,7 @@ extends Node
 ##   duel:until=<cue>    waits until a cue starts and its card is a moment into its flight: flight, cpu-flight, draw,
 ##                       destroy-flight, lp, attack, turn
 ##   duel:chain=<always|sometimes|never>  debug: the chain mode (web chain toggle) for this duel
+##   duel:toss=manual|auto  your own coin toss / dice roll waits for a pad A (manual) or is started by the probe (auto)
 ##   duel:setting=<key>=<true|false>  debug: a gameplay setting for this run only (autoPlacement, autoPickSingle)
 ##   duel:seek=<action>  plays on until your Main Phase prompt offers that action ("Set", "Activate") on a card
 ##   duel:seekprompt=any|other  plays on until an answer window is open (other: of another kind than the last one)
@@ -22,6 +23,7 @@ extends Node
 ##                       the run like any answer)
 ##   duel:turn=<n>       the same until turn n and you hold the prompt
 ##   duel:play           the same until the duel ends and its result shows (a whole duel)
+##   duel:playaim        a whole duel like duel:play, every attack declared with pad presses through the aim
 ##   duel:board          the same, your side turning a monster to defence and Setting a Spell/Trap, until you have a
 ##                       face-up defence monster and a Set Spell/Trap, they have a card, a monster is in attack position
 ##                       and you hold the prompt (at most 400 answers)
@@ -83,6 +85,8 @@ func _ready() -> void:
 			Pad.inject_hold(step.substr(5), true)
 		elif step.begins_with("release:"):
 			Pad.inject_hold(step.substr(8), false)
+		elif step == "duel:playaim":
+			await ProbeAim.new(get_tree()).run()
 		elif step.begins_with("duel:") and ProbePrompts.handles(step.substr(5)):
 			if _prompt_steps == null:
 				_prompt_steps = ProbePrompts.new(get_tree())

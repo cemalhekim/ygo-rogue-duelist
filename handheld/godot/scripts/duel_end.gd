@@ -2,9 +2,9 @@ class_name DuelEnd
 extends Control
 ## The end of the duel (web completeDuel): a lost duel shows the DEFEAT overlay ("DUEL LOST" / "DEFEAT"), a won one
 ## holds a beat; then the run records it through the campaign "finish" command (winner, your LP, the end reason and the
-## engine's summary events), exactly as the web sends it, and the engine duel is dropped. A minimal result line
-## follows (the full result and reward screens arrive later): the coins a win earned (web victory receipt total), A to
-## continue. Surrender (web "Confirm surrender") ends the duel the same way as a loss.
+## engine's summary events), exactly as the web sends it, and the engine duel is dropped. The result screen follows
+## (DuelResult: who won and why, turn, LP, a win's coins and reward lines), A continues to the run's next stage.
+## Surrender (web "Confirm surrender") ends the duel the same way as a loss.
 
 ## The run moved on (web completeDuel's routing after "finish"): `to` is "title" (a secret challenge) or "next" (the
 ## run's next stage); `note` a toast for the next screen (a beaten relicless challenge).
@@ -18,6 +18,8 @@ var winner := -1
 ## "", "defeat" / "won" (overlay), "saving", "failed" (A tries again), "result"
 var stage := ""
 var result_text := ""
+var result: DuelResult
+var _names: Array = ["", ""]
 var _route := "next"
 var _note := ""
 var _shown := Spring.new(0.0, 160.0, 18.0)
@@ -36,6 +38,8 @@ func finish(who: int) -> void:
 	if winner >= 0:
 		return
 	winner = who
+	# The run moves on once the result is recorded (its opponent is the next one then): the names are taken now.
+	_names = [str(DuelLook.own().get("name", "You")), DuelLook.opponent_name()]
 	visible = true
 	stage = "defeat" if who != 0 else "won"
 	_shown.target = 1.0
@@ -50,6 +54,9 @@ func finish(who: int) -> void:
 ## on the summary, so a failed read is retried once, then reported and offered again with A — never sent empty.
 func _record() -> void:
 	stage = "saving"
+	if result:
+		result.queue_free()
+		result = null
 	var lp: Array = session.snap.get("lp", [0, 0])
 	var fin = session.snap.get("finished")
 	var events = await Backend.duel("summary")
@@ -61,13 +68,13 @@ func _record() -> void:
 	if not events is Array:
 		push_error("Duel summary could not be read: " + Backend.last_error)
 		result_text = "The duel summary could not be read, so the result is not recorded yet: " + Backend.last_error
-		stage = "failed"
+		_show("failed", {"failed": result_text})
 		return
 	if session.unsaved:
 		# A debug duel (probe duel:custom) is not the run's duel: nothing is recorded.
 		result_text = "Debug duel: nothing recorded."
 		_route = "title"
-		stage = "result"
+		_show("result", {"debug": result_text})
 		return
 	var relicless := str(session.run().get("secret_challenge", "")) == "relicless"
 	await Game.command("finish", {"winner": winner, "lp": int(lp[0]) if lp.size() > 0 else 0, "reason": int(fin.get("reason", 0)) if fin is Dictionary else 0, "events": events})
@@ -76,14 +83,28 @@ func _record() -> void:
 	if not Game.last_ok:
 		push_error("Duel result could not be recorded: " + Game.last_error)
 		result_text = "The duel result could not be recorded: " + Game.last_error
-		stage = "failed"
+		_show("failed", {"failed": result_text})
 		return
 	await Backend.duel("destroy")
 	var secret := str(session.run().get("secret_challenge", "")) not in ["", "<null>"]
 	_route = "title" if secret else "next"
 	_note = "Angry Grandpa is beaten! Your run continues with your relics." if relicless and not secret else ""
 	result_text = "+%s coins" % _thousands(int(session.run().get("last_gold", 0))) if winner == 0 else ""
-	stage = "result"
+	var run := session.run()
+	_show("result", {"ends": str(run.get("stage", "")) == "gameover", "gold": int(run.get("last_gold", 0)), "deck_min": int(run.get("last_deck_minimum_increase", 0)) if run.get("last_deck_minimum_increase") != null else 0, "bests": run.get("personal_bests", []) if run.get("personal_bests") is Array else [], "rows": DuelResult.reward_rows(run) if winner == 0 else []})
+
+## The result screen with the duel's head (who won, why, turn, LP) and `extra` (rewards, or a failure / debug note).
+func _show(to: String, extra: Dictionary) -> void:
+	if result:
+		result.queue_free()
+	var lp: Array = session.snap.get("lp", [0, 0])
+	var data := {"won": winner == 0, "reason": DuelResult.reason_text(winner, session.snap.get("finished")), "turn": session.display_turn(), "lp": [int(lp[0]) if lp.size() > 0 else 0, int(lp[1]) if lp.size() > 1 else 0], "names": _names}
+	data.merge(extra, true)
+	result = DuelResult.new(data)
+	add_child(result)
+	Sfx.play("open")
+	stage = to
+	get_parent()._update_legend()
 
 ## The game is closing: the host answers nothing more (Backend.shutdown), so a failed read is no error.
 func _quitting() -> bool:
@@ -99,19 +120,31 @@ static func _thousands(n: int) -> String:
 	return s + out
 
 func legend() -> Array:
+	var list: Array = []
 	if stage == "failed":
-		return [["a", "Try again"]]
-	return [["a", "Continue"]] if stage == "result" else []
+		list = [["a", "Try again"]]
+	elif stage == "result":
+		list = [["a", "Continue"]]
+	if result and result.pages() > 1 and stage in ["failed", "result"]:
+		list.append([["lt", "rt"], "Page"])
+	return list
 
 func pad_button(name: String) -> void:
+	if name in ["lt", "rt"] and result and stage in ["failed", "result"]:
+		if result.turn(1 if name == "rt" else -1):
+			Sfx.play("tick")
+			Pad.rumble(0.15, 0.0, 0.04)
+		return
 	if name != "a":
 		return
 	if stage == "failed":
 		Sfx.play("press")
+		result.press()
 		_record()
 	elif stage == "result":
 		Sfx.play("press")
 		Pad.rumble(0.35, 0.25, 0.1)
+		result.press()
 		stage = "left"
 		done.emit(_route, _note)
 
@@ -135,9 +168,3 @@ func _draw() -> void:
 		draw_rect(Rect2(cx - 280, 430, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
 		UIKit.draw_outlined(self, f, "DEFEAT", cx, 540, 1200, 120, Color(1.0, 0.33, 0.3, a), 120)
 		draw_rect(Rect2(cx - 280, 570, 560, 3), Color(1.0, 0.4, 0.4, 0.8 * a))
-	if stage in ["result", "failed"] and result_text != "":
-		# Between the Graveyard columns (2 and 8) so no pile label is cut; a win's box spans the whole phase row so no
-		# pill is left beside it.
-		var box := Rect2(BAND.position.x, 640 if lost else 400, BAND.size.x, 130)
-		draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.95), 18, Color(1.0, 0.84, 0.3, 0.7)), box)
-		UIKit.draw_block(self, f, box.grow(-24), result_text, 56, UIKit.GOLD if not lost else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

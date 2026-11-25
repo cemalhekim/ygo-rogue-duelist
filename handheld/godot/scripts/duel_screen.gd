@@ -31,6 +31,7 @@ var flow: DuelFlow
 var motion: DuelMotion
 var places: DuelPlaces
 var commands: DuelCommands
+var chain: DuelChain
 var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
@@ -61,7 +62,8 @@ func _ready() -> void:
 	detail = DuelDetail.new()
 	rail = DuelRail.new()
 	fx = DuelFx.new()
-	for n in [lp_bar, board, hand, detail, rail, fx]:
+	chain = DuelChain.new(self)
+	for n in [lp_bar, board, chain, hand, detail, rail, fx]:
 		add_child(n)
 	focus.board = board
 	focus.hand = hand
@@ -281,8 +283,11 @@ func _update_legend() -> void:
 			list.append(["rb", "Field" if focus.in_hand() else "Hand"])
 		list.append(["lt", "Peek"])
 		list.append(["start", "Options"])
+		list.append(["select", "Chain"])
 		if phases:
 			list.append(["b", "Phases"])
+	else:
+		list = chain.legend()
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
@@ -305,6 +310,8 @@ func _move_focus(to: String) -> void:
 	_apply_focus()
 
 func pad_button(name: String) -> void:
+	if chain.pad_button(name):
+		return
 	if ending.active():
 		ending.pad_button(name)
 		return
@@ -356,6 +363,7 @@ func pad_button(name: String) -> void:
 			commands.options()
 
 func pad_release(name: String) -> void:
+	chain.pad_release(name)
 	if name == "lt" and peek.open:
 		Sfx.play("back")
 		peek.hide_peek()

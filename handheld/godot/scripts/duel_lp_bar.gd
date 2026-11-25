@@ -3,13 +3,23 @@ extends Control
 ## The bar over the field (web .lpbar): your Life Points and name on the blue left half, the turn counter in the
 ## middle, the opponent's name and Life Points on the red right half. Under it, on the field, the two duelists'
 ## portraits (web .field-character): the opponent at the top right, you at the bottom left. The LP count springs to a
-## new value; the bar only redraws while something changes. Final Countdown's turns left sit beside the turn counter
+## new value; the bar only redraws while something changes. A duelist with Duel Links art (DuelLook.face / art) shows
+## its face portrait in a slot hanging under the outer end of its half (1:1, so the baked frame stays crisp) and its
+## full-body figure, larger, in the field's free corner beside its side; one without keeps the game's own sprite. Final Countdown's turns left sit beside the turn counter
 ## (web finalCountdownChips: yours on your half, the opponent's on theirs, red from 3 turns left).
 
 const BAR := Rect2(460, 0, 1460, 64)
 const TURN_W := 150.0
 const OWN_PORTRAIT := Rect2(466, 560, 104, 212)
 const ENEMY_PORTRAIT := Rect2(1810, 150, 104, 212)
+## Face slots (a portrait's own 118x141) under the bar's outer ends, and the full-body figures' boxes: yours between
+## the opponent's Banished pile (ends y 434) and the top of your hand at its widest (a full fanned hand reaches x 540,
+## a lifted card y 780), left of your Extra Deck (x 712); theirs under their face,
+## right of their Extra Deck (x 1668) and above your Banished pile (y 490). Figures stand on the box's bottom.
+const OWN_FACE := Rect2(462, 70, 118, 141)
+const ENEMY_FACE := Rect2(1798, 70, 118, 141)
+const OWN_FIGURE := Rect2(464, 440, 240, 336)
+const ENEMY_FIGURE := Rect2(1682, 220, 234, 264)
 
 var session: DuelSession
 var lp: Array[Spring] = [Spring.new(0.0, 120.0, 18.0), Spring.new(0.0, 120.0, 18.0)]
@@ -17,6 +27,9 @@ var _own_name := ""
 var _enemy_name := ""
 var _own_sprite: Texture2D
 var _enemy_sprite: Texture2D
+## Duel Links art: {tex, region, framed} per side ({} when none) and the figures (null: the sprite stays).
+var _faces: Array = [{}, {}]
+var _figures: Array = [null, null]
 var _turn := 0
 ## [{mine, left}]
 var _countdowns: Array = []
@@ -25,6 +38,7 @@ var _dirty := true
 func _init() -> void:
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 ## Reads the duelists and the snapshot; `instant` sets the LP without counting (entering, resuming).
 func refresh(instant: bool = false) -> void:
@@ -34,6 +48,8 @@ func refresh(instant: bool = false) -> void:
 	_enemy_name = DuelLook.opponent_name()
 	_own_sprite = Backend.texture("assets/" + str(own.get("sprite", ""))) if own.get("sprite") else null
 	_enemy_sprite = Backend.texture("assets/" + str(opp.get("sprite", ""))) if opp.get("sprite") else null
+	_faces = [DuelLook.face(own), DuelLook.face(opp)]
+	_figures = [DuelLook.art(own, "figure"), DuelLook.art(opp, "figure")]
 	var values: Array = session.snap.get("lp", [0, 0])
 	for p in 2:
 		lp[p].target = float(values[p]) if p < values.size() else 0.0
@@ -69,10 +85,10 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if session == null:
 		return
-	if _enemy_sprite:
-		draw_texture_rect(_enemy_sprite, UIKit.contain(_enemy_sprite, ENEMY_PORTRAIT, 0.0), false, Color(1, 1, 1, 0.92))
-	if _own_sprite:
-		draw_texture_rect(_own_sprite, UIKit.contain(_own_sprite, OWN_PORTRAIT, 1.0), false, Color(1, 1, 1, 0.92))
+	_figure(1, ENEMY_FIGURE, _enemy_sprite, ENEMY_PORTRAIT, 0.0)
+	_figure(0, OWN_FIGURE, _own_sprite, OWN_PORTRAIT, 1.0)
+	_face(0, OWN_FACE)
+	_face(1, ENEMY_FACE)
 	var half := (BAR.size.x - TURN_W) / 2.0
 	var own_r := Rect2(BAR.position, Vector2(half, BAR.size.y))
 	var turn_r := Rect2(BAR.position.x + half, 0, TURN_W, BAR.size.y)
@@ -96,6 +112,38 @@ func _draw() -> void:
 			own_x -= _chip(own_x, int(c.left), true) + 8.0
 		else:
 			enemy_x += _chip(enemy_x, int(c.left), false) + 8.0
+
+## Where a direct attack aims (web: the opponent's portrait): their face slot, else their sprite.
+func enemy_rect() -> Rect2:
+	return ENEMY_FACE if not (_faces[1] as Dictionary).is_empty() else ENEMY_PORTRAIT
+
+## A side's standing figure: the Duel Links art kept in its aspect, standing on the box's bottom (centred), else the
+## game's sprite exactly where it always was.
+func _figure(p: int, box: Rect2, sprite: Texture2D, old: Rect2, ay: float) -> void:
+	var tex: Texture2D = _figures[p]
+	if tex:
+		var s := minf(box.size.x / tex.get_width(), box.size.y / tex.get_height())
+		var sz := tex.get_size() * s
+		draw_texture_rect(tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), false)
+	elif sprite:
+		draw_texture_rect(sprite, UIKit.contain(sprite, old, ay), false, Color(1, 1, 1, 0.92))
+
+## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame.
+func _face(p: int, slot: Rect2) -> void:
+	var f: Dictionary = _faces[p]
+	if f.is_empty():
+		return
+	if f.framed:
+		draw_texture_rect_region(f.tex, slot, f.region)
+		return
+	draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
+	draw_texture_rect_region(f.tex, slot.grow(-4), f.region)
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.set_corner_radius_all(8)
+	sb.set_border_width_all(4)
+	sb.border_color = Color("e9eef2")
+	draw_style_box(sb, slot)
 
 ## One Final Countdown chip: an hourglass and the turns left; `right_edge` grows it leftwards from x. Returns its width.
 func _chip(x: float, left: int, right_edge: bool) -> float:

@@ -98,6 +98,11 @@ func open_menu(it: Dictionary) -> void:
 	var list := entries(it)
 	if list.is_empty():
 		return
+	var reason := await activation_reason(it, list)
+	if reason != "":
+		list.push_front({"label": "Activate", "reason": reason})
+	if not s.modals.is_empty() or s.busy:
+		return
 	Pad.rumble(0.3, 0.2, 0.08)
 	var menu := DuelActionMenu.new(list, it.rect)
 	menu.chosen.connect(func(i: int):
@@ -105,9 +110,42 @@ func open_menu(it: Dictionary) -> void:
 		if e.has("inspect"):
 			menu.close()
 			s.push(CardDialog.new(int(e.inspect)))
+		elif _direct_only(e.response):
+			menu.close()
+			_aim_direct(e.response, int(it.seq))
 		else:
 			s.flow.answer(e.response))
 	s.push(menu)
+
+## An attack whose only option is a direct one (web attack entry can_direct, the opponent has no monster): the engine
+## would declare it without asking, so the aim asks for the one confirm first.
+func _direct_only(r: Dictionary) -> bool:
+	if int(r.get("type", -1)) != DuelActions.R_BATTLECMD or int(r.get("action", -1)) != DuelActions.BATTLE_ATTACK:
+		return false
+	var attacks: Array = s.session.pending().get("attacks", [])
+	var i := int(r.get("index", -1))
+	if i < 0 or i >= attacks.size() or not attacks[i] is Dictionary or not attacks[i].get("can_direct", false):
+		return false
+	return not (s.session.side(1).get("monsters", []) as Array).any(func(c): return c is Dictionary)
+
+func _aim_direct(r: Dictionary, seq: int) -> void:
+	var aim := DuelAim.new(s, s.session.pending(), {}, "declare", r, seq)
+	aim.answer.connect(_prompt_answer.bind(aim))
+	s.push(aim)
+
+## web activationReason ("Why can't I?", setting Explain Actions on by default): for your Spell or Trap in hand or Set
+## whose actions hold no Activate, the reason the host reads (activation-reasons.js); "" when none applies.
+func activation_reason(it: Dictionary, list: Array) -> String:
+	var loc := int(it.get("loc", 0))
+	if int(it.get("p", 1)) != 0 or not loc in [DuelSession.HAND, DuelSession.SZONE] or s.flow._setting("explainActions", true) == false:
+		return ""
+	if list.any(func(e): return str(e.label) == "Activate"):
+		return ""
+	var code := s.places.inspectable(it)
+	if code > 0 and CardFacts.is_monster(Game.card(code)):
+		return ""
+	var r = await Backend.duel("activationReason", [loc, int(it.seq)])
+	return str(r) if r is String else ""
 
 ## A on a pile card that has actions: the same action menu (its actions, then Inspect) beside the tile.
 func open_pile_menu(entry: Dictionary, rect: Rect2) -> void:

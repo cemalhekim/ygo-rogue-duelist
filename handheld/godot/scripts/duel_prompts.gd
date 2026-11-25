@@ -6,15 +6,19 @@ class_name DuelPrompts
 ##   candidates are off the board; zone picks on the board; positions; chain windows, effect and yes/no questions,
 ##   option lists and rock-paper-scissors beside the card concerned; card order; counters; Type / Attribute / number
 ##   declarations; card-name declaration with the controller keyboard.
-## The generic DuelPromptDialog stays as the fallback: for a prompt type this seam does not know, for "Attack directly?"
-## (its own window until the battle screens), for zones the mat does not show, and once the engine refused two answers
+## Battle: the attack target pick and "Attack directly?" are aimed with the arrow (DuelAim).
+## The generic DuelPromptDialog stays as the fallback: for a prompt type this seam does not know, for zones the mat does not show, and once the engine refused two answers
 ## in a row, where it offers "Use the engine's choice" so no prompt can dead-end.
 
 ## `refused`: answers the engine refused for this prompt in a row.
 static func ui_for(screen: DuelScreen, m: Dictionary, info: Dictionary, refused: int = 0) -> DuelPromptUI:
 	var kind := int(m.get("type", 0))
-	if refused >= 2 or info.get("direct", false):
+	if refused >= 2:
 		return DuelPromptDialog.new(screen, m, info, refused)
+	if info.get("direct", false):
+		return DuelAim.new(screen, m, info, "direct")
+	if info.get("attackTarget", false) and (m.get("selects", []) as Array).all(func(c): return int(c.get("location", 0)) == DuelSession.MZONE and int(c.get("controller", 0)) != 0):
+		return DuelAim.new(screen, m, info, "target")
 	match kind:
 		DuelActions.M_CARD, DuelActions.M_TRIBUTE, DuelActions.M_SUM, DuelActions.M_UNSELECT:
 			if DuelPick.new(m, info).all_on_board():

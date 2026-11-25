@@ -2,21 +2,34 @@ class_name DuelActionMenu
 extends Modal
 ## The short menu beside a card (web .action-pop, showCardActions): one button per action the engine allows for the
 ## card now, in the web's wording and order, then Inspect. It opens above the card (below it when there is no room) and
-## leaves the board undimmed. Up/down move, A chooses (`chosen` with the entry's index), B closes.
+## leaves the board undimmed. Up/down move, A chooses (`chosen` with the entry's index), B closes. An entry with a
+## `reason` is the web's greyed action ("Why can't I?", activation-reasons.js): a greyed row with its reason written
+## under it; it can be focused (to read it) but not chosen, and shows no A in the legend.
 
 signal chosen(index: int)
 
 const BUTTON := Vector2(300, 62)
 const GAP := 10.0
 
-## [{label, response}] plus a last {label: "Inspect"}.
+## [{label, response}] plus a last {label: "Inspect"}; a greyed entry is {label, reason}.
 var entries: Array = []
 var buttons: Array[GameButton] = []
 var sel := 0
+## Reason text boxes under greyed rows (index -> Rect2 in the card).
+var _notes := {}
+const NOTE_W := 300.0
 
 func _init(list: Array, anchor: Rect2) -> void:
 	entries = list
-	var h := entries.size() * (BUTTON.y + GAP) + GAP
+	var tf := UIKit.font("text")
+	var heights: Array = []
+	var h := GAP
+	for e in entries:
+		var note := 0.0
+		if e.has("reason"):
+			note = tf.get_multiline_string_size(str(e.reason), HORIZONTAL_ALIGNMENT_LEFT, NOTE_W, 20, -1, UIKit.WRAP).y + 8.0
+		heights.append(note)
+		h += BUTTON.y + GAP + note
 	super(Vector2(BUTTON.x + 2 * GAP, h), "")
 	var at := Vector2(anchor.get_center().x - card.size.x / 2.0, anchor.position.y - h - 12.0)
 	if at.y < 70.0:
@@ -24,12 +37,26 @@ func _init(list: Array, anchor: Rect2) -> void:
 	at.x = clampf(at.x, 420.0, 1920.0 - card.size.x - 10.0)
 	at.y = clampf(at.y, 70.0, 1000.0 - h)
 	card.position = at
+	var y := GAP
 	for i in entries.size():
-		var b := GameButton.make(str(entries[i].label), Vector2(GAP, GAP + i * (BUTTON.y + GAP)), BUTTON)
+		var b := GameButton.make(str(entries[i].label), Vector2(GAP, y), BUTTON)
 		b.font_size = 32
+		b.disabled = entries[i].has("reason")
 		buttons.append(b)
 		card.add_child(b)
-	legend_entries = [["a", "Choose"], ["b", "Back"]]
+		y += BUTTON.y + GAP
+		if heights[i] > 0.0:
+			_notes[i] = Rect2(GAP, y - GAP + 2.0, NOTE_W, heights[i])
+			y += heights[i]
+	# The focus starts on the first action that can be chosen (the greyed Activate leads the list, as on the web).
+	for i in buttons.size():
+		if not buttons[i].disabled:
+			sel = i
+			break
+	_legend()
+
+func _legend() -> void:
+	set_legend([["b", "Back"]] if buttons[sel].disabled else [["a", "Choose"], ["b", "Back"]])
 
 func _process(dt: float) -> void:
 	super(dt)
@@ -42,6 +69,8 @@ func _draw() -> void:
 
 func _draw_card_frame() -> void:
 	card.draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.94), 14, Color(1, 1, 1, 0.16)), Rect2(Vector2.ZERO, card.size))
+	for i in _notes:
+		UIKit.draw_block(card, UIKit.font("text"), _notes[i], str(entries[i].reason), 20, Color("ffc9a8"), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 
 func pad_dir(d: Vector2i) -> void:
 	if is_closing() or d.y == 0:
@@ -49,6 +78,7 @@ func pad_dir(d: Vector2i) -> void:
 	var next := clampi(sel + d.y, 0, buttons.size() - 1)
 	if next != sel:
 		sel = next
+		_legend()
 		Sfx.play("tick")
 		Pad.rumble(0.15, 0.0, 0.04)
 
@@ -56,6 +86,9 @@ func pad_button(name: String) -> void:
 	if is_closing():
 		return
 	if name == "a":
+		if buttons[sel].disabled:
+			Sfx.play("back")
+			return
 		buttons[sel].punch()
 		Sfx.play("press")
 		Pad.rumble(0.35, 0.25, 0.1)

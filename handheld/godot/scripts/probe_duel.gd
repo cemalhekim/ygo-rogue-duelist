@@ -20,8 +20,11 @@ func run(what: String) -> void:
 	if what == "ready" or what == "wait":
 		await _yours(screen)
 	elif what.begins_with("chain="):
-		# Debug: the chain mode of web's chain toggle (always / sometimes / never) for this duel.
-		flow.chain_mode = what.substr(6)
+		# Debug: the chain mode of web's chain toggle (always / sometimes / never), as Select would set it.
+		DuelChain.mode = what.substr(6)
+		screen._update_legend()
+	elif what.begins_with("toss="):
+		toss_manual = what.substr(5) == "manual"
 	elif what.begins_with("setting="):
 		var kv := what.substr(8).split("=")
 		if not Game.state.get("settings") is Dictionary:
@@ -270,6 +273,13 @@ func run(what: String) -> void:
 			screen.sync()
 			await flow.restart()
 
+## Your toss waiting for its start gets A while the probe plays on (duel:toss=manual leaves it to pad presses).
+static var toss_manual := false
+static func start_toss(screen: DuelScreen) -> void:
+	var top = screen.modals[-1] if not screen.modals.is_empty() else null
+	if not toss_manual and top is DuelToss and top.phase == "start":
+		top.pad_button("a")
+
 func _has_set(session: DuelSession) -> bool:
 	var spells: Array = session.side(0).get("spells", [])
 	for i in mini(5, spells.size()):
@@ -303,6 +313,7 @@ func _yours(screen: DuelScreen) -> bool:
 			return false
 		if screen.flow.yours and screen.flow.shown:
 			return true
+		start_toss(screen)
 		await tree.process_frame
 	push_error("probe: no prompt for 90 s")
 	return false

@@ -125,6 +125,72 @@ static func enemy_relics() -> Array:
 			out.append(str(k))
 	return out
 
+## ---- Duel Links character art (user, 2026-11-25) ----
+## Two sets under handheld/assets, each with a manifest.json (`duelists`: slug of characters[].name -> {file, …};
+## `sprite_to_key`: characters[].sprite -> slug): face portraits (duel-portraits, 118x141 with the frame baked in; a
+## few entries are full-size character art instead) for the LP bar's face slots, and full-body art (duel-characters)
+## for the standing figures beside the field. This is the only place that knows about them: a duelist resolves by name
+## slug, then by sprite, else has no art (the game's own sprite stays). Loaded at runtime from the repo, cached.
+
+const ART_SETS := {"face": "duel-portraits", "figure": "duel-characters"}
+## Names that are a known duelist under another name (the relicless secret challenge's Solomon Muto).
+const ART_ALIASES := {"angry-grandpa": "solomon-muto"}
+static var _manifests := {}
+static var _art := {}
+
+static func _manifest(kind: String) -> Dictionary:
+	if not _manifests.has(kind):
+		var text := FileAccess.get_file_as_string(Backend.repo.path_join("handheld/assets/%s/manifest.json" % ART_SETS[kind]))
+		var data = JSON.parse_string(text) if text != "" else null
+		_manifests[kind] = data if data is Dictionary else {}
+	return _manifests[kind]
+
+## The art slug of a duelist in one set: its name's slug, else its sprite's key; "" when the set has none.
+static func art_key(c: Dictionary, kind: String) -> String:
+	var m := _manifest(kind)
+	var list: Dictionary = m.get("duelists", {}) if m.get("duelists") is Dictionary else {}
+	var key := _slug(str(c.get("name", "")))
+	key = ART_ALIASES.get(key, key)
+	if list.has(key):
+		return key
+	var by_sprite: Dictionary = m.get("sprite_to_key", {}) if m.get("sprite_to_key") is Dictionary else {}
+	var k := str(by_sprite.get(str(c.get("sprite", "")), ""))
+	return k if list.has(k) else ""
+
+## The texture of a duelist's art in one set (mipmapped, so a scaled figure stays smooth), null when none.
+static func art(c: Dictionary, kind: String) -> Texture2D:
+	var key := art_key(c, kind)
+	if key == "":
+		return null
+	var path := "%s/%s" % [ART_SETS[kind], str(_manifest(kind).duelists[key].get("file", ""))]
+	if not _art.has(path):
+		var file := Backend.repo.path_join("handheld/assets/" + path)
+		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
+		if img:
+			img.generate_mipmaps()
+		_art[path] = ImageTexture.create_from_image(img) if img else null
+	return _art[path]
+
+## The face slot: {tex, region} — a portrait whole (drawn 1:1), or for the few entries that are full-size art the head
+## cut out of it (the opaque middle of its top rows, 118:141 like a portrait). {} when the duelist has no face.
+static func face(c: Dictionary) -> Dictionary:
+	var tex := art(c, "face")
+	if tex == null:
+		return {}
+	var key := art_key(c, "face")
+	var whole := str(_manifest("face").duelists[key].get("category", "portrait")) == "portrait"
+	if whole:
+		return {"tex": tex, "region": Rect2(Vector2.ZERO, tex.get_size()), "framed": true}
+	var cache := "head:" + key
+	if not _art.has(cache):
+		var img := tex.get_image()
+		var top := img.get_region(Rect2i(0, 0, img.get_width(), maxi(1, int(img.get_height() * 0.1)))).get_used_rect()
+		var h := img.get_height() * 0.27
+		var w := h * 118.0 / 141.0
+		var cx := float(top.get_center().x) if top.size.x > 0 else img.get_width() / 2.0
+		_art[cache] = Rect2(clampf(cx - w / 2.0, 0.0, img.get_width() - w), 0.0, w, h)
+	return {"tex": tex, "region": _art[cache], "framed": false}
+
 static var _scenes := {}
 
 ## opponent-backgrounds.js opponentScene: every opponent duels in front of one of eight backdrops, by name. The web plays
