@@ -148,6 +148,13 @@ func _layout(slide: int = 0, arrivals: Array = []) -> void:
 		t.mark = DeckRules.mark(r, int(p[i]))
 		t.copies = int(copies.get(i, 1))
 		t.focused = k == focus and active
+	# The neighbouring pages' pictures load ahead (a page turn shows them at once).
+	var ahead: Array = []
+	for n in [page + 1, page - 1]:
+		if n >= 0 and n < pages():
+			for i in items.slice(n * per_page(), (n + 1) * per_page()):
+				ahead.append(p[int(i)])
+	Game.prefetch_cards(ahead)
 	queue_redraw()
 
 func set_focus(k: int, visible_frame: bool = true) -> void:

@@ -7,13 +7,17 @@ cached outside the repo (813x1185, ~/Workspace/Personal/_ref/cardgames/cards-ful
 images.ygoprodeck.com URLs in android/web/content.json).
 
 Every card whose `image` points at images.ygoprodeck.com is resized to 600 px wide (Lanczos, height by its aspect)
-and saved as JPEG quality 88. Cards whose cached scan is missing (or listed in _failed.json) are skipped; custom cards
-and tokens (local assets/cards/ images) keep the game's own scan. Existing outputs are rebuilt.
+and saved as JPEG quality 88. Custom cards and tokens (local assets/cards/ images) keep the game's own scan.
+- Up to date outputs are skipped: handheld/assets/cards-hd/_manifest.json records each output's source size and mtime
+  and the build settings; a card is rebuilt when its cached scan or the settings changed.
+- Cards whose cached scan is missing, listed in _failed.json or unreadable (corrupt) are skipped and reported.
+- Outputs for ids no longer in content.json are moved (not deleted) to <cache>/../cards-hd-stale/.
 
 usage: uv run handheld/tools/build_hd_cards.py [--cache DIR]
 """
 import argparse
 import json
+import shutil
 from pathlib import Path
 
 from PIL import Image
@@ -21,6 +25,7 @@ from PIL import Image
 REPO = Path(__file__).resolve().parents[2]
 WIDTH = 600
 QUALITY = 88
+SETTINGS = f"w{WIDTH}-q{QUALITY}-lanczos"
 
 
 def main() -> None:
@@ -32,25 +37,51 @@ def main() -> None:
     failed = {str(x) for x in json.loads(failed_file.read_text())} if failed_file.exists() else set()
     out_dir = REPO / "handheld/assets/cards-hd"
     out_dir.mkdir(parents=True, exist_ok=True)
-    built = skipped = 0
-    total = 0
+    manifest_file = out_dir / "_manifest.json"
+    manifest = json.loads(manifest_file.read_text()) if manifest_file.exists() else {}
+    built = kept = 0
+    missing: list[str] = []
+    corrupt: list[str] = []
+    wanted: set[str] = set()
     for card in content["cards"]:
         url = str(card.get("image", ""))
         if "images.ygoprodeck.com" not in url:
             continue
         name = url.rsplit("/", 1)[1]
+        out_name = f"{int(card['id'])}.jpg"
+        wanted.add(out_name)
         src = a.cache / name
         if name.split(".")[0] in failed or not src.exists():
-            skipped += 1
+            missing.append(name)
             continue
-        with Image.open(src) as img:
-            img = img.convert("RGB")
-            h = round(img.height * WIDTH / img.width)
-            dest = out_dir / f"{int(card['id'])}.jpg"
-            img.resize((WIDTH, h), Image.LANCZOS).save(dest, "JPEG", quality=QUALITY, optimize=True)
-        total += dest.stat().st_size
+        stat = src.stat()
+        stamp = {"size": stat.st_size, "mtime": int(stat.st_mtime), "settings": SETTINGS}
+        dest = out_dir / out_name
+        if dest.exists() and manifest.get(out_name) == stamp:
+            kept += 1
+            continue
+        try:
+            with Image.open(src) as img:
+                img = img.convert("RGB")
+                h = round(img.height * WIDTH / img.width)
+                img.resize((WIDTH, h), Image.LANCZOS).save(dest, "JPEG", quality=QUALITY, optimize=True)
+        except (OSError, ValueError) as e:
+            corrupt.append(f"{name} ({e})")
+            continue
+        manifest[out_name] = stamp
         built += 1
-    print(f"built {built}, skipped {skipped} (no cached scan), total {total / 1e6:.1f} MB in {out_dir.relative_to(REPO)}")
+    stale_dir = a.cache.parent / "cards-hd-stale"
+    stale = sorted(p for p in out_dir.glob("*.jpg") if p.name not in wanted)
+    for p in stale:
+        stale_dir.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(p), stale_dir / p.name)
+        manifest.pop(p.name, None)
+    manifest_file.write_text(json.dumps(manifest, indent=0, sort_keys=True) + "\n")
+    total = sum(p.stat().st_size for p in out_dir.glob("*.jpg"))
+    print(f"built {built}, up to date {kept}, missing {len(missing)}, corrupt {len(corrupt)}, "
+          f"stale moved {len(stale)} (to {stale_dir}); total {total / 1e6:.1f} MB in {out_dir.relative_to(REPO)}")
+    for line in corrupt[:20] + missing[:20]:
+        print("  skipped:", line)
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@ extends Node
 ## (RandomCardPaint). Every screen gets it through Game.card_image(): the picture is served by Backend.texture() under
 ## its own path ("random-cards/<id>.png"), so all screens switch at once.
 ##
-## A card's texture exists from its first request and is filled in place when its picture is made (screens holding it
-## redraw with the picture, no swap needed). Until then it is fully transparent: never the back face-up, never another
-## card's art. Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
+## A composed picture is saved to a disk cache (user://random-faces/<id>-<data hash>.jpg) and served like a scan by the
+## card cache (CardCache: one texture per path, in its memory budget, reloaded from the disk cache when it comes back;
+## a transparent placeholder until it is there: never the back face-up, never another card's art). Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
 ## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The scan work
 ## (decoding the 600x875 scans, blits and fills, ~7 ms a card) runs on a worker thread, one card at a time; the text
 ## is drawn into a SubViewport and read back after that frame. Pictures stay for the run (Game.sync_random clears them
@@ -34,7 +34,8 @@ const DONOR_CACHE := 24
 ## Attempts at a card whose picture failed before it keeps its fallback.
 const RETRIES := 3
 
-## id -> {tex: ImageTexture, sig: String, done: bool}
+const DIR := "user://random-faces"
+## id -> {sig: String, done: bool}: done once the picture of that data is in the disk cache
 var _faces := {}
 var _queue: Array[int] = []
 var _images := {}
@@ -42,11 +43,12 @@ var _real: Array = []
 var _generation := 0
 var _in_flight := 0
 var _failures := {}
-var _placeholder: Image
 var _orb_mask: Image
 ## The card whose scan work runs on the worker thread: {id, f, card, generation, task, base, scan}. While it runs, only
 ## that thread touches _images and _orb_mask.
 var _job := {}
+## Finished pictures being saved to the disk cache on workers: [{id, f, generation, task, img, file}].
+var _saves: Array = []
 
 static func path_of(id: int) -> String:
 	return "random-cards/%d.png" % id
@@ -57,14 +59,15 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 	var sig := _signature(card)
 	var f = _faces.get(id)
 	if f == null:
-		f = {"tex": ImageTexture.create_from_image(_placeholder_image()), "sig": "", "done": false}
+		f = {"sig": "", "done": false}
 		_faces[id] = f
-		Backend.register_texture(path_of(id), Backend.card_canvas(f.tex))
 	if f.sig != sig and int(_failures.get(id, 0)) < RETRIES:
 		f.sig = sig
-		f.done = false
+		f.done = FileAccess.file_exists(_file(id, sig))
 		_queue.erase(id)
-		if ahead:
+		if f.done:
+			pass
+		elif ahead:
 			_queue.append(id)
 		else:
 			_queue.push_front(id)
@@ -72,6 +75,14 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 		_queue.erase(id)
 		_queue.push_front(id)
 	return path_of(id)
+
+## The disk cache file of the card's current picture, "" while it is not made.
+func disk_file(id: int) -> String:
+	var f = _faces.get(id)
+	return _file(id, f.sig) if f != null and f.done and f.sig != "" else ""
+
+static func _file(id: int, sig: String) -> String:
+	return "%s/%d-%s.jpg" % [DIR, id, sig.md5_text().substr(0, 12)]
 
 ## Whether the card's picture is made (a failed card counts as ready once it shows its fallback).
 func is_ready(id: int) -> bool:
@@ -81,8 +92,10 @@ func is_ready(id: int) -> bool:
 ## Forgets every picture (a different run: its cards reuse the same ids, web clearRandomCards).
 func clear() -> void:
 	_wait_job()
-	for id in _faces:
-		Backend.forget_texture(path_of(id))
+	_wait_saves()
+	Backend.cards.forget_faces()
+	for f in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(f))
 	_faces.clear()
 	_queue.clear()
 	_images.clear()
@@ -95,6 +108,11 @@ func _signature(card: Dictionary) -> String:
 		card.get("level"), card.get("attribute"), r.get("art_from"), r.get("type_line")]
 
 func _process(_delta: float) -> void:
+	for job in _saves.duplicate():
+		if WorkerThreadPool.is_task_completed(job.task):
+			WorkerThreadPool.wait_for_task_completion(job.task)
+			_saves.erase(job)
+			_saved(job)
 	if not _job.is_empty():
 		if not WorkerThreadPool.is_task_completed(_job.task):
 			return
@@ -113,8 +131,36 @@ func _wait_job() -> Dictionary:
 		WorkerThreadPool.wait_for_task_completion(job.task)
 	return job
 
+func _wait_saves() -> void:
+	for job in _saves:
+		WorkerThreadPool.wait_for_task_completion(job.task)
+	_saves.clear()
+
 func _exit_tree() -> void:
 	_wait_job()
+	_wait_saves()
+
+## A finished picture (composed, or the fallback scan) goes to the disk cache on a worker.
+func _store(id: int, f: Dictionary, img: Image) -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var job := {"id": id, "f": f, "generation": _generation, "img": img, "file": _file(id, f.sig)}
+	job.task = WorkerThreadPool.add_task(_save_work.bind(job), false, "randomized card face save")
+	_saves.append(job)
+
+## Worker thread: saved as JPEG, then RGBA with mip levels for the upload.
+static func _save_work(job: Dictionary) -> void:
+	var img: Image = job.img
+	img.convert(Image.FORMAT_RGB8)
+	img.save_jpg(job.file, 0.92)
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+
+## Main thread: the picture is in the disk cache; shown at once where it is on screen.
+func _saved(job: Dictionary) -> void:
+	if job.generation != _generation or _faces.get(job.id) != job.f:
+		return
+	job.f.done = true
+	Backend.cards.face_ready(path_of(job.id), job.img)
 
 ## A failed attempt: the next request tries again (up to RETRIES); one warning per card.
 func _failed(id: int, f: Dictionary, why: String) -> void:
@@ -147,10 +193,7 @@ func _work(job: Dictionary) -> void:
 	job.base = _base(job.card)
 	if job.base == null:
 		var scan := _image(int(job.card.randomized.get("art_from", 0)), false)
-		if scan:
-			scan = scan.duplicate()
-			scan.generate_mipmaps()
-		job.scan = scan
+		job.scan = scan.duplicate() if scan else null
 
 ## Main thread, the scan work done: the text is drawn over it in a SubViewport.
 func _finish(job: Dictionary) -> void:
@@ -163,9 +206,11 @@ func _finish(job: Dictionary) -> void:
 	var base: Image = job.base
 	if base == null:
 		# No donor frame for this card (web: a failed drawing keeps the art donor's scan).
-		if job.scan:
-			f.tex.set_image(job.scan)
+		var sig: String = f.sig
 		_failed(id, f, "no frame donor, showing its art donor's scan")
+		if job.scan:
+			f.sig = sig
+			_store(id, f, job.scan)
 		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
@@ -192,10 +237,7 @@ func _read_back(vp: SubViewport, id: int, f: Dictionary, generation: int) -> voi
 	if img == null or img.is_empty():
 		_failed(id, f, "the picture could not be read back")
 		return
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	f.tex.set_image(img)
-	f.done = true
+	_store(id, f, img)
 
 ## The scan-built part: frame, painted-over name bar, orb, stars, art, cleared text box and stat line (worker thread).
 func _base(card: Dictionary) -> Image:
@@ -323,8 +365,3 @@ func _mask() -> Image:
 					_orb_mask.set_pixel(x, y, Color.WHITE)
 	return _orb_mask
 
-## Fully transparent, shown until the picture is made: nothing rather than a back face-up or another card's art.
-func _placeholder_image() -> Image:
-	if _placeholder == null:
-		_placeholder = Image.create(W, H, false, Image.FORMAT_RGBA8)
-	return _placeholder

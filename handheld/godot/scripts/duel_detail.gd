@@ -21,6 +21,9 @@ var shown: Dictionary = {}
 ## True when the card text was cut and X shows the rest.
 var truncated := false
 var _card: Dictionary = {}
+## Pictures drawn by path (the sources' card art), held while this panel lives (the card cache may drop what nobody
+## holds).
+var _held := {}
 var _art: Texture2D
 var _icons: Array = []
 var _genres: Array = []
@@ -259,7 +262,8 @@ func _draw_sources(at: Vector2, draw := true) -> int:
 			y += SOURCE_LINE
 			lines += 1
 		if draw:
-			var tex := Backend.texture(str(src.art))
+			var tex: Texture2D = _held.get(str(src.art)) if _held.has(str(src.art)) else Backend.texture(str(src.art))
+			_held[str(src.art)] = tex
 			var icon := Rect2(x, y + 2, 36, 36)
 			if tex:
 				if src.get("contain", false):

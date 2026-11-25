@@ -80,6 +80,7 @@ static func _deck(ci: CanvasItem, deck: Dictionary, area: Rect2, k: float) -> vo
 					var r := Rect2(ox + (i % cols) * (cw + g), y + row * (ch + g), cw, ch)
 					ci.draw_rect(r, Color(Color("0b1820"), k))
 					var tex := Game.card_texture(int(list[i]))
+					_hold(ci, tex)
 					if tex:
 						PixelArt.rect(ci, tex, r, Color(1, 1, 1, k))
 				y += ceili(list.size() / float(cols)) * (ch + g) + split - g
@@ -93,6 +94,7 @@ static func _defeat(ci: CanvasItem, o: Dictionary, r: Rect2, k: float) -> void:
 	if int(o.card) != 0:
 		var slot := Rect2(r.position.x + 22, r.position.y + 70, 170, 248)
 		var tex := Game.card_texture(int(o.card))
+		_hold(ci, tex)
 		if tex:
 			PixelArt.rect(ci, tex, slot, Color(1, 1, 1, k))
 		tx = slot.end.x + 22
@@ -225,3 +227,11 @@ static func record(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k: 
 			_line(ci, text, name, tx, r.position.y + rh * 0.62, tw, 22, Color(UIKit.MUTED, a))
 	_line(ci, text, d.footer_left, box.position.x, box.end.y - 72, box.size.x, 22, Color(UIKit.MUTED, k))
 	_line(ci, UIKit.spaced("display", 1), d.footer_right, box.position.x, box.end.y - 44, box.size.x, 22, Color(UIKit.MUTED, k))
+
+## The card pictures a page draws stay held by the item drawing it (the card cache may drop what nobody holds).
+static func _hold(ci: CanvasItem, tex: Texture2D) -> void:
+	if tex == null:
+		return
+	if not ci.has_meta("held_cards"):
+		ci.set_meta("held_cards", {})
+	ci.get_meta("held_cards")[tex.get_instance_id()] = tex

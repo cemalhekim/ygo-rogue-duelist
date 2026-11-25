@@ -95,6 +95,10 @@ func _show() -> void:
 	_clear_pulls()
 	var info := _info()
 	opener.show_pack(Backend.texture("assets/packs/%s.jpg" % info.id) if not info.is_empty() else null)
+	# Its pulls load while the pack is shown (and the next pack's behind them).
+	Game.prefetch_cards(packs[index].cards)
+	if index + 1 < packs.size():
+		Game.prefetch_cards(packs[index + 1].cards)
 	# The pack (and Open all with it) drops in only once the backdrop has faded in (entrance) or the previous pack's
 	# cards have faded out (next pack), so nothing is drawn over their names.
 	opener.enter.target = 0.0

@@ -97,6 +97,7 @@ func _saves_dir() -> String:
 	return OS.get_user_data_dir().path_join("saves")
 
 func _process(_delta: float) -> void:
+	cards.tick(get_tree())
 	if not ready_ok:
 		return
 	_peer.poll()
@@ -169,15 +170,10 @@ func asset(rel: String) -> String:
 		return repo.path_join(rel)
 	return repo.path_join("android/web").path_join(rel)
 
-## Every asset but the card scans, kept for the session (a bounded set), plus the textures made at runtime.
+## Every asset but the card pictures, kept for the session (a bounded set), plus the textures made at runtime.
 var _textures := {}
-## Card scans are many and large (600x875 HD): the most recently used stay up to CARD_BUDGET bytes of texture memory
-## (least recently used dropped first). A dropped one a screen still holds is found again through its weak ref
-## instead of being loaded twice.
-const CARD_BUDGET := 150 * 1024 * 1024
-var _cards := {}
-var _card_bytes := 0
-var _dropped := {}
+## Card scans, HD scans and composed randomized faces: loaded off the main thread, within a memory budget.
+var cards := CardCache.new()
 
 ## A texture made at runtime (a tinted curse icon) served by texture() under its own path.
 func register_texture(rel: String, tex: Texture2D) -> void:
@@ -189,66 +185,47 @@ func forget_texture(rel: String) -> void:
 func has_texture(rel: String) -> bool:
 	return _textures.has(rel)
 
-## A loaded asset, mipmapped (PixelArt averages its blocks from the mip levels). A card scan comes as card_canvas():
-## it is drawn through its mip levels at every Pixel look setting (small on the board it stays clean), while the other
-## pictures keep their canvas item's filter (exactly as before with the Pixel look off).
+## A card picture path (served by the card cache).
+static func is_card_path(rel: String) -> bool:
+	return rel.begins_with("assets/cards/") or rel.begins_with("handheld/assets/cards-hd/") or rel.begins_with("random-cards/")
+
+## An asset's texture. A card picture comes from the card cache (CardCache: a placeholder until it is loaded). Any
+## other asset is loaded here once, mipmapped, as a CanvasTexture with a plain linear filter: drawn exactly as before
+## (no mip levels) whatever its canvas item's filter; PixelArt draws it through its "mip" twin, which uses them.
+## Pack art and the logo carry the "logo" meta (PixelArt keeps their blocks small).
 func texture(rel: String) -> Texture2D:
 	if _textures.has(rel):
 		return _textures[rel]
-	if rel.begins_with("assets/cards/") or rel.begins_with("handheld/assets/cards-hd/"):
-		return _card_texture(rel)
-	var tex := _load(rel)
+	if is_card_path(rel):
+		return cards.get_texture(rel)
+	var img := Image.load_from_file(asset(rel)) if FileAccess.file_exists(asset(rel)) else null
+	var tex: Texture2D = null
+	if img:
+		img.generate_mipmaps()
+		tex = twin(ImageTexture.create_from_image(img))
+		if rel.begins_with("assets/packs/") or rel.contains("logo"):
+			tex.set_meta("logo", true)
 	_textures[rel] = tex
 	return tex
 
-func _load(rel: String) -> Texture2D:
-	# A card without a picture (a token, a generated card) is no error: the caller shows a back instead.
-	var img := Image.load_from_file(asset(rel)) if FileAccess.file_exists(asset(rel)) else null
-	if img == null:
-		return null
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+## `tex` as drawn before mip levels existed (linear, level 0), with its mip-filtered twin in the "mip" meta.
+static func twin(tex: Texture2D) -> Texture2D:
+	var plain := CanvasTexture.new()
+	plain.diffuse_texture = tex
+	plain.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var mip := CanvasTexture.new()
+	mip.diffuse_texture = tex
+	mip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	plain.set_meta("mip", mip)
+	return plain
 
-func _card_texture(rel: String) -> Texture2D:
-	if _cards.has(rel):
-		var hit: Texture2D = _cards[rel]
-		_cards.erase(rel)
-		_cards[rel] = hit
-		return hit
-	var held = _dropped[rel].get_ref() if _dropped.has(rel) else null
-	_dropped.erase(rel)
-	var tex: Texture2D = held if held is Texture2D else card_canvas(_load(rel))
-	_cards[rel] = tex
-	_card_bytes += texture_bytes(tex)
-	while _card_bytes > CARD_BUDGET and _cards.size() > 1:
-		var old: String = _cards.keys()[0]
-		var gone: Texture2D = _cards[old]
-		_cards.erase(old)
-		_card_bytes -= texture_bytes(gone)
-		if gone:
-			_dropped[old] = weakref(gone)
-	if _dropped.size() > 1024:
-		for k in _dropped.keys():
-			if _dropped[k].get_ref() == null:
-				_dropped.erase(k)
-	return tex
+## Whether a card picture is loaded (requests it).
+func texture_ready(rel: String) -> bool:
+	return cards.is_ready(rel) if is_card_path(rel) else true
 
-## A card picture as drawn: its own filter through the mip levels, whatever the canvas item's filter.
-static func card_canvas(tex: Texture2D) -> Texture2D:
-	if tex == null:
-		return null
-	var c := CanvasTexture.new()
-	c.diffuse_texture = tex
-	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return c
-
-## Texture memory of a mipmapped texture, an upper bound (4 bytes a pixel, plus a third for the mip levels).
-static func texture_bytes(tex: Texture2D) -> int:
-	return 0 if tex == null else int(tex.get_width() * tex.get_height() * 4 * 4 / 3.0)
-
-## The card cache's size: [cards kept, bytes].
+## The card cache's size: [pictures kept, bytes].
 func card_cache() -> Array:
-	return [_cards.size(), _card_bytes]
+	return cards.stats()
 
 ## Clean shutdown: stopping the host closes its pipes, which ends the two reader threads; they are joined before the
 ## engine frees them (a thread destroyed while blocked in a read crashed the game on exit).
@@ -272,6 +249,7 @@ func shutdown(release: bool = true) -> void:
 		connected.emit()
 		# Screens with coroutines still waiting (the duel's loop and cues) let them run out now, while they exist.
 		get_tree().call_group("drain_on_close", "drain")
+	cards.drain()
 	ready_ok = false
 	# Closing the socket is the host's signal to stop its campaign process and exit; force it only if it lingers.
 	if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:

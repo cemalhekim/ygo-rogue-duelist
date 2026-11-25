@@ -34,7 +34,7 @@ func begin() -> void:
 	started = true
 	var dropped = await Backend.duel("takeCues")
 	if dropped is Array:
-		print("duel: %d opening cue(s) dropped (%d fusion-summon)" % [dropped.size(), dropped.filter(func(c): return c is Dictionary and str(c.get("kind", "")) == "fusion-summon").size()])
+		print_verbose("duel: %d opening cue(s) dropped (%d fusion-summon)" % [dropped.size(), dropped.filter(func(c): return c is Dictionary and str(c.get("kind", "")) == "fusion-summon").size()])
 	await _run(false)
 
 ## Your answer (an action, a phase, a prompt choice). False when the engine refused it (the prompt stays yours).

@@ -14,6 +14,8 @@ var page := 0
 var open := false
 var _shown := Spring.new(0.0, 260.0, 24.0)
 var _lists: Array = []
+## The shown page's card pictures, held while it is open (the card cache may drop what nobody holds).
+var _held := {}
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -100,6 +102,7 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		var cell := Rect2(grid.position + Vector2((i % COLS) * (w + gap), (i / COLS) * (h + gap)), Vector2(w, h))
 		var public := DuelSession.face_up(c) or int(c.get("location", 0)) == DuelSession.GRAVE
 		var tex := Game.card_texture(int(c.get("code", 0))) if public else null
+		_held[i + page * per_page()] = tex
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))

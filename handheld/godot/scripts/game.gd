@@ -20,6 +20,8 @@ var deck_view := {"tab": "All", "sort": "Newest", "filters": {}}
 const QUERIES := ["reward-progress", "pack-inspect", "card-sources", "cpu-catalog", "draft-duel-setup", "draft-random-cards"]
 var _card_by_name := {}
 var _card_by_id := {}
+## Card ids with a high-resolution scan (handheld/assets/cards-hd), listed once.
+var _hd := {}
 
 func load_content() -> void:
 	if not content.is_empty():
@@ -128,20 +130,18 @@ func scan_path(id: int) -> String:
 				_hd[int(f.get_basename())] = true
 	return "handheld/assets/cards-hd/%d.jpg" % id if id > 0 and _hd.has(id) else "assets/cards/%d.jpg" % id
 
-var _hd := {}
-
 ## The card's picture as a texture (card_image through Backend.texture); null when the card has none.
 func card_texture(id: int) -> Texture2D:
 	return Backend.texture(card_image(id))
 
-## Whether a card's picture can be shown face up now: always for a scan; for a randomized card once its picture is
-## made (asking queues it first). The pack theatre holds a card's flip until then.
+## Whether a card's picture can be shown face up now: its picture loaded (a scan off the disk, a randomized card's
+## picture composed), asking requests it. The pack theatre holds a card's flip until then.
 func card_ready(id: int) -> bool:
-	var c := card(id)
-	if not (c.get("randomized") is Dictionary and c.get("data") is Dictionary):
-		return true
-	card_image(id)
-	return faces().is_ready(id)
+	return Backend.texture_ready(card_image(id))
+
+## Loads these cards' pictures ahead of display (the next deck page, the pulls of a pack about to open).
+func prefetch_cards(ids: Array) -> void:
+	Backend.cards.prefetch(ids.map(func(id): return card_image(int(id))))
 
 ## The run's randomized cards that screens will show next are composed ahead of display (web drawInBackground of the
 ## pool after every command, drawShopStock, and the pack pulls behind the hat): the pool (deck and collection, every

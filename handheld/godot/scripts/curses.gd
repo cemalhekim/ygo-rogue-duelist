@@ -58,7 +58,8 @@ static func icon(key: String) -> String:
 	var tinted := path + "#" + key
 	if not Backend.has_texture(tinted):
 		var base := Backend.texture(path)
-		Backend.register_texture(tinted, _tint(base.get_image(), TINTS[key]) if base else null)
+		var src: Texture2D = base.diffuse_texture if base is CanvasTexture else base
+		Backend.register_texture(tinted, Backend.twin(_tint(src.get_image(), TINTS[key])) if base else null)
 	return tinted
 
 ## CSS filter: invert(1) hue-rotate(deg) saturate(s), in that order, with the CSS filter-effects matrices.

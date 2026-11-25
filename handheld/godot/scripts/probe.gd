@@ -14,6 +14,7 @@ extends Node
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
+##   framewatch:on / framewatch:off  prints the longest frame between the two (and how many took over 20 ms)
 ##   modal:<ClassName>   waits (up to 20 s) until the active screen's top dialog is of that class; fails like until:
 ##   hold:<button> / release:<button>   presses / lets go of a button without waiting (hold LT to peek)
 ##   duel:ready / duel:wait  waits until you hold a prompt the screen shows (the CPU's turns play by themselves)
@@ -49,6 +50,7 @@ extends Node
 ## not draw (covered by a full-screen app on macOS) it draws the frame itself.
 
 var _no_draw := false
+var _frames := {}
 var _duel_steps: ProbeDuel
 var _prompt_steps: ProbePrompts
 
@@ -115,6 +117,14 @@ func _ready() -> void:
 			print("probe: %d frames, %.3f ms per frame (pixel look %s)" % [frames, (Time.get_ticks_usec() - t0) / 1000.0 / maxi(frames, 1), PixelArt.mode()])
 			Engine.max_fps = cap
 			DisplayServer.window_set_vsync_mode(vsync)
+		elif step == "framewatch:on":
+			# The longest frame from here to framewatch:off (main-thread stalls: loads, uploads).
+			_frames = {"last": Time.get_ticks_usec(), "max": 0, "n": 0, "over": 0}
+			if not get_tree().process_frame.is_connected(_frame_tick):
+				get_tree().process_frame.connect(_frame_tick)
+		elif step == "framewatch:off":
+			get_tree().process_frame.disconnect(_frame_tick)
+			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
 		elif step == "texmem":
 			var cache: Array = Backend.card_cache()
 			print("probe: texture memory %.1f MB (video memory %.1f MB), card cache %d textures %.1f MB" % [
@@ -150,6 +160,15 @@ func _ready() -> void:
 		else:
 			Pad.inject(step)
 			await get_tree().create_timer(0.25).timeout
+
+func _frame_tick() -> void:
+	var now := Time.get_ticks_usec()
+	var dt: int = now - int(_frames.last)
+	_frames.last = now
+	_frames.n += 1
+	_frames.max = maxi(_frames.max, dt)
+	if dt > 20000:
+		_frames.over += 1
 
 ## The audio server lets go of a stream only on a later mix; quitting while one plays leaks it. The host goes first (as
 ## on a window close), so requests still on their way are answered before the screens are freed.
