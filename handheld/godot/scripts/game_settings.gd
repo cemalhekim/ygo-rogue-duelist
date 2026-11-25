@@ -68,8 +68,10 @@ static func apply() -> void:
 ## Changes one setting at once, before it is saved (the Settings window saves a moment after the last change, so a held
 ## slider sends one command, not one per step).
 static func put(key: String, v: Variant) -> void:
+	# Never a settings dict of only the changed keys (save() would send it as the whole settings).
 	if not Game.state.get("settings") is Dictionary:
-		Game.state["settings"] = {}
+		push_error("GameSettings: the settings are not loaded; %s not changed" % key)
+		return
 	Game.state.settings[key] = v
 	if key == "autoPlacement":
 		Game.state.settings["autoPlacementSet"] = true
@@ -86,6 +88,11 @@ static var _local := {}
 ## applies them. Auto-Placement records that the player chose it (web autoPlacementSet). True when saved.
 ## `report`: a failure is told on any screen (Game.notice), for a save whose window has closed.
 static func save(changes: Dictionary, report: bool = false) -> bool:
+	# The backend stores the dict it gets as the whole settings: without the loaded settings only the changed keys would
+	# be sent, so nothing is saved then.
+	if not Game.state.get("settings") is Dictionary:
+		push_error("GameSettings: the settings are not loaded; %s not saved" % JSON.stringify(changes.keys()))
+		return false
 	var merged := all().duplicate(true)
 	merged.merge(changes, true)
 	if changes.has("autoPlacement"):
@@ -124,10 +131,14 @@ static func device(key: String, fallback: Variant) -> Variant:
 static func set_device(key: String, v: Variant) -> void:
 	device(key, null)
 	_device[key] = v
-	var f := FileAccess.open(_device_path(), FileAccess.WRITE)
+	# Written beside the file, then moved over it: a crash mid-write never leaves a cut file.
+	var tmp := _device_path() + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_device))
 		f.close()
+		if DirAccess.rename_absolute(tmp, _device_path()) != OK:
+			push_error("GameSettings: %s could not be replaced" % _device_path())
 
 ## web stacksOn(): localStorage "ygo-deck-stacks" === "1".
 static func stacks() -> bool:
