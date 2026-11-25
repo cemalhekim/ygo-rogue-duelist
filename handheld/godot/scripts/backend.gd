@@ -445,6 +445,28 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		shutdown()
 
+## Quitting: a campaign command on its way (a save being written) gets its reply first, up to `ms`; the reply itself is
+## dropped (the waiting coroutine gets "the game is closing" with the rest).
+func _await_campaign(ms: int) -> void:
+	var deadline := Time.get_ticks_msec() + ms
+	var open := _waiting.keys().filter(func(id): return str(_waiting[id].what).begins_with("campaign"))
+	while not open.is_empty() and ready_ok and Time.get_ticks_msec() < deadline:
+		_peer.poll()
+		if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			return
+		var n := _peer.get_available_bytes()
+		if n <= 0:
+			OS.delay_msec(10)
+			continue
+		var got: Array = _peer.get_data(n)
+		_buffer += (got[1] as PackedByteArray).get_string_from_utf8()
+		var lines := _buffer.split("\n")
+		_buffer = lines[lines.size() - 1]
+		for i in lines.size() - 1:
+			var msg = JSON.parse_string(lines[i])
+			if msg is Dictionary:
+				open.erase(int(msg.get("id", 0)))
+
 ## `release`: every request still waiting for the host gets a null reply now (before the screens are freed), so no
 ## coroutine is left pending at exit; later requests return null at once.
 func shutdown(release: bool = true) -> void:
@@ -452,6 +474,7 @@ func shutdown(release: bool = true) -> void:
 		return
 	_stopping = true
 	_release_instance()
+	_await_campaign(3000)
 	if release:
 		for id in _waiting.keys():
 			_reply.emit(int(id), {"id": id, "ok": false, "error": "the game is closing"})
@@ -461,10 +484,11 @@ func shutdown(release: bool = true) -> void:
 		get_tree().call_group("drain_on_close", "drain")
 	cards.drain()
 	ready_ok = false
-	# Closing the socket is the host's signal to stop its campaign process and exit; force it only if it lingers.
+	# Closing the socket is the host's signal to stop: its campaign process finishes the command it holds and exits
+	# (the host kills it after 3 s), then the host exits; it is forced only if it lingers past that.
 	if _peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
 		_peer.disconnect_from_host()
-	var deadline := Time.get_ticks_msec() + 1500
+	var deadline := Time.get_ticks_msec() + 4000
 	while _pid > 0 and OS.is_process_running(_pid) and Time.get_ticks_msec() < deadline:
 		OS.delay_msec(20)
 	if _pid > 0 and OS.is_process_running(_pid):

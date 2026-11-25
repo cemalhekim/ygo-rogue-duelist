@@ -32,7 +32,8 @@ const readJson = rel => JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8')
 // would otherwise read and write the pipes and files opened without an encoding as cp1252, and crash on the first
 // character outside it (a randomized card's "Ω"). campaign_host.py also sets its streams to UTF-8 itself.
 const py = spawn(python, ['-X', 'utf8', '-u', path.join(here, 'campaign_host.py')], {stdio: ['pipe', 'pipe', 'inherit'], env: {...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8'}, windowsHide: true});
-py.on('exit', code => { log('campaign process exited', code); process.exit(1); });
+let stopping = false;
+py.on('exit', code => { log('campaign process exited', code); process.exit(stopping ? 0 : 1); });
 const waiting = new Map();
 let nextPy = 0;
 readline.createInterface({input: py.stdout}).on('line', line => {
@@ -125,9 +126,17 @@ async function handle(msg) {
 
 // ---- lifetime ----
 // The game holds the host's stdin open for its whole life. When that pipe closes (the game died, even before it
-// connected) or no trusted client arrives within 30 s, the host stops and takes the campaign process with it, so a
-// crashed game never leaves node/python behind.
-const stop = why => { log(why); py.kill(); process.exit(0); };
+// connected), the client leaves or no trusted client arrives within 30 s, the host stops and takes the campaign process
+// with it, so a crashed game never leaves node/python behind. The campaign process is never cut off mid-command (a
+// half-written save): its stdin is closed, it finishes the commands already sent and exits on its own; only one that
+// lingers past 3 s is killed.
+const stop = why => {
+  if (stopping) return;
+  stopping = true;
+  log(why);
+  py.stdin.end();
+  setTimeout(() => { log('campaign process did not exit within 3 s, killing it'); py.kill(); process.exit(0); }, 3000);
+};
 process.stdin.on('end', () => stop('the game closed its pipe, shutting down'));
 process.stdin.on('close', () => stop('the game closed its pipe, shutting down'));
 process.stdin.resume();
@@ -152,9 +161,11 @@ const server = net.createServer(socket => {
     let reply;
     try { reply = {id: msg.id, ok: true, result: await handle(msg)}; }
     catch (e) { log('error', msg.op, e.stack || e); reply = {id: msg.id, ok: false, error: String(e.message || e)}; }
-    socket.write(toJson(reply) + '\n');
+    // A reply to a client that has left (its command still ran, the host is stopping) goes nowhere.
+    if (!socket.destroyed) socket.write(toJson(reply) + '\n');
   });
-  socket.on('close', () => { if (!trusted) return; log('client left, shutting down'); py.kill(); process.exit(0); });
+  socket.on('error', e => log('socket error', e.message));
+  socket.on('close', () => { if (trusted) stop('client left, shutting down'); });
 });
 // A stopped host never leaves its campaign process behind.
 for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => { py.kill(); process.exit(0); });
