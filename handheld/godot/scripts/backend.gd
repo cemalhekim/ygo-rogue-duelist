@@ -138,7 +138,7 @@ func _saves_dir() -> String:
 		return env
 	return OS.get_user_data_dir().path_join("saves")
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_lock.tick()
 	if not _stopping:
 		cards.tick(get_tree())
@@ -163,9 +163,13 @@ func _process(_delta: float) -> void:
 		_pid = -1
 		_host_lost("its process ended")
 		return
-	_watchdog()
-	if lost:
+	# Replies already in the socket are handed out first: after the device wakes from sleep the answer is usually there.
+	_read_replies()
+	if _stopping or lost:
 		return
+	_watchdog(minf(delta, FRAME_CAP_S))
+
+func _read_replies() -> void:
 	var n := _peer.get_available_bytes()
 	if n <= 0:
 		return
@@ -181,13 +185,16 @@ func _process(_delta: float) -> void:
 			_reply.emit(int(msg.get("id", 0)), msg)
 
 ## A request the engine never answers (a hung but running engine) would wait forever: after REPLY_S it counts as stopped.
+## The wait is counted in running game time, each frame adding at most FRAME_CAP_S, so a device sleep, a debugger pause
+## or a long hitch never counts as the engine being silent.
 const REPLY_S := 20
+const FRAME_CAP_S := 0.25
 
-func _watchdog() -> void:
-	var now := Time.get_ticks_msec()
+func _watchdog(step: float) -> void:
 	for id in _waiting:
 		var w: Dictionary = _waiting[id]
-		if now - int(w.at) > REPLY_S * 1000:
+		w.waited = float(w.waited) + step
+		if w.waited > REPLY_S:
 			_host_lost("it did not answer a request (%s) within %d s" % [w.what, REPLY_S])
 			return
 
@@ -240,7 +247,7 @@ func _request(msg: Dictionary, refusable: bool = false) -> Variant:
 	_next += 1
 	var id := _next
 	msg["id"] = id
-	_waiting[id] = {"at": Time.get_ticks_msec(), "what": "%s %s" % [msg.get("op"), msg.get("action", msg.get("method", ""))]}
+	_waiting[id] = {"waited": 0.0, "what": "%s %s" % [msg.get("op"), msg.get("action", msg.get("method", ""))]}
 	_peer.put_data((JSON.stringify(msg) + "\n").to_utf8_buffer())
 	while true:
 		var r: Array = await _reply
