@@ -1,10 +1,11 @@
 class_name PackSummary
 extends Control
 ## "All your pulls" (web pack-opening.js openAll, .pack-summary): every remaining pack's cards face up in one view,
-## grouped under each pack's name with every card's name under it. Two packs share a page so the names stay at 18 px
-## or more; more packs are paged with LT/RT ("Page n/m" beside the Close button). Nothing scrolls.
+## grouped under each pack's name with every card's name under it, whole (plan()). Two packs share a page so the names
+## stay at 18 px or more; more packs are paged with LT/RT ("Page n/m" beside the Close button). Nothing scrolls.
 
-const AREA := Rect2(48, 140, 1824, 760)
+## Ends 14 px above the Continue button's focus frame (button at y 906, frame reach up to 15).
+const AREA := Rect2(48, 140, 1824, 737)
 const HEAD := 42.0
 const GAP := 10.0
 const GROUP_GAP := 30.0
@@ -68,32 +69,35 @@ func show_page(p: int, animate: bool = true) -> void:
 	_heads.clear()
 	var shown := groups.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
 	var titles: Array = []
-	var most := 1
 	for g in shown:
-		most = maxi(most, g.cards.size())
+		var names: Array = []
 		for c in g.cards:
-			titles.append(Game.card(int(c.id)).get("name", ""))
-	var choice := choose(shown, most, titles)
-	var fit: Array = choice[0]
-	var name_h: float = choice[1]
-	var gc: int = fit[0]
-	var cc: int = fit[1]
-	var w: float = fit[2]
-	var tile := Vector2(w + 12.0, w * PackPull.RATIO + 12.0 + name_h)
-	var crow := ceili(most / float(cc))
-	var gw := cc * tile.x + (cc - 1) * GAP
-	var gh := HEAD + crow * tile.y + (crow - 1) * GAP
-	var grows := ceili(shown.size() / float(gc))
+			names.append(str(Game.card(int(c.id)).get("name", "")))
+		titles.append(names)
+	var lay := plan(titles)
+	var gc: int = lay.gc
+	var cc: int = lay.cc
+	var w: float = lay.w
+	var gw := cc * (w + 12.0) + (cc - 1) * GAP
 	var cols := mini(gc, shown.size())
-	var origin := AREA.position + Vector2((AREA.size.x - (cols * gw + (cols - 1) * GROUP_GAP)) / 2.0, (AREA.size.y - (grows * gh + (grows - 1) * GROUP_GAP)) / 2.0)
+	var block_h: float = lay.height
+	var origin := AREA.position + Vector2((AREA.size.x - (cols * gw + (cols - 1) * GROUP_GAP)) / 2.0, (AREA.size.y - block_h) / 2.0)
+	var y0 := origin.y
 	for gi in shown.size():
 		var g: Dictionary = shown[gi]
-		var at := origin + Vector2((gi % gc) * (gw + GROUP_GAP), (gi / gc) * (gh + GROUP_GAP))
+		if gi > 0 and gi % gc == 0:
+			y0 += lay.band_h[gi / gc - 1] + GROUP_GAP
+		var at := Vector2(origin.x + (gi % gc) * (gw + GROUP_GAP), y0)
 		_heads.append([str(g.name), Rect2(at, Vector2(gw, HEAD))])
+		var row_y := at.y + HEAD
+		var rows: Array = lay.rows[gi]
 		for ci in g.cards.size():
 			var c: Dictionary = g.cards[ci]
-			var pos := at + Vector2(0, HEAD) + Vector2((ci % cc) * (tile.x + GAP), (ci / cc) * (tile.y + GAP))
-			var pull := PackPull.new().setup(int(c.id), str(c.tier), pos, w, name_h)
+			var r: int = ci / cc
+			if ci > 0 and ci % cc == 0:
+				row_y += w * PackPull.RATIO + 12.0 + rows[r - 1] + GAP
+			var pos := Vector2(at.x + (ci % cc) * (w + 12.0 + GAP), row_y)
+			var pull := PackPull.new().setup(int(c.id), str(c.tier), pos, w, rows[r])
 			pull.fresh = bool(c.fresh)
 			pull.turn(true)
 			if animate:
@@ -104,46 +108,69 @@ func show_page(p: int, animate: bool = true) -> void:
 			add_child(pull)
 	queue_redraw()
 
-## [group columns, card columns, card width] giving the largest cards that fit AREA with `name_h` names under them.
-## [grid fit, name box height]: the largest cards whose names all fit whole in a box of two to six lines (every word
-## included: an over-wide word is hyphenated by UIKit.wrap_lines), else the six-line box.
-static func choose(shown: Array, most: int, titles: Array) -> Array:
-	var lh := roundf(UIKit.font("text").get_height(UIKit.T_S))
-	var best: Array = []
-	var best_h := 0.0
-	for n in range(2, 7):
-		var h := n * lh + 6.0
-		var f2 := _fit(shown, most, h)
-		if _names_fit(titles, f2[2], h) and (best.is_empty() or f2[2] > best[2]):
-			best = f2
-			best_h = h
-	if best.is_empty():
-		best_h = 6 * lh + 6.0
-		best = _fit(shown, most, best_h)
-	return [best, best_h]
-
-## Every title fits a `w` wide name box of height `h` (PackPull's box: h - 4), wrapped at the size draw_block picks.
-static func _names_fit(titles: Array, w: float, h: float) -> bool:
+## The page layout for `titles` (one array of card names per pack): the largest cards that fit AREA with every name
+## whole. A name breaks between words only (a word wider than the card itself is hyphenated by draw_block); each card
+## row reserves as many name lines as its longest name needs (at least two when any name on the page needs two), so
+## one long name makes its own row taller instead of shrinking every card of the page.
+## {gc: pack columns, cc: card columns, w: card width, rows: per pack the name box height of each card row,
+##  band_h: height of each band of packs, height: the whole block's height}.
+static func plan(titles: Array) -> Dictionary:
 	var f := UIKit.font("text")
-	for t in titles:
-		var fs := UIKit.fit_block(f, str(t), Vector2(w, h - 4.0), PackPull.NAME_START, PackPull.NAME_MIN)
-		if UIKit.block_height(f, str(t), w, fs) > h - 4.0:
-			return false
-	return true
-
-static func _fit(shown: Array, most: int, name_h: float) -> Array:
-	var n := shown.size()
-	var best := [1, most, 40.0]
+	var lh := roundf(f.get_height(UIKit.T_S))
+	var n := titles.size()
+	var most := 1
+	for g in titles:
+		most = maxi(most, g.size())
+	var memo := {}
+	var best := {}
 	for gc in range(1, n + 1):
-		var grows := ceili(n / float(gc))
 		var gw := (AREA.size.x - (gc - 1) * GROUP_GAP) / gc
 		for cc in range(1, most + 1):
 			var w := minf(MAX_W, (gw - (cc - 1) * GAP) / cc - 12.0)
-			var crow := ceili(most / float(cc))
-			var gh := HEAD + crow * (w * PackPull.RATIO + 12.0 + name_h) + (crow - 1) * GAP
-			if grows * gh + (grows - 1) * GROUP_GAP <= AREA.size.y and w > best[2]:
-				best = [gc, cc, w]
+			while w >= 40.0 and (best.is_empty() or w > best.w):
+				var p := _layout(titles, gc, cc, w, lh, f, memo)
+				if p.height <= AREA.size.y:
+					best = p
+					break
+				w -= 4.0
+	if best.is_empty():
+		best = _layout(titles, 1, most, 40.0, lh, f, memo)
 	return best
+
+static func _layout(titles: Array, gc: int, cc: int, w: float, lh: float, f: Font, memo: Dictionary) -> Dictionary:
+	var lines: Array = []
+	var two := false
+	for g in titles:
+		var gl: Array = []
+		for t in g:
+			var key := "%s|%d" % [t, int(w)]
+			if not memo.has(key):
+				var fs := UIKit.fit_block(f, str(t), Vector2(w, 1e6), PackPull.NAME_START, PackPull.NAME_MIN)
+				memo[key] = roundi(UIKit.block_height(f, str(t), w, fs) / lh) if str(t) != "" else 0
+			gl.append(memo[key])
+			two = two or memo[key] >= 2
+		lines.append(gl)
+	var rows: Array = []
+	var heights: Array = []
+	for gl in lines:
+		var hs: Array = []
+		var total := HEAD
+		for r in ceili(gl.size() / float(cc)):
+			var k := 2 if two else 1
+			for i in range(r * cc, mini(gl.size(), r * cc + cc)):
+				k = maxi(k, gl[i])
+			hs.append(k * lh + 6.0)
+			total += w * PackPull.RATIO + 12.0 + hs[r] + (GAP if r > 0 else 0.0)
+		rows.append(hs)
+		heights.append(total)
+	var band_h: Array = []
+	for i in range(0, heights.size(), gc):
+		band_h.append(heights.slice(i, i + gc).max())
+	var height: float = 0.0
+	for b in band_h:
+		height += b
+	height += (band_h.size() - 1) * GROUP_GAP
+	return {"gc": gc, "cc": cc, "w": w, "rows": rows, "band_h": band_h, "height": height}
 
 func _process(_dt: float) -> void:
 	queue_redraw()

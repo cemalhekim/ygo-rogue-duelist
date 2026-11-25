@@ -26,10 +26,17 @@ static func slots() -> Array:
 		["pack summary name (2 x 9 page holding it)", "summary", 0.0, 20, 18, 6, "cards", 0.0],
 	]
 
-## The pack summary's own choice for a full page (two packs of nine) holding `t`: [card width, name box height - 4].
+## The pack summary's own layout for a full page (two packs of nine) holding `t`: [card width, its name box - 4].
 static func _summary_box(t: String) -> Vector2:
-	var c: Array = PackSummary.choose([{"cards": range(9)}, {"cards": range(9)}], 9, [t])
-	return Vector2(c[0][2], c[1] - 4.0)
+	var one: Array = [t]
+	one.resize(9)
+	one.fill("")
+	one[0] = t
+	var empty: Array = []
+	empty.resize(9)
+	empty.fill("")
+	var p := PackSummary.plan([one, empty])
+	return Vector2(p.w, p.rows[0][0] - 4.0)
 
 static func run() -> void:
 	var src := {"cards": [], "relics": [], "duelists": [], "playable": [], "options": []}
@@ -78,10 +85,18 @@ static func run() -> void:
 				wrapped += 1
 			var fails: bool = widest > s[2] + 0.5 or (s[7] > 0.0 and tall > s[7]) or lines.size() > s[5] \
 					or (lines[lines.size() - 1].ends_with("…") and not t.ends_with("…"))
+			if kind == "summary":
+				# Pack summary names break between words (or after a name's own hyphen) only: a hyphen is inserted only
+				# into a word wider than the card; an inserted hyphen with no such word is a failure.
+				var wide := false
+				for word in t.split(" ", false):
+					wide = wide or f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > s[2]
+				if "".join(lines).count("-") > t.count("-") and not wide:
+					fails = true
 			if fails:
 				bad += 1
 				if bad <= 5:
-					print("fitcheck:   FAIL %s: %s -> %d line(s) at %d, widest %.0f of %.0f, %.0f px tall" % [s[0], t, lines.size(), fs, widest, s[2], tall])
+					print("fitcheck:   FAIL %s: %s -> %d line(s) at %d, widest %.0f of %.0f, %.0f px tall (box %.0f) %s" % [s[0], t, lines.size(), fs, widest, s[2], tall, s[7], lines])
 			rows.append([widest, t, fs, lines.size(), tall])
 		failures += bad
 		rows.sort_custom(func(a, b): return a[0] > b[0])

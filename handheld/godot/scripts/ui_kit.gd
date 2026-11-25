@@ -316,9 +316,17 @@ static func wrap_lines(f: Font, text: String, width: float, fs: int) -> PackedSt
 	var out := PackedStringArray()
 	var line := ""
 	var words := PackedStringArray()
-	# A word wider than the line is broken with a hyphen into pieces that fit (never cut, never wider than the line).
+	# A word wider than the line is broken into pieces that fit (never cut, never wider than the line): after its own
+	# hyphen when it has one there ("Tribe-" / "Infecting"), else with an added hyphen.
 	for word in text.split(" ", false):
 		while word.length() > 1 and f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+			var h := word.rfind("-", word.length() - 2)
+			while h > 0 and f.get_string_size(word.left(h + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+				h = word.rfind("-", h - 1)
+			if h > 0:
+				words.append(word.left(h + 1))
+				word = word.substr(h + 1)
+				continue
 			var n := word.length() - 1
 			while n > 1 and f.get_string_size(word.left(n) + "-", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 				n -= 1

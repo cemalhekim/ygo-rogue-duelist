@@ -18,6 +18,8 @@ extends Node
 ##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
 ##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
 ##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
+##   summary:<card id>   Task 8F evidence: puts that card first in the open pack summary's second pack and lays the
+##                       page out again (a long card name on demand)
 ##   gallery:<kind>      Task 8F evidence: all Duel Links figures in one frame kind (tile hero slot map reel runend)
 ##   device              prints the OS, GPU, window, screen and refresh rate, vsync, audio driver and controllers
 ##   texmem              prints the texture memory in use and the card cache's size
@@ -182,6 +184,11 @@ func _ready() -> void:
 			Pad.handle_real(j)
 		elif step == "fitcheck":
 			ProbeFit.run()
+		elif step.begins_with("summary:"):
+			for n in get_tree().root.find_children("*", "", true, false):
+				if n is PackSummary and not n.groups.is_empty():
+					n.groups[mini(1, n.groups.size() - 1)].cards[0].id = int(step.substr(8))
+					n.show_page(n.page, false)
 		elif step.begins_with("gallery:"):
 			# Task 8F evidence: every duelist's Duel Links art in one kind of frame (ProbeGallery); "gallery:off" closes it.
 			# find_children's type filter does not match script classes: test each root child instead.
