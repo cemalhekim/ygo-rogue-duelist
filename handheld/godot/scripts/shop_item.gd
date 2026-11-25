@@ -54,7 +54,12 @@ func refresh(r: Dictionary, owned: Dictionary, is_picked: bool) -> void:
 
 ## The art's box: a relic keeps room for its name below.
 func art_rect() -> Rect2:
-	var name_h := 34.0 if str(item.get("kind", "")) == "artifact" else 0.0
+	var name_h := 0.0
+	if str(item.get("kind", "")) == "artifact":
+		# A relic name that wraps to two lines takes one more line from the picture (never cut).
+		var f := UIKit.font("text")
+		var fit := UIKit.fit_lines(f, DuelLook.relic_name(str(item.id)), size.x - 12, 22, 18)
+		name_h = 34.0 + roundf(f.get_height(fit[0])) * (fit[1].size() - 1)
 	return Rect2(Vector2(6, 6), size - Vector2(12, 12 + name_h))
 
 func _process(dt: float) -> void:
@@ -93,9 +98,7 @@ func _draw() -> void:
 	if str(item.get("kind", "")) == "artifact":
 		var f := UIKit.font("text")
 		var label := DuelLook.relic_name(str(item.id))
-		var fs := UIKit.fit_line(f, label, size.x - 12, 22, 18)
-		var w := minf(f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, size.x - 12)
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 12), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, fs, UIKit.MUTED if sold else UIKit.TEXT)
+		UIKit.draw_lines(self, f, Vector2(6, size.y - 12), UIKit.fit_lines(f, label, size.x - 12, 22, 18), size.x - 12, UIKit.MUTED if sold else UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_draw_price()
 	if int(flags.get("owned", 0)) > 0:
 		_draw_owned()

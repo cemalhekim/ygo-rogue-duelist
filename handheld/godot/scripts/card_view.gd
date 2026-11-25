@@ -53,9 +53,8 @@ func _draw() -> void:
 	if show_name:
 		var name_font := UIKit.font("name")
 		var title := str(card.get("name", ""))
-		var ns := UIKit.fit_line(name_font, title, w, 44, 24)
-		draw_string(name_font, Vector2(x, 44), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_INK)
-		y = 74.0
+		var nfit := UIKit.fit_lines(name_font, title, w, 44, 24)
+		y = 74.0 + UIKit.draw_lines(self, name_font, Vector2(x, 44), nfit, w, NAME_INK)
 	# Facts in two columns (web .inspect-facts).
 	var col_w := (w - 20.0) / 2.0
 	for i in _rows.size():

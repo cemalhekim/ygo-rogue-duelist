@@ -228,6 +228,38 @@ static func fit_face(f: Font, text: String, width: float, start: int, smallest: 
 		return [t, fit_line(t, text, width, T_M, smallest)]
 	return [f, fs]
 
+## One label in `width`: [size, lines]. One line at the largest on-grid step from `start` down to `smallest`; text that
+## does not fit even there wraps at `smallest` into at most `max_lines` lines, and only a text longer than that ends its
+## last line in a visible "…" (never cut silently, never wider than `width`).
+static func fit_lines(f: Font, text: String, width: float, start: int, smallest: int, max_lines: int = 2) -> Array:
+	var fs := fit_line(f, text, width, start, smallest)
+	if f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= width:
+		return [fs, PackedStringArray([text])]
+	var lines := wrap_lines(f, text, width, fs)
+	if lines.size() > max_lines:
+		var rest := " ".join(lines.slice(max_lines - 1))
+		lines = lines.slice(0, max_lines - 1)
+		lines.append(rest)
+	for i in lines.size():
+		var l: String = lines[i]
+		if f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+			while l.length() > 1 and f.get_string_size(l + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+				l = l.left(-1)
+			lines[i] = l.strip_edges() + "…"
+	return [fs, lines]
+
+## Draws `fit_lines` output: the first baseline at `at` (or, with `up`, the LAST baseline at `at`, lines stacked above),
+## each line `align`ed across `width`. Returns the height the extra lines took (0 for one line).
+static func draw_lines(ci: CanvasItem, f: Font, at: Vector2, fit: Array, width: float, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, up: bool = false) -> float:
+	var fs: int = fit[0]
+	var lines: PackedStringArray = fit[1]
+	var lh := roundf(f.get_height(fs))
+	var y := at.y - (lh * (lines.size() - 1) if up else 0.0)
+	for l in lines:
+		ci.draw_string(f, Vector2(roundf(at.x), roundf(y)), l, align, width, fs, color)
+		y += lh
+	return lh * (lines.size() - 1)
+
 ## `text` broken into lines no wider than `width` at size `fs` (greedy, at spaces; a word wider than the line keeps a
 ## line of its own). Callers cache the result: it measures every word.
 static func wrap_lines(f: Font, text: String, width: float, fs: int) -> PackedStringArray:

@@ -166,7 +166,11 @@ func _draw() -> void:
 		var foot := img.end.y - 32.0
 		var used := 0.0
 		if t != "":
-			used = _draw_badge(Rarity.label(t), BADGE[t][0], BADGE[t][1], Vector2(img.position.x + 4, foot), false)
+			var label := Rarity.label(t)
+			if _badge_w(label) > img.size.x - 8.0:
+				# Too wide for the tile ("ULTRA RARE" on a small pull): the badge takes two lines, upward.
+				label = label.replace(" ", "\n")
+			used = _draw_badge(label, BADGE[t][0], BADGE[t][1], Vector2(img.position.x + 4, foot), false)
 		if fresh:
 			var y := foot if used + _badge_w("NEW") + 12.0 <= img.size.x else foot - 32.0
 			_draw_badge("NEW", UIKit.BOOST, Color("15212b"), Vector2(img.end.x - 4, y), true)
@@ -225,8 +229,13 @@ func _badge_w(text: String) -> float:
 ## A small label on the picture (web .pack-pull b, .new-card-marker); returns its width.
 func _draw_badge(text: String, bg: Color, ink: Color, at: Vector2, right: bool) -> float:
 	var f := UIKit.font("display")
-	var w := _badge_w(text)
-	var box := Rect2(at - Vector2(w if right else 0.0, 0), Vector2(w, 28.0))
+	var lines := text.split("\n")
+	var w := 0.0
+	for l in lines:
+		w = maxf(w, _badge_w(l))
+	var extra := 24.0 * (lines.size() - 1)
+	var box := Rect2(at - Vector2(w if right else 0.0, extra), Vector2(w, 28.0 + extra))
 	draw_style_box(_soft(bg, 4), box)
-	draw_string(UIKit.font("text"), Vector2(box.position.x + 6, box.position.y + 22), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, ink)
+	for i in lines.size():
+		draw_string(UIKit.font("text"), Vector2(box.position.x + 6, box.position.y + 22 + 24.0 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, ink)
 	return w

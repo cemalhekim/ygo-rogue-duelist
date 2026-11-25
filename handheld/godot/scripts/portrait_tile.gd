@@ -86,12 +86,19 @@ func _draw() -> void:
 
 func _draw_overlay() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	var bar := Rect2(4, size.y - 46, size.x - 8, 42)
-	UIKit.draw_fade(_overlay, bar, Color(0.016, 0.063, 0.086, 0.85))
 	var name := DisplayNames.of(title)
 	var ff: Array = peer_face if not peer_face.is_empty() else UIKit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
-	var w: float = ff[0].get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, ff[1]).x
-	UIKit.outline_string(_overlay, ff[0], Vector2(size.x / 2.0 - w / 2.0, size.y - 12), name, ff[1], Color("b9bfc2") if locked else UIKit.TEXT)
+	var f: Font = ff[0]
+	# A name too long for the tile wraps to two lines in the roster's one face (the name bar grows upward).
+	var fit := UIKit.fit_lines(f, name, size.x - 14, ff[1], ff[1], 2)
+	var lh := roundf(f.get_height(ff[1]))
+	var extra: float = lh * (fit[1].size() - 1)
+	UIKit.draw_fade(_overlay, Rect2(4, size.y - 46 - extra, size.x - 8, 42 + extra), Color(0.016, 0.063, 0.086, 0.85))
+	var ink := Color("b9bfc2") if locked else UIKit.TEXT
+	for i in fit[1].size():
+		var l: String = fit[1][i]
+		var w: float = f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, ff[1]).x
+		UIKit.outline_string(_overlay, f, Vector2(size.x / 2.0 - w / 2.0, size.y - 12 - extra + lh * i), l, ff[1], ink)
 	if completed >= 5 and not locked:
 		# Completed: a soft gold inner glow (web golden-complete).
 		# web .performance-mode .portrait.golden-complete: the glow stands still (no pulse) in Performance Mode and with

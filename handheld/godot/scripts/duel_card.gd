@@ -211,14 +211,17 @@ func _draw_stats(box: Rect2) -> void:
 	var f := UIKit.font("text")
 	var atk := str(int(stats.attack)) if int(stats.attack) >= 0 else "?"
 	var def := str(int(stats.defense)) if int(stats.defense) >= 0 else "?"
+	# "ATK / DEF" on one line; tighter "ATK/DEF" when that is too wide; ATK over DEF on two lines when even that is.
+	var fs := UIKit.T_S
+	var room := box.size.x - 6
 	var sep := " / "
-	var fs := UIKit.fit_line(f, atk + sep + def, box.size.x - 6, 22, 18)
-	var h := fs + 6.0
+	if f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+		sep = "/"
+	var two := f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room
+	var lh := roundf(f.get_height(fs))
+	var h: float = (2.0 * lh if two else float(fs)) + 6.0
 	var strip := Rect2(box.position.x, box.end.y - h, box.size.x, h)
 	draw_rect(PixelDraw.snap_rect(strip), Color("071011d9"))
-	var w := f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var x := strip.get_center().x - w / 2.0
-	var base_y := strip.position.y + (h + fs * 0.7) / 2.0
 	var ac := UIKit.TEXT
 	# web: a burning monster's ATK takes its flame's colour (.zone[data-fx-power] outranks .stat-up / .stat-down).
 	if power > 0:
@@ -227,6 +230,14 @@ func _draw_stats(box: Rect2) -> void:
 		ac = STAT_UP
 	elif stats.has("base_attack") and int(stats.attack) < int(stats.base_attack):
 		ac = STAT_DOWN
+	if two:
+		var y0 := roundf(strip.position.y + 3.0 + f.get_ascent(fs))
+		draw_string(f, Vector2(strip.position.x, y0), atk, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, fs, ac)
+		draw_string(f, Vector2(strip.position.x, y0 + lh), def, HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, fs, UIKit.TEXT)
+		return
+	var w := f.get_string_size(atk + sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x := roundf(strip.get_center().x - w / 2.0)
+	var base_y := roundf(strip.position.y + (h + fs * 0.7) / 2.0)
 	draw_string(f, Vector2(x, base_y), atk, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ac)
 	x += f.get_string_size(atk, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(f, Vector2(x, base_y), sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

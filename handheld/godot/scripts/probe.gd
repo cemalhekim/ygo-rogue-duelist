@@ -175,6 +175,8 @@ func _ready() -> void:
 			j.button_index = JOY_BUTTON_GUIDE  # unmapped: only marks gamepad input
 			j.pressed = false
 			Pad.handle_real(j)
+		elif step == "fitcheck":
+			ProbeFit.run()
 		elif step.begins_with("gallery:"):
 			# Task 8F evidence: every duelist's Duel Links art in one kind of frame (ProbeGallery); "gallery:off" closes it.
 			for g in get_tree().root.find_children("*", "ProbeGallery", true, false):

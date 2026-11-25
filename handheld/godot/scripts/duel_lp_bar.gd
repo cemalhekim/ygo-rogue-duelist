@@ -258,8 +258,12 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	var lp_w := big.get_string_size(lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	var tf := UIKit.font("name")
 	var room := r.size.x - lp_w - 60.0 - reserve
-	var fs := UIKit.fit_line(tf, name, room, 30, 18)
-	var name_w := tf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	# A name too long for its room even at the smallest step wraps to two lines (never drawn past the LP count).
+	var nfit := UIKit.fit_lines(tf, name, room, 30, 18)
+	var fs: int = nfit[0]
+	var name_w := 0.0
+	for l in nfit[1]:
+		name_w = maxf(name_w, tf.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var lp_x := r.end.x - 20.0 - lp_w if enemy else r.position.x + 20.0
 	var name_x := lp_x - 16.0 - name_w if enemy else lp_x + lp_w + 16.0
 	# A lethal blow pulses the count (web lethal-hit: 1.13 x, brightened); a critical LP count is red (JuiceDanger).
@@ -273,7 +277,8 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 		ink = ink.lerp(Color.WHITE, (pulse - 1.0) / 0.13 * 0.5)
 	UIKit.shadow_string(self, big, Vector2(lp_x, 51), lp_text, 56, ink)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	draw_string(tf, Vector2(name_x, 43), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+	var nl: int = nfit[1].size()
+	UIKit.draw_lines(self, tf, Vector2(name_x, 43 - roundf(tf.get_height(fs) * (nl - 1) / 2.0)), nfit, name_w, UIKit.TEXT, HORIZONTAL_ALIGNMENT_RIGHT if enemy else HORIZONTAL_ALIGNMENT_LEFT)
 
 func _centered(f: Font, text: String, x: float, baseline: float, fs: int, color: Color) -> void:
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

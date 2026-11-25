@@ -141,10 +141,8 @@ func _draw() -> void:
 	var name := "Ready to spin" if state == "waiting" else ("Revealing…" if state == "spinning" else title)
 	if name != "":
 		var f := UIKit.font("name")
-		var fs := UIKit.fit_line(f, name, size.x - 24, 28, 18)
-		var w := minf(f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, size.x - 24)
 		var ink := UIKit.TIER.ultra if state == "landed" and tier == "ultra" else UIKit.TEXT
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 24), name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, ink)
+		UIKit.draw_lines(self, f, Vector2(12, size.y - 24), UIKit.fit_lines(f, name, size.x - 24, 28, 18), size.x - 24, ink, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if chosen:
 		var sb := PixelBox.new()
 		sb.draw_center = false

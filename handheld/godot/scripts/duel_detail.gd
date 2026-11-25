@@ -188,8 +188,8 @@ func _draw() -> void:
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(_card.get("name", "")) if not _card.is_empty() else str(shown.get("title", ""))
-	var ns := UIKit.fit_line(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
-	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_INK)
+	var nfit := UIKit.fit_lines(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
+	y += UIKit.draw_lines(self, name_font, Vector2(PAD, y + 34), nfit, AREA.size.x - 2 * PAD, NAME_INK)
 	y += 46.0
 	if _card.is_empty():
 		if str(shown.get("note", "")) != "":
@@ -239,8 +239,8 @@ func _draw_info() -> void:
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(shown.get("title", ""))
-	var ns := UIKit.fit_line(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
-	draw_string(name_font, Vector2(PAD, y + 34), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, NAME_INK)
+	var nfit := UIKit.fit_lines(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
+	y += UIKit.draw_lines(self, name_font, Vector2(PAD, y + 34), nfit, AREA.size.x - 2 * PAD, NAME_INK)
 	y += 46.0
 	draw_string(UIKit.font("text"), Vector2(PAD, y + 24), str(shown.get("note", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BADGE)
 	var box := _text_rect()
