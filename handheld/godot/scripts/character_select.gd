@@ -215,4 +215,4 @@ func _begin(slot: int, replace: bool) -> void:
 	# Feedback goes to the dialog the player is looking at (the replace confirmation when replacing).
 	for m in modals:
 		m.busy = false
-	top.status = "The run could not be started."
+	top.status = Game.last_error if Game.last_error != "" else "The run could not be started."

@@ -116,7 +116,10 @@ func show_duel(resume: bool) -> DuelScreen:
 	var d := DuelScreen.new()
 	d.resume = resume
 	d.left.connect(show_title)
-	d.failed.connect(func(message: String): show_route_map().toast(message))
+	# Between duels (stage shop) the map keeps "Back to shop".
+	d.failed.connect(func(message: String):
+		var in_shop: bool = Game.state.get("run") is Dictionary and str(Game.state.run.get("stage", "")) == "shop"
+		show_route_map(show_shop if in_shop else Callable()).toast(message))
 	# web completeDuel: after "finish" a secret challenge returns to the title, every other run goes on to its next
 	# stage (the shop, or the run's end).
 	d.finished.connect(_after_duel)
@@ -196,7 +199,7 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	await Game.command("select-slot", slot, true)
 	dialog.busy = false
 	if not Game.last_ok or not Game.state.get("run") is Dictionary:
-		dialog.status = "This slot has no valid saved run."
+		dialog.status = Game.last_error if not Game.last_ok and Game.last_error != "" else "This slot has no valid saved run."
 		return
 	var stage := str(Game.state.run.get("stage", ""))
 	if stage == "draft":
