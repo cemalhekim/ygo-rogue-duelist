@@ -190,12 +190,5 @@ func _draw_rarity(cr: Rect2) -> void:
 
 func _draw_sweep(cr: Rect2) -> void:
 	var p := fmod(_t * 0.5, 1.5) - 0.25
-	var x := cr.position.x + cr.size.x * p
-	var w := cr.size.x * 0.25
-	var a := Color(1, 1, 1, 0)
-	var b := Color(1.0, 0.95, 0.7, 0.4)
-	var lo := maxf(cr.position.x, x - w)
-	var hi := minf(cr.end.x, x + w)
-	if hi > lo:
-		draw_polygon(PackedVector2Array([Vector2(lo, cr.position.y), Vector2(clampf(x, lo, hi), cr.position.y), Vector2(clampf(x, lo, hi), cr.end.y), Vector2(lo, cr.end.y)]), PackedColorArray([a, b, b, a]))
-		draw_polygon(PackedVector2Array([Vector2(clampf(x, lo, hi), cr.position.y), Vector2(hi, cr.position.y), Vector2(hi, cr.end.y), Vector2(clampf(x, lo, hi), cr.end.y)]), PackedColorArray([b, a, a, b]))
+	# Flat pixel bands, not a smooth gradient (Task 8F).
+	PixelDraw.sheen(self, cr, cr.position.x + cr.size.x * p, cr.size.x * 0.25, Color(1.0, 0.95, 0.7, 0.4))

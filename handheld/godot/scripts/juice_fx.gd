@@ -73,12 +73,17 @@ static func band(ci: CanvasItem, rect: Rect2, stops: Array, up: bool, alpha: flo
 		cb.a *= alpha
 		ci.draw_polygon(PackedVector2Array([Vector2(rect.position.x, y0), Vector2(rect.end.x, y0), Vector2(rect.end.x, y1), Vector2(rect.position.x, y1)]), PackedColorArray([ca, ca, cb, cb]))
 
-## A radial glow texture (web radial-gradient(closest-side, inner, mid at `at`, transparent)).
+## A radial glow texture (web radial-gradient(closest-side, inner, mid at `at`, transparent)) as a few flat rings
+## (Task 8F: glows are flat steps, not smooth gradients): five constant bands sampled from that gradient.
 static func glow(inner: Color, mid: Color, at: float = 0.6) -> GradientTexture2D:
+	var smooth := Gradient.new()
+	smooth.set_color(0, inner)
+	smooth.set_color(1, Color(mid, 0.0))
+	smooth.add_point(at, mid)
 	var g := Gradient.new()
-	g.set_color(0, inner)
-	g.set_color(1, Color(mid, 0.0))
-	g.add_point(at, mid)
+	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	g.offsets = PackedFloat32Array([0.0, 0.2, 0.4, 0.6, 0.8])
+	g.colors = PackedColorArray([smooth.sample(0.1), smooth.sample(0.3), smooth.sample(0.5), smooth.sample(0.7), smooth.sample(0.9)])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill = GradientTexture2D.FILL_RADIAL

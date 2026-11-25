@@ -243,3 +243,13 @@ static func bands(ci: CanvasItem, r: Rect2, a: Color, b: Color, steps: int = 4, 
 		else:
 			ci.draw_rect(Rect2(r.position.x, r.position.y + at, r.size.x, next - at), c)
 		at = next
+
+## A light sweep (rare items' sheen) as three flat vertical bands centred on `x` (half-width `w`), peak `color` in the
+## middle, half its alpha at the sides; snapped to the PX grid and cut to `r`.
+static func sheen(ci: CanvasItem, r: Rect2, x: float, w: float, color: Color) -> void:
+	var third := maxf(P, snap(w * 2.0 / 3.0))
+	var left := snap(x) - third * 1.5
+	for i in 3:
+		var band := Rect2(left + i * third, r.position.y, third, r.size.y).intersection(r)
+		if band.size.x > 0.0:
+			ci.draw_rect(band, Color(color, color.a * (1.0 if i == 1 else 0.45)))

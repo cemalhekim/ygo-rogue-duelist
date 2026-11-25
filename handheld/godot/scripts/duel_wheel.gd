@@ -70,12 +70,14 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color(0, 0, 0, 0.35))
 	ci.draw_set_transform(pivot, deg_to_rad(angle), Vector2(s, s))
 	ci.draw_colored_polygon(PackedVector2Array(SHAFT), Color("e6eef2"))
-	ci.draw_polyline(PackedVector2Array(SHAFT + [SHAFT[0]]), Color("3a4650"), 1.6, true)
+	ci.draw_polyline(PackedVector2Array(SHAFT + [SHAFT[0]]), Color("3a4650"), 1.6, false)
 	ci.draw_colored_polygon(PackedVector2Array(SHINE), Color("ffffff", 0.7))
-	ci.draw_circle(Vector2.ZERO, 7.4, Color("c63a20"))
-	ci.draw_arc(Vector2.ZERO, 7.4, 0.0, TAU, 24, Color("5e1408"), 1.3, true)
-	ci.draw_circle(Vector2(-2, -2.2), 2.0, Color("f19a7a", 0.8))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# The hub as a stepped pixel disc with a 1-block ring and a highlight block (unrotated, on the PX grid).
+	var hub := pivot.snapped(Vector2(UIKit.PX, UIKit.PX))
+	PixelDraw.disc(ci, hub, 7.4 * s, Color("c63a20"))
+	PixelDraw.circle_ring(ci, hub, 7.4 * s, 1, Color("5e1408"))
+	ci.draw_rect(Rect2(hub - Vector2(2, 2) * s - Vector2(UIKit.PX, UIKit.PX), Vector2(2, 2) * UIKit.PX), Color("f19a7a", 0.8))
 	# web .tw-legend: tower HEADS, skull TAILS; once landed the result grows, the other fades.
 	var f := UIKit.font("display")
 	var y := box.end.y + 14.0

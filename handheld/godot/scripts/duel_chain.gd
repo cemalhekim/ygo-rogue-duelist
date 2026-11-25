@@ -161,10 +161,11 @@ func _draw() -> void:
 		dim = true
 	var edge := Color("8ff3ff") if lit else Color(1, 1, 1, 0.22)
 	draw_style_box(UIKit.panel(Color(0.03, 0.09, 0.13, 0.92) if not lit else Color("0f3a48"), 10, edge), BOX)
-	var icon := Backend.texture("textures/chain.png")
 	var a := 0.45 if dim else 1.0
-	if icon:
-		PixelArt.rect(self, icon, UIKit.contain(icon, Rect2(BOX.position.x + 34, BOX.position.y + 10, 60, 46)), Color(1, 1, 1, a))
+	# Two chain links as stepped pixel rings (the old chain texture read as a smooth anti-aliased circle).
+	var mid := Vector2(BOX.position.x + 64, BOX.position.y + 33)
+	PixelDraw.circle_ring(self, mid - Vector2(10, 0), 14, 2, Color(UIKit.MUTED.lightened(0.3), a))
+	PixelDraw.circle_ring(self, mid + Vector2(10, 0), 14, 2, Color(UIKit.TEXT, a))
 	var f := UIKit.font("display")
 	UIKit.draw_block(self, f, Rect2(BOX.position.x + 4, BOX.position.y + 58, BOX.size.x - 8, 24), "CHAIN", 22, Color(UIKit.MUTED, a), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(self, f, Rect2(BOX.position.x + 4, BOX.position.y + 80, BOX.size.x - 8, 34), word.to_upper(), 32, Color("8ff3ff") if lit else Color(UIKit.TEXT, 0.55 if dim else 1.0), HORIZONTAL_ALIGNMENT_CENTER, false, 18)

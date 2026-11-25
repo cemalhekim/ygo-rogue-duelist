@@ -228,10 +228,9 @@ func _draw_mystery(r: Dictionary) -> void:
 	for k in 6:
 		var rad := minf(_hero.size.x, _hero.size.y) * (0.48 - k * 0.07)
 		PixelDraw.disc(self, c, rad, Color(Color("384764"), 0.18 * dim))
-	var big := UIKit.font("name")
-	var fs := UIKit.size(big, minf(_hero.size.y * 0.5, 160.0))
-	var qw := big.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(big, Vector2(c.x - qw / 2.0, c.y + fs * 0.3), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.MUTED, dim))
+	# The "?" as a pixel glyph in big blocks (a font this large would not sit on the grid).
+	var cell := PixelDraw.snap(clampf(_hero.size.y * 0.5 / 7.0, UIKit.PX, 8.0 * UIKit.PX))
+	PixelGlyphs.icon(self, "question", c, Color(UIKit.MUTED, dim), cell)
 	UIKit.draw_fade(self, Rect2(_hero.position.x, _hero.end.y - 80, _hero.size.x, 80), Color(0.02, 0.06, 0.1, 0.85))
 	# REVEAL · [coin] 15 (or the LP icon and amount under Blood Toll, or Free).
 	var f := UIKit.font("display")

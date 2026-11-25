@@ -50,7 +50,7 @@ func _card(tex: Texture2D, at: Vector2, w: float, a: float, squash: float = 1.0,
 	_sb.shadow_size = 38 if glow else 22
 	draw_style_box(_sb, r)
 	PixelArt.rect(self, tex, r, Color(1, 1, 1, a))
-	draw_rect(r, Color(EDGE, a), false, 2.0)
+	PixelDraw.ring(self, PixelDraw.snap_rect(r), UIKit.PX, 0, Color(EDGE, a))
 
 func _draw() -> void:
 	var t := k()

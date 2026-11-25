@@ -153,8 +153,10 @@ func _draw_owned() -> void:
 	draw_style_box(sb, box)
 	# web shop-badges.js: a stack of two cards, then the count.
 	var p := box.position + Vector2(6, 5)
-	draw_rect(Rect2(p + Vector2(5, 0), Vector2(11, 14)), ink, false, 2.0)
-	PixelDraw.polyline(self, PackedVector2Array([p + Vector2(2, 4), p + Vector2(2, 18), p + Vector2(13, 18)]), ink, maxi(1, roundi((2.0) / 3.0)))
+	# Two stacked cards as 1-block outlines on the PX grid.
+	PixelDraw.ring(self, PixelDraw.snap_rect(Rect2(p + Vector2(6, 0), Vector2(12, 15))), UIKit.PX, 0, ink)
+	draw_rect(PixelDraw.snap_rect(Rect2(p + Vector2(0, 3), Vector2(UIKit.PX, 18))), ink)
+	draw_rect(PixelDraw.snap_rect(Rect2(p + Vector2(0, 18), Vector2(12, UIKit.PX))), ink)
 	draw_string(UIKit.font("text"), Vector2(box.position.x + 26, box.position.y + 21), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, ink)
 
 ## Bottom right: the purchase tick (filled cyan when picked).
@@ -188,13 +190,5 @@ func _draw_star() -> void:
 ## web .shop-ultra: a light sweep over the art.
 func _draw_shine(dest: Rect2) -> void:
 	var p := fmod(_t * 0.45, 1.6) - 0.3
-	var x := dest.position.x + dest.size.x * p
-	var w := dest.size.x * 0.22
-	var a := Color(1, 1, 1, 0.0)
-	var b := Color(0.75, 0.97, 1.0, 0.32)
-	var lo := maxf(dest.position.x, x - w)
-	var hi := minf(dest.end.x, x + w)
-	if hi <= lo:
-		return
-	draw_polygon(PackedVector2Array([Vector2(lo, dest.position.y), Vector2(x, dest.position.y), Vector2(x, dest.end.y), Vector2(lo, dest.end.y)]), PackedColorArray([a, b, b, a]))
-	draw_polygon(PackedVector2Array([Vector2(x, dest.position.y), Vector2(hi, dest.position.y), Vector2(hi, dest.end.y), Vector2(x, dest.end.y)]), PackedColorArray([b, a, a, b]))
+	# Flat pixel bands, not a smooth gradient (Task 8F).
+	PixelDraw.sheen(self, dest, dest.position.x + dest.size.x * p, dest.size.x * 0.22, Color(0.75, 0.97, 1.0, 0.32))

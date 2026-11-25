@@ -74,7 +74,7 @@ func _draw_chip(at: Vector2, kind: String, n: int, fs: int, f: Font) -> float:
 	var icon := Rect2(at.x, at.y - ih + 2, ih * 0.7, ih)
 	draw_rect(icon, KIND_COLORS[kind])
 	draw_rect(Rect2(icon.position + Vector2(icon.size.x * 0.2, ih * 0.2), Vector2(icon.size.x * 0.6, ih * 0.33)), Color("0a1c24bb"))
-	draw_rect(icon, Color(0, 0, 0, 0.45), false, 1.0)
+	PixelDraw.ring(self, PixelDraw.snap_rect(icon), UIKit.PX, 0, Color(0, 0, 0, 0.45))
 	draw_string(f, Vector2(icon.end.x + 6, at.y), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	return _chip_w(n, fs, f)
 

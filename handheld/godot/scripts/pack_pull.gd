@@ -187,10 +187,9 @@ func _soft(c: Color, radius: float) -> PixelBox:
 	s.anti_aliasing = true
 	return s
 
-## Diagonal gradient (web linear-gradient(140deg, …)).
+## The web's diagonal gradient (linear-gradient(140deg, …)) as four flat pixel bands, top to bottom.
 func _draw_fill(r: Rect2, a: Color, b: Color) -> void:
-	var m := a.lerp(b, 0.5)
-	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, m, b, m]))
+	PixelDraw.bands(self, r, a, b, 4)
 
 ## A light band sweeping across the picture: once when a rare turns (1.2 s), every 3 s on an ultra.
 func _draw_foil(img: Rect2) -> void:

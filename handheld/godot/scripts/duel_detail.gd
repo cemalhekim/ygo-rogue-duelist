@@ -183,7 +183,6 @@ func _draw() -> void:
 		return
 	var art := _art_rect()
 	if _art:
-		draw_rect(Rect2(art.position + Vector2(0, 4), art.size), Color(0, 0, 0, 0.5))
 		PixelDraw.card(self, _art, art)
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")

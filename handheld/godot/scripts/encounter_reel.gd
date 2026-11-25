@@ -150,7 +150,8 @@ func _draw_final(a: float) -> void:
 	var lit := 0.15 if not _landed else minf(1.0, 0.15 + (_t - 2.1) * 2.0)
 	var box := Rect2(960 - 300 * k, 270 - 40 * (k - 1.0), 600 * k, 620 * k)
 	if not DuelistArt.draw(self, c, box, "full", Color(lit, lit, lit, a)) and sprite:
-		PixelArt.rect(self, sprite, UIKit.contain(sprite, box, 1.0), Color(lit, lit, lit, a))
+		# A game sprite (no Duel Links art, e.g. Breaker) has its own rectangular background: framed as a portrait card.
+		PixelDraw.card(self, sprite, UIKit.contain(sprite, box, 1.0), 0.0, Color(lit, lit, lit, a))
 	if _landed:
 		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), 960, 960, 1200, 84, Color(Color.WHITE, a * clampf((_t - 2.1) * 3.0, 0.0, 1.0)), 30)
 
@@ -173,7 +174,7 @@ func _side(ids: Array, r: Rect2, life: int, a: float, bright: float, faces: Dict
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
 		var box := Rect2(r.position.x + i * w, r.position.y, w, r.size.y - 170)
 		if not DuelistArt.draw(self, c, box, "full", Color(bright, bright, bright, a)) and sprite:
-			PixelArt.rect(self, sprite, UIKit.contain(sprite, box, 1.0), Color(bright, bright, bright, a))
+			PixelDraw.card(self, sprite, UIKit.contain(sprite, box, 1.0), 0.0, Color(bright, bright, bright, a))
 		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), box.get_center().x, box.end.y + 50, w - 20, 54, Color(Color.WHITE, a), 24)
 		if collectors.get(int(ids[i]), false):
 			draw_string(UIKit.font("display"), Vector2(box.end.x - 70, box.position.y + 40), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color(Color("ff8fc0"), a))
