@@ -44,6 +44,7 @@ func _ready() -> void:
 		var tile := PortraitTile.new().setup(int(playable[n]), at, Vector2(tw, th))
 		tiles.append(tile)
 		add_child(tile)
+	PortraitTile.share_face(tiles, tw - 14)
 	panel = DuelistPanel.new()
 	panel.position = Vector2(1268, 24)
 	add_child(panel)

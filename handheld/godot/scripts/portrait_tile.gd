@@ -6,6 +6,8 @@ extends Control
 
 var index := 0
 var title := ""
+## The roster's one name face and size [font, size], shared by every tile (peers never mix faces): see share_face.
+var peer_face: Array = []
 var locked := false
 var completed := -1
 var star := false
@@ -86,8 +88,10 @@ func _draw_overlay() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var bar := Rect2(4, size.y - 46, size.x - 8, 42)
 	UIKit.draw_fade(_overlay, bar, Color(0.016, 0.063, 0.086, 0.85))
-	var f := UIKit.font("display")
-	UIKit.draw_outlined(_overlay, f, DisplayNames.of(title), size.x / 2.0, size.y - 12, size.x - 14, 30, Color("b9bfc2") if locked else UIKit.TEXT, 18)
+	var name := DisplayNames.of(title)
+	var ff: Array = peer_face if not peer_face.is_empty() else UIKit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
+	var w: float = ff[0].get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, ff[1]).x
+	UIKit.outline_string(_overlay, ff[0], Vector2(size.x / 2.0 - w / 2.0, size.y - 12), name, ff[1], Color("b9bfc2") if locked else UIKit.TEXT)
 	if completed >= 5 and not locked:
 		# Completed: a soft gold inner glow (web golden-complete).
 		# web .performance-mode .portrait.golden-complete: the glow stands still (no pulse) in Performance Mode and with
@@ -115,3 +119,19 @@ func _draw_overlay() -> void:
 		sel.border_color = Color("f77eb1")
 		sel.anti_aliasing = true
 		_overlay.draw_style_box(sel, r.grow(1))
+
+## One face and size for a whole roster: the largest on-grid step at which the longest name fits `width`, in the display
+## face if every name fits it, else in the body face (never one tile in each).
+static func share_face(tiles: Array, width: float) -> void:
+	var longest := ""
+	var widest := 0.0
+	var d := UIKit.font("display")
+	for t in tiles:
+		var name := DisplayNames.of(t.title)
+		var w := d.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.D_S).x
+		if w > widest:
+			widest = w
+			longest = name
+	var ff: Array = UIKit.fit_face(d, longest, width, UIKit.D_S, 18)
+	for t in tiles:
+		t.peer_face = ff

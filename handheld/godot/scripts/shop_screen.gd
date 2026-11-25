@@ -208,6 +208,8 @@ func refresh() -> void:
 	buttons.reroll.suffix = str(ShopRules.pay_cost(r, price))
 	buttons.reroll.icon = Backend.texture(ShopRules.currency_icon(r))
 	buttons.reroll.disabled = not reroll_on()
+	# The reference row's buttons are peers: one face and size for all four (sized for the longest label).
+	GameButton.share_face(buttons.values())
 	_apply_focus()
 
 func reroll_on() -> bool:

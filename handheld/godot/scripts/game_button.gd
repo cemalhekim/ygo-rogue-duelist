@@ -21,6 +21,8 @@ var suffix := ""
 var refresh := false
 ## Largest font size; the text shrinks below it until it fits the button.
 var font_size := 0
+## A face shared with the button's peers [font, size] (share_face); empty: the button fits its own label.
+var peer_face: Array = []
 var scl := Spring.new(1.0, 320.0, 18.0)
 var _t := 0.0
 
@@ -68,13 +70,9 @@ func _draw() -> void:
 		if focused:
 			UIKit.draw_focus(self, r, 16, _t)
 		return
-	var f := UIKit.font("display")
-	var fs := UIKit.size(f, font_size if font_size > 0 else size.y * 0.62)
-	while fs > UIKit.D_S and _label_w(f, fs) > size.x - 28:
-		fs = UIKit.size(f, fs - UIKit.em(f))
-	if _label_w(f, fs) > size.x - 28:
-		f = UIKit.font("text")
-		fs = UIKit.T_S
+	var ff: Array = peer_face if not peer_face.is_empty() else fit()
+	var f: Font = ff[0]
+	var fs: int = ff[1]
 	var x := roundf((size.x - _label_w(f, fs)) / 2.0)
 	var base := roundf(size.y * 0.5 + f.get_ascent(fs) * 0.5 - UIKit.font_px(f, fs))
 	if refresh:
@@ -89,6 +87,42 @@ func _draw() -> void:
 	UIKit.shadow_string(self, f, Vector2(x, base), suffix, fs, ink)
 	if focused:
 		UIKit.draw_focus(self, r, 16, _t)
+
+## The label's own face and size [font, size]: the display face stepped down on its grid, then the body face (largest
+## step that fits) when even the display's smallest step is too wide.
+func fit() -> Array:
+	var f := UIKit.font("display")
+	var fs := UIKit.size(f, font_size if font_size > 0 else size.y * 0.62)
+	while fs > UIKit.D_S and _label_w(f, fs) > size.x - 28:
+		fs = UIKit.size(f, fs - UIKit.em(f))
+	if _label_w(f, fs) <= size.x - 28:
+		return [f, fs]
+	f = UIKit.font("text")
+	fs = UIKit.T_M
+	while fs > UIKit.T_S and _label_w(f, fs) > size.x - 28:
+		fs = UIKit.size(f, fs - UIKit.em(f))
+	return [f, fs]
+
+## Peers (one row or list of buttons) share one face and size: the display face if every label fits it, else the body
+## face; the smallest size any of them needs.
+static func share_face(peers: Array) -> void:
+	var fits: Array = peers.map(func(b: GameButton) -> Array: return b.fit())
+	var body := fits.any(func(x: Array) -> bool: return x[0] != UIKit.font("display"))
+	var f := UIKit.font("text") if body else UIKit.font("display")
+	var fs := 999
+	for i in peers.size():
+		var x: Array = fits[i]
+		fs = mini(fs, x[1] if x[0] == f else peers[i].fit_in(f))
+	for b in peers:
+		b.peer_face = [f, fs]
+
+## The largest on-grid size of `f` at which this label fits.
+func fit_in(f: Font) -> int:
+	var fs := UIKit.size(f, (UIKit.T_M if f == UIKit.font("text") else font_size if font_size > 0 else size.y * 0.62))
+	var low := UIKit.T_S if f == UIKit.font("text") else UIKit.D_S
+	while fs > low and _label_w(f, fs) > size.x - 28:
+		fs = UIKit.size(f, fs - UIKit.em(f))
+	return fs
 
 func _label_w(f: Font, fs: int) -> float:
 	var w := f.get_string_size(text + suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
