@@ -55,7 +55,7 @@ static func subtypes(c: Dictionary) -> Array:
 			out.append(s[1])
 	return out
 
-## The fact rows: [label, value, icon path (relative to android/web) or "", gold prefix (monster subtypes) or ""].
+## The fact rows: [label, value, icon path (relative to android/web) or "", web-gold (a non-gold role here, Task 8F) prefix (monster subtypes) or ""].
 static func rows(c: Dictionary) -> Array:
 	var label := type_label(c)
 	var subs := subtypes(c)

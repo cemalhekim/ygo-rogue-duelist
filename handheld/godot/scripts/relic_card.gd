@@ -50,8 +50,8 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		var half := (text_box.size.y - 8.0) / 2.0
 		var good := Rect2(text_box.position, Vector2(text_box.size.x, half))
 		var bad := Rect2(text_box.position + Vector2(0, half + 8.0), Vector2(text_box.size.x, half))
-		ci.draw_style_box(UIKit.panel(Color("12352a"), 8, Color("5fd39a", 0.6)), good)
-		ci.draw_style_box(UIKit.panel(Color("3a1420"), 8, Color("ff7a8a", 0.6)), bad)
+		ci.draw_style_box(UIKit.box(Color("12352a"), 8, Color("5fd39a", 0.6)), good)
+		ci.draw_style_box(UIKit.box(Color("3a1420"), 8, Color("ff7a8a", 0.6)), bad)
 		UIKit.draw_block(ci, f, good.grow(-10), parts[0], 26, Color("d9ffe9"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		UIKit.draw_block(ci, f, bad.grow(-10), parts[1], 26, Color("ffdde2"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	else:
@@ -61,7 +61,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		var e: Dictionary = extras[n]
 		var lines: PackedStringArray = extra_lines[n]
 		var r := Rect2(box.position.x, ey + 4, box.size.x, 22.0 + 24.0 * lines.size())
-		ci.draw_style_box(UIKit.panel(Color("0b1c26"), 8, Color(1, 1, 1, 0.1)), r)
+		ci.draw_style_box(UIKit.box(Color("0b1c26"), 8, Color(1, 1, 1, 0.1)), r)
 		var icon: Texture2D = Backend.texture(str(e.art)) if str(e.get("art", "")) != "" else null
 		var x := r.position.x + 8
 		if icon:

@@ -29,7 +29,7 @@ func draw_card(_time: float) -> void:
 	var colors: Array = DeckTile.MARK_COLORS[m]
 	var c := Vector2(66, y)
 	PixelDraw.disc(card, c, 20.0, colors[0])
-	PixelDraw.circle_ring(card, c, 20.0, maxi(1, roundi((2.5) / 3.0)), colors[1])
+	PixelDraw.circle_ring(card, c, 20.0, 1, colors[1])
 	DeckTile.draw_mark_symbol(card, c, 12.0, m, colors[1])
 	var text := "%s · %d owned · %d in deck" % [label, owned, in_deck]
 	var f := UIKit.font("text")

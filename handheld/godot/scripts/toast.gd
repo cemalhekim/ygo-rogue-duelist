@@ -61,5 +61,5 @@ func _draw() -> void:
 	var r := Rect2(cx - w / 2.0 - 36, center.y - 36 + (1.0 - a) * 16.0, w + 72, 72)
 	if avoid:
 		r.position.x = clampf(r.position.x, 48.0, avoid.left_x() - 40.0 - r.size.x)
-	draw_style_box(UIKit.panel(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("8fd3f0"), 0.6 * a)), r)
+	draw_style_box(UIKit.box(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("8fd3f0"), 0.6 * a)), r)
 	draw_string(f, Vector2(r.position.x + 36, r.position.y + 47), _text, HORIZONTAL_ALIGNMENT_LEFT, w, fs, Color(UIKit.TEXT, a))

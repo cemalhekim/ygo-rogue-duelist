@@ -110,8 +110,8 @@ func draw_card(t: float) -> void:
 	lit.position.x = lerpf(first.position.x, last.position.x, _tab_x.value / maxf(1.0, SettingsRows.TABS.size() - 1.0))
 	for i in SettingsRows.TABS.size():
 		var r := _tab_rect(i)
-		card.draw_style_box(UIKit.panel(UIKit.PANEL, 14, Color(1, 1, 1, 0.08)), r)
-	card.draw_style_box(UIKit.panel(Color("1d6f5f"), 14, Color("72deb1")), lit)
+		card.draw_style_box(UIKit.box(UIKit.PANEL, 14, Color(1, 1, 1, 0.08)), r)
+	card.draw_style_box(UIKit.box(UIKit.TAB_ON, 14, UIKit.TAB_ON_EDGE), lit)
 	for i in SettingsRows.TABS.size():
 		var r := _tab_rect(i)
 		var label: String = SettingsRows.TABS[i][0]
@@ -139,7 +139,7 @@ func draw_card(t: float) -> void:
 			UIKit.draw_prompt(card, "rt", Rect2(x + w + 12, 30, 40, 34))
 
 func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
-	card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if focused else UIKit.PANEL, 16, Color(1, 1, 1, 0.08)), r)
+	card.draw_style_box(UIKit.box(UIKit.PANEL_HI if focused else UIKit.PANEL, 16, Color(1, 1, 1, 0.08)), r)
 	var name_font := UIKit.font("display")
 	var text := UIKit.font("text")
 	var control_w := 440.0
@@ -171,7 +171,7 @@ func _draw_switch(key: String, on: bool, r: Rect2) -> void:
 		_knobs[key] = Spring.new(1.0 if on else 0.0, 320.0, 22.0)
 	var k: Spring = _knobs[key]
 	k.target = 1.0 if on else 0.0
-	var pill := UIKit.panel(Color("1d9a7f") if on else Color("2a3338"), int(r.size.y / 2.0), Color("72deb1") if on else Color(1, 1, 1, 0.18))
+	var pill := UIKit.panel(Color("1d9a7f") if on else UIKit.DISABLED, int(r.size.y / 2.0), UIKit.IN_DECK if on else Color(1, 1, 1, 0.18))
 	pill.shadow_size = 0
 	card.draw_style_box(pill, r)
 	var d := r.size.y - 12
@@ -191,7 +191,7 @@ func _draw_choice(value: String, r: Rect2) -> void:
 		var m: String = PixelArt.MODES[i]
 		var on := m == value
 		var cell := Rect2(r.position.x + i * (w + 12.0), r.get_center().y - 28, w, 56)
-		var pill := UIKit.panel(Color("1d9a7f") if on else Color("2a3338"), 28, Color("72deb1") if on else Color(1, 1, 1, 0.18))
+		var pill := UIKit.panel(Color("1d9a7f") if on else UIKit.DISABLED, 28, UIKit.IN_DECK if on else Color(1, 1, 1, 0.18))
 		pill.shadow_size = 0
 		card.draw_style_box(pill, cell)
 		var label: String = PixelArt.LABELS[m]

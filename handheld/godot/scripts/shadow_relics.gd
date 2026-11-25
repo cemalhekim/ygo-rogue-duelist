@@ -68,10 +68,10 @@ func _draw() -> void:
 	var opts := _options()
 	for i in opts.size():
 		var box := _box(i)
-		draw_style_box(UIKit.panel(Color("1a0f24"), 16, Color("c06bd8", 0.6)), box)
+		draw_style_box(UIKit.box(Color("1a0f24"), 16, Color("c06bd8", 0.6)), box)
 		RelicCard.draw(self, Rect2(box.position + Vector2(22, 22), box.size - Vector2(44, 104)), str(opts[i]), {"art": 170.0, "owned": RouteRules.artifacts(r)})
 		var b := Rect2(box.position.x + 40, box.end.y - 72, box.size.x - 80, 56)
-		draw_style_box(UIKit.panel(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
+		draw_style_box(UIKit.box(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
 		UIKit.draw_outlined(self, d, "Choose relic", b.get_center().x, b.position.y + 41, b.size.x - 20, 34, UIKit.TEXT, 18)
 		if i == sel and shop.modals.is_empty() and shop.reel == null and not shop.busy:
 			UIKit.draw_focus(self, box, 16, _t)
@@ -86,7 +86,7 @@ func _draw() -> void:
 	for e in foot:
 		var w := d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 40.0
 		var rb := Rect2(x, 916, w, 60)
-		draw_style_box(UIKit.panel(UIKit.PANEL if e[2] else Color("2a3338"), 12, Color(1, 1, 1, 0.2)), rb)
+		draw_style_box(UIKit.box(UIKit.PANEL if e[2] else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
 		draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if e[2] else UIKit.MUTED)
 		if e[2]:
 			UIKit.draw_prompt(self, e[1], Rect2(rb.position.x - 12, rb.position.y - 14, 40, 40))

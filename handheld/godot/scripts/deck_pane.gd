@@ -174,8 +174,8 @@ func focused_tile() -> DeckTile:
 	return tiles.get(int(list[focus])) if focus >= 0 and focus < list.size() else null
 
 func _draw() -> void:
-	draw_style_box(UIKit.panel(Color("0b1d26b3"), 12, Color("53798477")), Rect2(Vector2.ZERO, size))
-	PixelDraw.line(self, Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), maxi(1, roundi((2.0) / 3.0)))
+	draw_style_box(UIKit.box(Color("0b1d26b3"), 12, Color("53798477")), Rect2(Vector2.ZERO, size))
+	PixelDraw.line(self, Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), 1)
 	var f := UIKit.spaced("display", 2)
 	var head := title.to_upper()
 	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)

@@ -70,9 +70,17 @@ static func back_for(player: int) -> String:
 			return "assets/sleeves/cards/%s.jpg" % text
 	return CARD_BACK
 
+static var _slug_re: RegEx
+static var _slugs := {}
+## A name's slug, computed once per name (DuelistArt looks it up every frame).
 static func _slug(name: String) -> String:
-	var s := RegEx.create_from_string("[^a-z0-9]+").sub(name.to_lower(), "-", true)
-	return s.trim_prefix("-").trim_suffix("-")
+	if _slugs.has(name):
+		return _slugs[name]
+	if _slug_re == null:
+		_slug_re = RegEx.create_from_string("[^a-z0-9]+")
+	var s := _slug_re.sub(name.to_lower(), "-", true).trim_prefix("-").trim_suffix("-")
+	_slugs[name] = s
+	return s
 
 ## ui-art.js relicImage: art names with an extension as they are, card ids as <id>.jpg.
 static func relic_art(key: String) -> String:
@@ -129,7 +137,7 @@ static func enemy_relics() -> Array:
 ## Two sets under handheld/assets, each with a manifest.json (`duelists`: slug of characters[].name -> {file, …};
 ## `sprite_to_key`: characters[].sprite -> slug): face portraits (duel-portraits, 118x141 with the frame baked in; a
 ## few entries are full-size character art instead) for the LP bar's face slots, and full-body art (duel-characters)
-## for the standing figures beside the field. This is the only place that knows about them: a duelist resolves by name
+## for every picture of a duelist outside the duel (DuelistArt). This is the only place that knows about them: a duelist resolves by name
 ## slug, then by sprite, else has no art (the game's own sprite stays). Loaded at runtime from the repo, cached.
 
 const ART_SETS := {"face": "duel-portraits", "figure": "duel-characters"}

@@ -45,7 +45,7 @@ func _draw_tools() -> void:
 		var label := "Edit deck"
 		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		var r := Rect2(x - w - 76, 34, w + 76, 64)
-		draw_style_box(UIKit.panel(UIKit.PANEL, 14, Color(1, 1, 1, 0.14)), r)
+		draw_style_box(UIKit.box(UIKit.PANEL, 14, Color(1, 1, 1, 0.14)), r)
 		UIKit.draw_prompt(self, "select", Rect2(r.position.x + 14, r.position.y + 14, 36, 36))
 		draw_string(d, Vector2(r.position.x + 60, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x = r.position.x - 36.0
@@ -66,7 +66,7 @@ func _draw_tools() -> void:
 ## web .boss-banner: "Boss Duel" on a dark ember band.
 func _draw_banner() -> void:
 	var r := BANNER
-	draw_style_box(UIKit.panel(Color("2a0f18e6"), 14, Color(Color("d9774f"), 0.45)), r)
+	draw_style_box(UIKit.box(Color("2a0f18e6"), 14, Color(Color("d9774f"), 0.45)), r)
 	var glow := 0.5 + 0.2 * sin(_t * 2.0)
 	UIKit.draw_fade(self, Rect2(r.position.x + 8, r.position.y + r.size.y * 0.4, r.size.x - 16, r.size.y * 0.6 - 4), Color(Color("ff5a2a"), 0.18 * glow))
 	UIKit.draw_outlined(self, UIKit.font("display"), "BOSS DUEL", r.get_center().x, r.position.y + 48, 800, 48, UIKit.NOTICE, 24)
@@ -74,9 +74,9 @@ func _draw_banner() -> void:
 ## web .boss-economy: the wallet (YOUR COINS and the amount) left of the reroll button.
 func _draw_economy() -> void:
 	var r := ECONOMY
-	draw_style_box(UIKit.panel(Color("05080fee"), 14, Color(Color("b58753"), 0.25)), r)
+	draw_style_box(UIKit.box(Color("05080fee"), 14, Color(Color("b58753"), 0.25)), r)
 	var wallet := Rect2(r.get_center().x - 330, r.position.y + 14, 300, 72)
-	draw_style_box(UIKit.panel(Color("1f2030e8"), 12, Color(UIKit.NAME, 0.35)), wallet)
+	draw_style_box(UIKit.box(Color("1f2030e8"), 12, Color(UIKit.NAME, 0.35)), wallet)
 	var icon := Backend.texture("assets/ui/coins.png")
 	if icon:
 		PixelArt.rect(self, icon, Rect2(wallet.position.x + 14, wallet.position.y + 12, 48, 48))

@@ -202,7 +202,7 @@ func draw_card(_time: float) -> void:
 	var wallet := RouteRules.coin_label(r.get("gold", 0))
 	var ww := d.get_string_size(wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	var box := Rect2(card.size.x - 60 - ww - 84, 44, ww + 84, 76)
-	card.draw_style_box(UIKit.panel(Color("10232c"), 12, Color(1, 1, 1, 0.12)), box)
+	card.draw_style_box(UIKit.box(Color("10232c"), 12, Color(1, 1, 1, 0.12)), box)
 	if coin:
 		PixelArt.rect(card, coin, Rect2(box.position.x + 14, box.position.y + 14, 48, 48))
 	card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 60), wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.COIN)

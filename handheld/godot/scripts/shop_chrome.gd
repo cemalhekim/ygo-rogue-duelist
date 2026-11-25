@@ -52,7 +52,7 @@ func _draw_bounty(box: Rect2, r: Dictionary) -> void:
 	if not "bounty_list" in RouteRules.artifacts(r) or not b is Dictionary:
 		return
 	var reward := clampi(int(RouteRules.num(b.get("reward", 50))), 50, 120)
-	draw_style_box(UIKit.panel(Color("2a1f0c"), 14, Color("c06b3a", 0.8)), box)
+	draw_style_box(UIKit.box(Color("2a1f0c"), 14, Color("c06b3a", 0.8)), box)
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
 	draw_string(d, Vector2(box.position.x + 20, box.position.y + 44), "BOUNTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color("ff9f6e"))

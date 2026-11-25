@@ -21,6 +21,13 @@ const PRIMARY_EDGE := Color("ff8a72")
 ## The current one of a group: selected tab, current phase, chosen option.
 const CURRENT := Color("2f9fb3")
 const CURRENT_EDGE := Color("8fe6f2")
+## A selected tab / chip fill and its edge (the "current" family, darker), a lit cyan accent (stack counts, lit
+## indicators) and the disabled key face and edge.
+const TAB_ON := Color("1d6f5f")
+const TAB_ON_EDGE := Color("72deb1")
+const LIT := Color("8ff3ff")
+const DISABLED := Color("2a3338")
+const DISABLED_EDGE := Color("3a464d")
 ## Highlighted text that used to be gold: card and duelist names, headings, bonuses.
 const NAME := Color("a9dcff")
 const GOOD := Color("62d17a")
@@ -123,6 +130,18 @@ static func draw_prompt(ci: CanvasItem, button: String, rect: Rect2) -> void:
 	PixelGlyphs.draw(ci, button, rect)
 
 ## A panel style: a pixel box (stepped corners, 1-block border, hard shadow), see PixelBox.
+static var _boxes := {}
+## UIKit.panel's box from a cache, for drawing it as is (never change the returned box): no allocation per frame.
+static func box(color: Color = PANEL, radius: int = 16, border: Color = EDGE) -> PixelBox:
+	var key := [color, radius, border]
+	var b: PixelBox = _boxes.get(key)
+	if b == null:
+		if _boxes.size() > 1024:
+			_boxes.clear()  # animated alphas make new keys; keep the cache bounded
+		b = panel(color, radius, border)
+		_boxes[key] = b
+	return b
+
 static func panel(color: Color = PANEL, radius: int = 16, border: Color = EDGE) -> PixelBox:
 	var s := PixelBox.new()
 	s.bg_color = color

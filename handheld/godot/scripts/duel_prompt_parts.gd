@@ -73,7 +73,7 @@ static func draw_tiles(ci: Control, tiles: Array, picked: Dictionary, first: int
 		var r: Rect2 = rect_of.call(slot)
 		var pic := Rect2(r.position, tile)
 		if e.get("text_only", false):
-			ci.draw_style_box(UIKit.panel(UIKit.PANEL_HI if picked.has(i) else UIKit.PANEL, 10, Color(1, 1, 1, 0.16)), pic)
+			ci.draw_style_box(UIKit.box(UIKit.PANEL_HI if picked.has(i) else UIKit.PANEL, 10, Color(1, 1, 1, 0.16)), pic)
 			UIKit.draw_block(ci, UIKit.font("display"), pic.grow(-12), str(e.label), 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		else:
 			var path: String = Game.card_image(int(e.code)) if int(e.code) > 0 else DuelLook.back_for(int(e.p))
@@ -83,7 +83,7 @@ static func draw_tiles(ci: Control, tiles: Array, picked: Dictionary, first: int
 				PixelDraw.card(ci, textures[path], pic, 0.0, Color(1, 1, 1, 1) if picked.has(i) or picked.is_empty() else Color(0.8, 0.8, 0.8))
 			if str(e.badge) != "":
 				var bw := tf.get_string_size(str(e.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12
-				ci.draw_style_box(UIKit.panel(Color("172330eb"), 5, Color("9ac2b4")), Rect2(pic.position + Vector2(4, 4), Vector2(bw, 26)))
+				ci.draw_style_box(UIKit.box(Color("172330eb"), 5, Color("9ac2b4")), Rect2(pic.position + Vector2(4, 4), Vector2(bw, 26)))
 				ci.draw_string(tf, pic.position + Vector2(10, 23), str(e.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.TEXT)
 			UIKit.draw_block(ci, tf, Rect2(r.position.x - 6, pic.end.y + 4, r.size.x + 12, 50), str(e.label), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if picked.has(i):

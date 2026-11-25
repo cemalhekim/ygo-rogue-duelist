@@ -18,7 +18,7 @@ func draw_card(_time: float) -> void:
 		var f := UIKit.font("display")
 		var w := f.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 20.0
 		var r := Rect2((card.size.x - w) / 2.0, 92, w, 40)
-		card.draw_style_box(UIKit.panel(Color("49192b"), 8, Color("dc879a")), r)
+		card.draw_style_box(UIKit.box(Color("49192b"), 8, Color("dc879a")), r)
 		card.draw_string(f, Vector2(r.position.x + 10, r.position.y + 31), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color("ffd7df"))
 		top = 144.0
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(60, top, card.size.x - 120, card.size.y - top - 40), message, 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

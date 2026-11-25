@@ -48,7 +48,7 @@ func draw_card(t: float) -> void:
 		var r := _slot_rect(i)
 		var run = s.get("run")
 		var c: Dictionary = Game.character(num(run.get("character"), -1)) if run is Dictionary else {}
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 18, Color(1, 1, 1, 0.08)), r)
+		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 18, Color(1, 1, 1, 0.08)), r)
 		var head := "Slot %d" % int(s.get("slot", i + 1))
 		if not c.is_empty():
 			head += " · " + DisplayNames.of(str(c.get("name", "")))
@@ -57,7 +57,7 @@ func draw_card(t: float) -> void:
 		card.draw_string(name_font, Vector2(r.get_center().x - hw / 2.0, r.position.y + 48), head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UIKit.TEXT)
 		# Portrait (web .slot-portrait): rounded square, gold border when focused.
 		var p := Rect2(r.get_center().x - 100, r.position.y + 66, 200, 200)
-		card.draw_style_box(UIKit.panel(Color("163845"), 20, UIKit.CURRENT_EDGE if i == sel else Color("86a9b6")), p)
+		card.draw_style_box(UIKit.box(Color("163845"), 20, UIKit.CURRENT_EDGE if i == sel else Color("86a9b6")), p)
 		if not c.is_empty():
 			var tex := Backend.texture("assets/" + str(c.get("sprite", "")))
 			var inner := p.grow(-6)

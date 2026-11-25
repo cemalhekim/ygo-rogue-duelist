@@ -119,7 +119,7 @@ func draw_card(t: float) -> void:
 		var row: Array = _rows[i]
 		var r := _row_rect(i)
 		var on: bool = focus_kind == "row" and _items[sel][1] == i
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if on else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
+		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if on else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
 		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 42), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		var label: String = row[3][_value_index(row)]
 		var box := Rect2(r.position.x + 360, r.position.y + 4, r.size.x - 380, r.size.y - 8)
@@ -137,7 +137,7 @@ func draw_card(t: float) -> void:
 		var cell: Array = _cells[i]
 		var r := _cell_rect(i)
 		var on: bool = _cell_on(cell)
-		# On (web aria-pressed): a gold tile with a bright edge; off: the dark tile.
+		# On (web aria-pressed): a web-gold (a non-gold role here, Task 8F) tile with a bright edge; off: the dark tile.
 		var sb := UIKit.panel(UIKit.CURRENT if on else Color("183642"), 10, UIKit.COIN if on else Color("456371"))
 		if on:
 			sb.set_border_width_all(3)

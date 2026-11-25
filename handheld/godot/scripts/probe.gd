@@ -179,8 +179,10 @@ func _ready() -> void:
 			ProbeFit.run()
 		elif step.begins_with("gallery:"):
 			# Task 8F evidence: every duelist's Duel Links art in one kind of frame (ProbeGallery); "gallery:off" closes it.
-			for g in get_tree().root.find_children("*", "ProbeGallery", true, false):
-				g.queue_free()
+			# find_children's type filter does not match script classes: test each root child instead.
+			for g in get_tree().root.get_children():
+				if g is ProbeGallery:
+					g.queue_free()
 			if step.substr(8) != "off":
 				ProbeGallery.open(get_tree().root, step.substr(8))
 		elif step == "device":

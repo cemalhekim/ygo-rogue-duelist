@@ -25,7 +25,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	draw_style_box(UIKit.panel(Color(0.03, 0.09, 0.12, 0.8), 14, Color(UIKit.NAME, 0.25)), r)
+	draw_style_box(UIKit.box(Color(0.03, 0.09, 0.12, 0.8), 14, Color(UIKit.NAME, 0.25)), r)
 	var d := UIKit.font("display")
 	var cy := size.y / 2.0
 	draw_string(d, Vector2(28, cy + 12), "VICTORIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)
@@ -54,8 +54,8 @@ func _draw() -> void:
 		return
 	var step := (x1 - x0) / (n - 1)
 	var done := (n - 1) if at < 0 else at
-	PixelDraw.line(self, Vector2(x0, cy), Vector2(x1, cy), Color(1, 1, 1, 0.16), maxi(1, roundi((6.0) / 3.0)))
-	PixelDraw.line(self, Vector2(x0, cy), Vector2(x0 + step * done, cy), UIKit.IN_DECK, maxi(1, roundi((6.0) / 3.0)))
+	PixelDraw.line(self, Vector2(x0, cy), Vector2(x1, cy), Color(1, 1, 1, 0.16), 2)
+	PixelDraw.line(self, Vector2(x0, cy), Vector2(x0 + step * done, cy), UIKit.IN_DECK, 2)
 	for i in n:
 		var m: Dictionary = marks[i]
 		var c := Vector2(x0 + step * i, cy)
@@ -69,9 +69,9 @@ func _draw() -> void:
 			var pts := PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)])
 			PixelDraw.polygon(self, pts, fill)
 			pts.append(pts[0])
-			PixelDraw.polyline(self, pts, edge, maxi(1, roundi((3.0) / 3.0)))
+			PixelDraw.polyline(self, pts, edge, 1)
 		else:
 			PixelDraw.disc(self, c, s, fill)
-			PixelDraw.circle_ring(self, c, s, maxi(1, roundi((3.0) / 3.0)), edge)
+			PixelDraw.circle_ring(self, c, s, 1, edge)
 	if focused:
 		UIKit.draw_focus(self, r, 14, _t)

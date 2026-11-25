@@ -40,7 +40,7 @@ func draw_card(_time: float) -> void:
 	for s in stacks:
 		var icon := Backend.texture(Curses.icon(str(s.key)))
 		var ib := Rect2(70, y + 8, 56, 56)
-		card.draw_style_box(UIKit.panel(Color("49192bd9"), 8, Color("dc879a")), ib)
+		card.draw_style_box(UIKit.box(Color("49192bd9"), 8, Color("dc879a")), ib)
 		if icon:
 			PixelArt.rect(card, icon, ib.grow(-8))
 		var title := Curses.name(str(s.key)) + (" ×%d" % int(s.count) if int(s.count) > 1 else "")

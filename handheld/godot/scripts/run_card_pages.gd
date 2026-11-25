@@ -174,7 +174,7 @@ static func _curse_strip(ci: CanvasItem, curses: Array, area: Rect2, k: float) -
 	var rows := ceili(n / float(cols))
 	var strip := rows * s + (rows - 1) * g + 30.0
 	var top := area.end.y - strip
-	PixelDraw.line(ci, Vector2(area.position.x + 12, top), Vector2(area.end.x - 12, top), Color(1.0, 0.43, 0.47, 0.35 * k), maxi(1, roundi((1.5) / 3.0)))
+	PixelDraw.line(ci, Vector2(area.position.x + 12, top), Vector2(area.end.x - 12, top), Color(1.0, 0.43, 0.47, 0.35 * k), 1)
 	for i in n:
 		var row := i / cols
 		var in_row := n - row * cols if row == rows - 1 else cols

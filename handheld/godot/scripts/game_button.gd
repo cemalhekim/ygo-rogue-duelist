@@ -56,8 +56,8 @@ func _draw() -> void:
 		face = tint.lightened(0.12) if focused else tint
 		edge = tint.lightened(0.35)
 	if disabled:
-		face = Color("2a3338")
-		edge = Color("3a464d")
+		face = UIKit.DISABLED
+		edge = UIKit.DISABLED_EDGE
 	# Lip under the face (a hard block shadow), the face, a 1-block keyline and a 1-block highlight row: a physical key.
 	PixelDraw.fill(self, Rect2(r.position + Vector2(0, 2 * UIKit.PX), r.size), 2, UIKit.KEYLINE)
 	PixelDraw.panel(self, r, face, UIKit.KEYLINE, 2)

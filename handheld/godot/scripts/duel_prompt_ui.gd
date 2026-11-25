@@ -12,7 +12,7 @@ signal answer(response: Dictionary)
 const STRIP := Rect2(470, 418, 1436, 56)
 ## Gold is the focus frame's alone (controller ruling): a legal choice carries a cyan-white rim (the web's .selectable
 ## glow in another hue), a chosen one a green check and a green inner border.
-const RIM := Color("8ff3ff")
+const RIM := UIKit.LIT
 const PICKED := Color("5fe08c")
 
 var screen: DuelScreen
@@ -51,7 +51,7 @@ func _draw() -> void:
 	if dim:
 		super()
 	else:
-		draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
+		draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 
 ## True while this window holds the pad and may show its focus.
 func live() -> bool:
@@ -98,9 +98,9 @@ func show_effect() -> void:
 	if int(info.get("effect", 0)) > 0:
 		screen.detail.show_card({"code": int(info.effect), "live": {}})
 
-## The prompt strip: what the engine asks (line one, gold) and how far you are (line two).
+## The prompt strip: what the engine asks (line one, web-gold (a non-gold role here, Task 8F)) and how far you are (line two).
 func draw_strip(text: String, status: String = "") -> void:
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
+	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	if status == "":
 		UIKit.draw_block(self, tf, STRIP.grow(-8), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
@@ -155,7 +155,7 @@ static func draw_badge(ci: CanvasItem, r: Rect2, number: int = 0) -> void:
 		var w := UIKit.font("text").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 		ci.draw_string(UIKit.font("text"), c + Vector2(-w / 2.0, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.INK)
 	else:
-		PixelDraw.polyline(ci, PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]), UIKit.INK, maxi(1, roundi((4.0) / 3.0)))
+		PixelDraw.polyline(ci, PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]), UIKit.INK, 1)
 
 ## Prompt windows that keep the board in view draw no card panel of their own unless they lay one out.
 func _draw_card_frame() -> void:

@@ -15,7 +15,7 @@ const STEPS := [
 	["strip", "Your run", "This track shows your duels: bosses are diamonds and the next duel is ringed in gold. Press A on it to see the next boss and its curses."],
 	["next", "Next duel", "When you are done, choose your next opponent here."],
 ]
-const GLOW := Color("8ff3ff")
+const GLOW := UIKit.LIT
 
 var shop: ShopScreen
 ## [[rect, title, text]]
@@ -113,7 +113,7 @@ func _draw() -> void:
 		if bubble.intersects((h as Rect2).grow(10)):
 			bubble.position.y = (h as Rect2).end.y + 12.0
 	bubble.position.y += (1.0 - _move.value) * 20.0
-	draw_style_box(UIKit.panel(Color(Color("fff6dc"), k), 16, Color(Color("2b1a0e"), k)), bubble)
+	draw_style_box(UIKit.box(Color(Color("fff6dc"), k), 16, Color(Color("2b1a0e"), k)), bubble)
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
 	draw_string(d, bubble.position + Vector2(24, 46), str(steps[index][1]), HORIZONTAL_ALIGNMENT_LEFT, bw - 140, 37, Color(Color("2b1a0e"), k))
@@ -139,10 +139,10 @@ func _draw_hand(tip: Vector2, dir: Vector2, k: float) -> void:
 	# Finger up to the tip (0,0), palm below it.
 	var finger := Rect2(-7, 0, 14, 30)
 	var palm := Rect2(-18, 26, 40, 34)
-	draw_style_box(UIKit.panel(skin, 7, ink), finger)
-	draw_style_box(UIKit.panel(skin, 10, ink), palm)
+	draw_style_box(UIKit.box(skin, 7, ink), finger)
+	draw_style_box(UIKit.box(skin, 10, ink), palm)
 	for i in 3:
-		PixelDraw.line(self, Vector2(-6 + i * 10, 34), Vector2(-6 + i * 10, 46), ink, maxi(1, roundi((2.5) / 3.0)))
+		PixelDraw.line(self, Vector2(-6 + i * 10, 34), Vector2(-6 + i * 10, 46), ink, 1)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func draw_card(_time: float) -> void:

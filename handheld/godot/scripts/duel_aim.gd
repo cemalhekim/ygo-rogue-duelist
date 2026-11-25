@@ -147,7 +147,7 @@ func _draw() -> void:
 		title = "Attack directly?" if mode != "target" else "Choose the attack target"
 	# The arrow crosses the strip between the mat's columns 3 and 7, so the strip's words keep to its two ends: the
 	# request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
+	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 426, STRIP.position.y + 3, 416, STRIP.size.y - 6), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
@@ -165,7 +165,7 @@ func _draw() -> void:
 	for i in targets.size():
 		if targets[i].kind == "choose":
 			var b: Rect2 = targets[i].rect
-			draw_style_box(UIKit.panel(UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.2)), b)
+			draw_style_box(UIKit.box(UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.2)), b)
 			UIKit.draw_block(self, UIKit.font("display"), b.grow(-6), "No — choose monster", 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if not t.is_empty() and t.kind != "choose":
 		_arrow(_from, _tip.value, t.kind == "direct")
@@ -194,7 +194,7 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 	var u := d / length
 	var n := Vector2(-u.y, u.x)
 	var body := maxf(0.0, length - 16.0)
-	PixelDraw.line(self, from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), maxi(1, roundi((26.0) / 3.0)))
+	PixelDraw.line(self, from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), 9)
 	var flow := fmod(_t * 57.0, 24.0)
 	var s := -24.0 + flow
 	while s < body:
@@ -203,7 +203,7 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 			var a1 := clampf(s + part[1], 0.0, body)
 			if a1 > a0:
 				var fade := clampf((a0 + a1) / 2.0 / maxf(1.0, body * 0.22), 0.0, 1.0)
-				PixelDraw.line(self, from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), maxi(1, roundi((12.0) / 3.0)))
+				PixelDraw.line(self, from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), 4)
 		s += 24.0
 	var pulse := 0.75 + 0.25 * sin(_t * 10.5) if enemy else 1.0
 	var head := PackedVector2Array([tip + u * 26.0, tip - u * 8.0 + n * 18.0, tip - u * 8.0 - n * 18.0])

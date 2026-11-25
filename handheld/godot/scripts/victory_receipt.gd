@@ -58,7 +58,7 @@ func draw_card(_time: float) -> void:
 	y += 92.0
 	var bests: Array = r.get("personal_bests") if r.get("personal_bests") is Array else []
 	if not bests.is_empty():
-		UIKit.draw_block(card, tf, Rect2(40, y, card.size.x - 80, 32), " · ".join(bests), 24, Color("8ff3ff"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, tf, Rect2(40, y, card.size.x - 80, 32), " · ".join(bests), 24, UIKit.LIT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 40.0
 	var col_w := (card.size.x - 120.0) / 2.0
 	var first := page * PER_COLUMN * 2
@@ -73,7 +73,7 @@ func draw_card(_time: float) -> void:
 		var label := ("Hidden feat! " if row.secret else "") + str(row.label) + ("  · " + str(row.note) if str(row.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not row.header else 26, 18)
-		var ink := Color("8ff3ff") if row.secret else (UIKit.TEXT if not row.header else UIKit.COIN)
+		var ink := UIKit.LIT if row.secret else (UIKit.TEXT if not row.header else UIKit.COIN)
 		card.draw_string(tf, Vector2(box.position.x + 12, box.position.y + 28), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]

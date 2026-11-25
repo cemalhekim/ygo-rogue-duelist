@@ -88,7 +88,7 @@ func draw_card(t: float) -> void:
 		var e: Dictionary = entries[i]
 		var box := _icon_rect(i)
 		var cursed := bool(e.curse) or ShopRules.relic_kind(str(e.key)) == "cursed"
-		card.draw_style_box(UIKit.panel(Color("102632"), 10, Color("c06bd8", 0.7) if cursed else Color("8fb3c4", 0.6)), box)
+		card.draw_style_box(UIKit.box(Color("102632"), 10, Color("c06bd8", 0.7) if cursed else Color("8fb3c4", 0.6)), box)
 		var tex := Backend.texture(Curses.icon(str(e.key)) if e.curse else DuelLook.relic_art(str(e.key)))
 		if tex:
 			if e.curse:
@@ -106,7 +106,7 @@ func draw_card(t: float) -> void:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(d, Vector2(40, card.size.y - 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 	var detail := Rect2(40 + COLS * (ICON + GAP) + 20, 230, card.size.x - (80 + COLS * (ICON + GAP) + 20), card.size.y - 270)
-	card.draw_style_box(UIKit.panel(Color("0b1c26"), 14, Color(1, 1, 1, 0.1)), detail)
+	card.draw_style_box(UIKit.box(Color("0b1c26"), 14, Color(1, 1, 1, 0.1)), detail)
 	var e2: Dictionary = entries[sel]
 	var inner := detail.grow(-24)
 	if e2.curse:
@@ -131,7 +131,7 @@ func _draw_level(box: Rect2, level: int, t: float) -> void:
 		return
 	var cols := UIKit.level_colors(level, t)
 	var badge := Rect2(box.position.x, box.position.y + 8, 120, 60)
-	card.draw_style_box(UIKit.panel(cols[0], 10, cols[1]), badge)
+	card.draw_style_box(UIKit.box(cols[0], 10, cols[1]), badge)
 	var d := UIKit.font("display")
 	card.draw_string(UIKit.font("text"), Vector2(badge.position.x + 12, badge.position.y + 42), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.TEXT)
 	card.draw_string(d, Vector2(badge.position.x + 64, badge.position.y + 46), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)

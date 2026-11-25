@@ -148,7 +148,7 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_style_box(UIKit.panel(Color("122934e8"), 14, Color("628994")), Rect2(Vector2.ZERO, size))
+	draw_style_box(UIKit.box(Color("122934e8"), 14, Color("628994")), Rect2(Vector2.ZERO, size))
 	var r := RouteRules.run()
 	if RouteRules.revealed(r, opponent):
 		_draw_hero(r)
@@ -268,7 +268,7 @@ func _draw_boost() -> void:
 
 ## The guaranteed pack: its picture, GUARANTEED PACK, the name (★ when it is a favourite) and "View contents".
 func _draw_pack() -> void:
-	draw_style_box(UIKit.panel(Color("102a344d"), 8, Color("628994")), _pack)
+	draw_style_box(UIKit.box(Color("102a344d"), 8, Color("628994")), _pack)
 	var tex := Backend.texture("assets/packs/%s.jpg" % pack_id())
 	var ib := Rect2(_pack.position + Vector2(8, 8), Vector2(62, _pack.size.y - 16))
 	if tex:
@@ -284,7 +284,7 @@ func _draw_pack() -> void:
 func _draw_curse(k: int) -> void:
 	var rect: Rect2 = _curses[k]
 	var s: Dictionary = _curse_keys[k]
-	draw_style_box(UIKit.panel(Color("49192bd9"), 8, Color("dc879a")), rect)
+	draw_style_box(UIKit.box(Color("49192bd9"), 8, Color("dc879a")), rect)
 	var icon := Backend.texture(Curses.icon(str(s.key)))
 	if icon:
 		PixelArt.rect(self, icon, rect.grow(-9))

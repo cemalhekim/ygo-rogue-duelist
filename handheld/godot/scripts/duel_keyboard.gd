@@ -78,7 +78,7 @@ func _put(ch: String) -> String:
 func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
 	var tf := UIKit.font("text")
 	var field := Rect2(origin, Vector2(width(), 70))
-	ci.draw_style_box(UIKit.panel(Color("071a22"), 10, Color(1, 1, 1, 0.2)), field)
+	ci.draw_style_box(UIKit.box(Color("071a22"), 10, Color(1, 1, 1, 0.2)), field)
 	var shown := text + ("▏" if fmod(t, 1.0) < 0.6 else "")
 	if text == "":
 		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
@@ -89,7 +89,7 @@ func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
 	for i in keys.size():
 		var k: Dictionary = keys[i]
 		var r: Rect2 = k.rect
-		ci.draw_style_box(UIKit.panel(UIKit.PRIMARY if k.act == "ok" else UIKit.PANEL_HI, 10, Color(1, 1, 1, 0.14)), r)
+		ci.draw_style_box(UIKit.box(UIKit.PRIMARY if k.act == "ok" else UIKit.PANEL_HI, 10, Color(1, 1, 1, 0.14)), r)
 		var label := str(k.label)
 		var fs := UIKit.fit_line(f, label, r.size.x - 12, 34, 18)
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

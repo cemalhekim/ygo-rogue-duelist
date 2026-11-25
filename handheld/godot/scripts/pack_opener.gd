@@ -194,7 +194,7 @@ func _draw_aura(c: Vector2, a: float) -> void:
 			pts.append(c + Vector2.from_angle(a0 + j * (TAU / 30.0) / 4.0) * r)
 		draw_colored_polygon(pts, Color(0.8, 0.9, 1.0, 0.11 * a))
 
-## Small gold motes rising around the pack (web .pack-sparks).
+## Small web-gold (a non-gold role here, Task 8F) motes rising around the pack (web .pack-sparks).
 func _draw_sparks(pr: Rect2, a: float) -> void:
 	if a <= 0.0 or GameSettings.still():
 		return

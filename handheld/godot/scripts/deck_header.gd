@@ -99,7 +99,7 @@ func _draw_tabs() -> void:
 		if on:
 			var k := 1.0 + 0.06 * sin(clampf(_tab_pop.value, 0.0, 1.0) * PI)
 			r = Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
-		draw_style_box(UIKit.panel(UIKit.CURRENT.darkened(0.25) if on else UIKit.PANEL, 12, UIKit.CURRENT_EDGE if on else Color(1, 1, 1, 0.14)), r)
+		draw_style_box(UIKit.box(UIKit.CURRENT.darkened(0.25) if on else UIKit.PANEL, 12, UIKit.CURRENT_EDGE if on else Color(1, 1, 1, 0.14)), r)
 		var label: String = "Extra Deck" if t == "Extra" else t
 		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		draw_string(d, Vector2(r.get_center().x - w / 2.0, r.get_center().y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if on else UIKit.MUTED)

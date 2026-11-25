@@ -43,6 +43,6 @@ class _View extends Control:
 			return
 		var rect := BOX
 		rect.position.y = lerpf(-BOX.size.y - 20.0, BOX.position.y, s)
-		draw_style_box(UIKit.panel(Color("3a1f12"), 18, WARN), rect)
+		draw_style_box(UIKit.box(Color("3a1f12"), 18, WARN), rect)
 		var f := UIKit.font("text")
 		UIKit.draw_block(self, f, rect.grow_individual(-36, -18, -36, -18), TEXT, 32, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

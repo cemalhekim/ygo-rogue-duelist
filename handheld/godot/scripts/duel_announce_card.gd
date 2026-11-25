@@ -169,7 +169,7 @@ func draw_card(_time: float) -> void:
 	for i in results.size():
 		var r := _row(i)
 		var e: Dictionary = results[i]
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if area == "list" and i == sel else UIKit.PANEL, 10, Color(1, 1, 1, 0.12)), r)
+		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if area == "list" and i == sel else UIKit.PANEL, 10, Color(1, 1, 1, 0.12)), r)
 		var path := Game.card_image(int(e.code))
 		if not _textures.has(path):
 			_textures[path] = Backend.texture(path)

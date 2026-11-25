@@ -42,11 +42,11 @@ func draw_card(t: float) -> void:
 	var r := ShopRules.run()
 	for i in options.size():
 		var box := _box(i)
-		card.draw_style_box(UIKit.panel(Color("0b1c26"), 14, Color(1, 1, 1, 0.12)), box)
+		card.draw_style_box(UIKit.box(Color("0b1c26"), 14, Color(1, 1, 1, 0.12)), box)
 		var key := str(options[i])
 		RelicCard.draw(card, Rect2(box.position + Vector2(20, 20), box.size - Vector2(40, 100)), key, {"art": 190.0, "owned": RouteRules.artifacts(r), "price": "Shop price %d" % ShopRules.relic_price(key)})
 		var b := Rect2(box.position.x + 30, box.end.y - 70, box.size.x - 60, 56)
-		card.draw_style_box(UIKit.panel(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
+		card.draw_style_box(UIKit.box(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
 		UIKit.draw_outlined(card, UIKit.font("display"), "Choose relic", b.get_center().x, b.position.y + 41, b.size.x - 20, 34, UIKit.TEXT, 18)
 		if i == sel and not covered and not busy:
 			UIKit.draw_focus(card, box, 14, t)
@@ -54,7 +54,7 @@ func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	var lw := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 40.0
 	var rb := Rect2((card.size.x - lw) / 2.0, 790, lw, 60)
-	card.draw_style_box(UIKit.panel(Color("8f3343") if rerolls > 0 else Color("2a3338"), 12, Color(1, 1, 1, 0.2)), rb)
+	card.draw_style_box(UIKit.box(Color("8f3343") if rerolls > 0 else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
 	card.draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if rerolls > 0 else UIKit.MUTED)
 	if rerolls > 0:
 		UIKit.draw_prompt(card, "lb", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))  # beside the button, not on its edge

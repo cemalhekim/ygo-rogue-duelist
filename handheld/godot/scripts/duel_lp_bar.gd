@@ -171,58 +171,33 @@ func _posed_face(p: int, slot: Rect2) -> void:
 ## without a face slot shows both on its sprite's box.
 func _face(p: int, slot: Rect2, alpha: float = 1.0) -> void:
 	var f: Dictionary = _faces[p]
+	var tint := Color(1, 1, 1, alpha)
 	if f.is_empty():
 		# No Duel Links face: the game's sprite, head first, in the same slot and frame.
 		var sprite := _own_sprite if p == 0 else _enemy_sprite
-		draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
+		draw_style_box(UIKit.box(Color("0b1d2b"), 8, Color("e9eef2")), slot)
 		if sprite:
-			PixelArt.region(self, sprite, slot.grow(-4), UIKit.cover(sprite, slot.grow(-4).size, 0.0), Color(1, 1, 1, alpha))
-		_rims(p, slot, false)
-		return
-	if p == turn_player:
-		_turn_glow(p, slot)
-	if f.framed:
-		PixelArt.region(self, f.tex, slot, f.region)
-		_rims(p, slot, true)
-		return
-	draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
-	PixelArt.region(self, f.tex, slot.grow(-4), f.region)
-	var sb := PixelBox.new()
-	sb.draw_center = false
-	sb.set_corner_radius_all(8)
-	sb.set_border_width_all(4)
-	sb.border_color = Color("e9eef2").lerp(Color("ff3a3a"), clampf(danger[p], 0.0, 1.0))
-	draw_style_box(sb, slot)
+			PixelArt.region(self, sprite, slot.grow(-4), UIKit.cover(sprite, slot.grow(-4).size, 0.0), tint)
+	elif f.framed:
+		PixelArt.region(self, f.tex, slot, f.region, tint)
+	else:
+		draw_style_box(UIKit.box(Color("0b1d2b"), 8, Color("e9eef2")), slot)
+		PixelArt.region(self, f.tex, slot.grow(-4), f.region, tint)
+		PixelDraw.ring(self, PixelDraw.snap_rect(slot), UIKit.PX, 2, Color("e9eef2"))
+	_rims(p, slot)
 
 const SIDE := [Color(119 / 255.0, 185 / 255.0, 214 / 255.0), Color(214 / 255.0, 120 / 255.0, 110 / 255.0)]
 
-func _turn_glow(p: int, r: Rect2) -> void:
-	var g := PixelBox.new()
-	g.bg_color = Color(SIDE[p], 0.35)
-	g.set_corner_radius_all(10)
-	g.shadow_color = Color(SIDE[p], 0.75)
-	g.shadow_size = 18
-	draw_style_box(g, r.grow(3.0))
-
-## The rims over a framed portrait or a sprite's box: the turn glow (sprites only; a face slot has it behind) and the
-## danger stroke.
-func _rims(p: int, r: Rect2, framed: bool) -> void:
-	if not framed and p == turn_player:
-		var t := PixelBox.new()
-		t.draw_center = false
-		t.set_corner_radius_all(10)
-		t.set_border_width_all(3)
-		t.border_color = Color(SIDE[p], 0.9)
-		t.shadow_color = Color(SIDE[p], 0.5)
-		t.shadow_size = 12
-		draw_style_box(t, r)
+## The rims drawn over every face (framed Duel Links face, drawn frame or sprite box), so they show on opaque art too:
+## the turn player's side-colour ring with one flat glow ring outside it, and the danger ring (red with the LP drain).
+## Allocation-free block rings (PixelDraw).
+func _rims(p: int, r: Rect2) -> void:
+	r = PixelDraw.snap_rect(r)
+	if p == turn_player:
+		PixelDraw.ring(self, r.grow(2 * UIKit.PX), UIKit.PX, 2, Color(SIDE[p], 0.4))
+		PixelDraw.ring(self, r.grow(UIKit.PX), UIKit.PX, 2, Color(SIDE[p], 0.9))
 	if danger[p] > 0.01:
-		var d := PixelBox.new()
-		d.draw_center = false
-		d.set_corner_radius_all(8)
-		d.set_border_width_all(4)
-		d.border_color = Color("ff3a3a", clampf(danger[p], 0.0, 1.0))
-		draw_style_box(d, r)
+		PixelDraw.ring(self, r, UIKit.PX, 2, Color("ff3a3a", clampf(danger[p], 0.0, 1.0)))
 
 ## One Final Countdown chip: an hourglass and the turns left; `right_edge` grows it leftwards from x. Returns its width.
 func _chip(x: float, left: int, right_edge: bool) -> float:

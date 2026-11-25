@@ -102,7 +102,7 @@ func _draw() -> void:
 		var text := "%d / %d" % [int(values[i]), int(_cards()[i].get("count", 0))]
 		var w := UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 16.0
 		var badge := Rect2(r.get_center().x - w / 2.0, r.position.y + 4, w, 32)
-		draw_style_box(UIKit.panel(Color(0.02, 0.1, 0.06, 0.92) if int(values[i]) > 0 else Color(0.03, 0.08, 0.11, 0.92), 8, PICKED if int(values[i]) > 0 else RIM), badge)
+		draw_style_box(UIKit.box(Color(0.02, 0.1, 0.06, 0.92) if int(values[i]) > 0 else Color(0.03, 0.08, 0.11, 0.92), 8, PICKED if int(values[i]) > 0 else RIM), badge)
 		draw_string(UIKit.font("text"), Vector2(badge.position.x + 8, badge.position.y + 25), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, PICKED if int(values[i]) > 0 else UIKit.TEXT)
 	if live() and sel < rects.size() and (rects[sel] as Rect2).size != Vector2.ZERO:
 		UIKit.draw_focus(self, (rects[sel] as Rect2).grow(4), 8.0, _t)

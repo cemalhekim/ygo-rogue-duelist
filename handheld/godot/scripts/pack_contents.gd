@@ -123,7 +123,7 @@ func draw_header() -> void:
 	if term >= 0:
 		_draw_chip(tf)
 
-## web .pack-term-filter: "Showing only <term>  n / m" and ✕ in a gold pill, with the Y prompt that clears it.
+## web .pack-term-filter: "Showing only <term>  n / m" and ✕ in a web-gold (a non-gold role here, Task 8F) pill, with the Y prompt that clears it.
 func _draw_chip(tf: Font) -> void:
 	var lead := "Showing only "
 	var value := str(_terms[term].value)
@@ -131,7 +131,7 @@ func _draw_chip(tf: Font) -> void:
 	var b := UIKit.font("name")
 	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var r := Rect2((card.size.x - w - 110.0) / 2.0, 318, w + 110.0, 44)
-	card.draw_style_box(UIKit.panel(Color("2b2410d9"), 22, UIKit.NAME), r)
+	card.draw_style_box(UIKit.box(Color("2b2410d9"), 22, UIKit.NAME), r)
 	var x := r.position.x + 18.0
 	card.draw_string(tf, Vector2(x, r.position.y + 30), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.TEXT)
 	x += tf.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
@@ -141,8 +141,8 @@ func _draw_chip(tf: Font) -> void:
 	# ✕ (drawn: the game fonts have no such glyph) on its round button, the Y prompt beside it.
 	var c := Vector2(r.end.x - 66.0, r.get_center().y)
 	PixelDraw.disc(card, c, 15.0, Color("183f50"))
-	PixelDraw.line(card, c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, maxi(1, roundi((2.5) / 3.0)))
-	PixelDraw.line(card, c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, maxi(1, roundi((2.5) / 3.0)))
+	PixelDraw.line(card, c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, 1)
+	PixelDraw.line(card, c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, 1)
 	UIKit.draw_prompt(card, "y", Rect2(r.end.x - 44.0, r.position.y + 5, 34, 34))
 
 func extra_legend() -> Array:

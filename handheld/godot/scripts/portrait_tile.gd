@@ -1,7 +1,7 @@
 class_name PortraitTile
 extends Control
 ## One duelist of the character select roster (web .portrait): the sprite on a background coloured by the highest
-## challenge level completed, the name on a bar at the bottom, greyed when locked, gold when LVL 5 is completed and a
+## challenge level completed, the name on a bar at the bottom, greyed when locked, web-gold (a non-gold role here, Task 8F) when LVL 5 is completed and a
 ## star for a relicless clear. Grows on focus with a spring.
 
 var index := 0
@@ -103,7 +103,7 @@ func _draw() -> void:
 		var lc := UIKit.level_colors(completed, _t)
 		fill = lc[0]
 		border = lc[1]
-	draw_style_box(UIKit.panel(fill, 10, border), r)
+	draw_style_box(UIKit.box(fill, 10, border), r)
 
 func _draw_overlay() -> void:
 	var r := Rect2(Vector2.ZERO, size)
@@ -135,7 +135,7 @@ func _draw_overlay() -> void:
 	if star:
 		var c := Vector2(size.x - 18, 18)
 		PixelDraw.disc(_overlay, c, 13, Color(0.027, 0.094, 0.141, 0.85))
-		PixelDraw.circle_ring(_overlay, c, 13, maxi(1, roundi((1.5) / 3.0)), Color(0.83, 0.96, 1, 0.45))
+		PixelDraw.circle_ring(_overlay, c, 13, 1, Color(0.83, 0.96, 1, 0.45))
 		PixelGlyphs.icon(_overlay, "star", c, Color("e5f9ff"))
 	if focused:
 		UIKit.draw_focus(_overlay, r, 10, _t)

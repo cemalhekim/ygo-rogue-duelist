@@ -206,7 +206,7 @@ func _draw_layer() -> void:
 	if won and secret:
 		UIKit.draw_block(_layer, f, Rect2(1340, 250, 520, 60), "Gallery unlocked!", 48, Color("c59cf0"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if _loop_box.size.x > 0.0:
-		_layer.draw_style_box(UIKit.panel(Color("1a1030"), 18, Color("6b3d8f")), _loop_box)
+		_layer.draw_style_box(UIKit.box(Color("1a1030"), 18, Color("6b3d8f")), _loop_box)
 		UIKit.draw_block(_layer, text, Rect2(_loop_box.position + Vector2(20, 14), Vector2(_loop_box.size.x - 40, 140)), _loop_text, 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 
 ## web go('ending') after the duel / Continue: the rewards owed after the final boss, the Level 6 celebration, then

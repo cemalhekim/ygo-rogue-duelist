@@ -131,7 +131,7 @@ func _draw_windows(a: float) -> void:
 	var x := 960.0 - (n * w + (n - 1) * gap) / 2.0
 	for i in n:
 		var r := Rect2(x + i * (w + gap), 320, w, 460)
-		draw_style_box(UIKit.panel(Color(Color("0d1a24"), a), 18, Color(UIKit.NAME if _landed else Color("6d719a"), a)), r)
+		draw_style_box(UIKit.box(Color(Color("0d1a24"), a), 18, Color(UIKit.NAME if _landed else Color("6d719a"), a)), r)
 		var c := Game.character(int(_faces[i]))
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
 		var shake := 0.0 if _landed or GameSettings.reduced_motion() else sin(_t * 70.0) * 40.0

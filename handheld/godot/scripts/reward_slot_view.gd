@@ -116,7 +116,7 @@ func _draw() -> void:
 	var edge := Color("6d8fa3")
 	if state == "landed" and tier == "ultra":
 		edge = Color("b8feff")
-	draw_style_box(UIKit.panel(Color("1a3040"), 12, edge), r)
+	draw_style_box(UIKit.box(Color("1a3040"), 12, edge), r)
 	UIKit.draw_fade(self, Rect2(4, size.y * 0.5, size.x - 8, size.y * 0.5 - 4), Color("0b1728"))
 	var cr := card_rect()
 	match state:

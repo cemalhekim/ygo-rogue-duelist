@@ -98,7 +98,7 @@ func draw_card(t: float) -> void:
 	for i in list.size():
 		var w := UIKit.font("display").get_string_size(list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0
 		var r := Rect2(x, 160, w, 56)
-		card.draw_style_box(UIKit.panel(Color("1d6f5f") if i == chip() else UIKit.PANEL, 28, Color("72deb1") if i == chip() else Color(1, 1, 1, 0.14)), r)
+		card.draw_style_box(UIKit.box(UIKit.TAB_ON if i == chip() else UIKit.PANEL, 28, UIKit.TAB_ON_EDGE if i == chip() else Color(1, 1, 1, 0.14)), r)
 		card.draw_string(UIKit.font("display"), Vector2(r.position.x + 18, r.position.y + 40), list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x += w + 12.0
 	if results.is_empty():
@@ -120,7 +120,7 @@ func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	var bw := clampf(d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 60.0, 320.0, 760.0)
 	var b := Rect2(48.0 + (keyboard.width() - bw) / 2.0, card.size.y - 110, bw, 70)
-	card.draw_style_box(UIKit.panel(UIKit.PRIMARY if picked != null else Color("2a3338"), 14, UIKit.PRIMARY_EDGE if picked != null else Color(1, 1, 1, 0.1)), b)
+	card.draw_style_box(UIKit.box(UIKit.PRIMARY if picked != null else UIKit.DISABLED, 14, UIKit.PRIMARY_EDGE if picked != null else Color(1, 1, 1, 0.1)), b)
 	UIKit.draw_outlined(card, d, label, b.get_center().x, b.position.y + 48, b.size.x - 30, 34, UIKit.TEXT if picked != null else UIKit.MUTED, 18)
 	if picked != null:
 		UIKit.draw_prompt(card, "start", Rect2(b.position.x - 48, b.get_center().y - 20, 40, 40))  # beside the button, not on its edge

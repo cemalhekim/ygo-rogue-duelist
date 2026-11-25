@@ -47,7 +47,7 @@ func _draw() -> void:
 	var pts := PackedVector2Array([Vector2(base.x, base.y), Vector2(base.x + tri, base.y), Vector2(base.x + tri / 2.0, top)]) if up else PackedVector2Array([Vector2(base.x, top), Vector2(base.x + tri, top), Vector2(base.x + tri / 2.0, base.y)])
 	var ring := pts.duplicate()
 	ring.append(pts[0])
-	PixelDraw.polyline(self, ring, Color(0, 0, 0, 0.8 * a), maxi(1, roundi((4.0) / 3.0)))
+	PixelDraw.polyline(self, ring, Color(0, 0, 0, 0.8 * a), 1)
 	PixelDraw.polygon(self, pts, Color(color, a))
 	base.x += tri + gap
 	draw_string(f, base + Vector2(2, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, a))

@@ -165,7 +165,7 @@ func _draw() -> void:
 	draw_rect(FIELD, Color("071822", 0.6 * clampf(_shown.value, 0.0, 1.0)))
 
 func _draw_card_frame() -> void:
-	card.draw_style_box(UIKit.panel(Color("102732", 0.96), 14, Color(1, 1, 1, 0.16)), Rect2(Vector2.ZERO, card.size))
+	card.draw_style_box(UIKit.box(Color("102732", 0.96), 14, Color(1, 1, 1, 0.16)), Rect2(Vector2.ZERO, card.size))
 	if wheel:
 		wheel.draw(card, card.size.x / 2.0, 24.0, phase in ["result", "over"])
 		if phase == "start":
@@ -198,13 +198,13 @@ func _draw_coin(c: Vector2, angle: float) -> void:
 	card.draw_set_transform(c, 0.0, Vector2(maxf(absf(sx), 0.06), 1.0))
 	PixelDraw.disc(card, Vector2.ZERO, 40.0 * s, Color("8d99a3"))
 	PixelDraw.disc(card, Vector2.ZERO, 38.0 * s, Color("26303a"))
-	PixelDraw.circle_ring(card, Vector2.ZERO, 38.0 * s, maxi(1, roundi((3.0) / 3.0)), Color("e6eef2"))
-	PixelDraw.circle_ring(card, Vector2.ZERO, 33.0 * s, maxi(1, roundi((2.5) / 3.0)), ink)
+	PixelDraw.circle_ring(card, Vector2.ZERO, 38.0 * s, 1, Color("e6eef2"))
+	PixelDraw.circle_ring(card, Vector2.ZERO, 33.0 * s, 1, ink)
 	var pts := PackedVector2Array()
 	for p in (HEADS if sx >= 0.0 else STAR):
 		pts.append((p - Vector2(40, 40)) * s * Vector2(1.0 if sx >= 0.0 else -1.0, 1.0))
 	pts.append(pts[0])
-	PixelDraw.polyline(card, pts, ink, maxi(1, roundi((3.0) / 3.0)))
+	PixelDraw.polyline(card, pts, ink, 1)
 	card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## A die tumbling: tilted and squashed while it rolls (its shown face changing), square on its result once landed.
@@ -224,5 +224,5 @@ func _draw_die(c: Vector2, o: Dictionary) -> void:
 		var row: int = (n - 1) / 3
 		var p := Vector2(-half * 0.55 + col * half * 0.55, -half * 0.55 + row * half * 0.55)
 		PixelDraw.disc(card, p, half * 0.15, Color("71d4df", 0.25))
-		PixelDraw.circle_ring(card, p, half * 0.15, maxi(1, roundi((2.5) / 3.0)), Color("bceef3"))
+		PixelDraw.circle_ring(card, p, half * 0.15, 1, Color("bceef3"))
 	card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

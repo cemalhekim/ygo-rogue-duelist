@@ -11,7 +11,7 @@ const GAP := 36.0
 const ROW_H := 66.0
 
 var card_id := 0
-## The gold name over the facts; a host that already names the card (CardDialog's title) turns it off, as the web
+## The web-gold (a non-gold role here, Task 8F) name over the facts; a host that already names the card (CardDialog's title) turns it off, as the web
 ## hides .inspect-card-name in its short landscape layout.
 var show_name := true
 var card: Dictionary = {}
@@ -63,7 +63,7 @@ func _draw() -> void:
 	y += ceili(_rows.size() / 2.0) * ROW_H + 18.0
 	var head_font := UIKit.font("display")
 	draw_string(head_font, Vector2(x, y + 32), "Effect / card text", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.D_S, UIKit.TEXT)
-	PixelDraw.line(self, Vector2(x, y + 42), Vector2(size.x, y + 42), Color(1, 1, 1, 0.12), maxi(1, roundi((2.0) / 3.0)))
+	PixelDraw.line(self, Vector2(x, y + 42), Vector2(size.x, y + 42), Color(1, 1, 1, 0.12), 1)
 	var box := Rect2(x, y + 56, w, size.y - y - 56)
 	UIKit.draw_block(self, UIKit.font("text"), box, _text, UIKit.T_M, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, UIKit.T_S)
 

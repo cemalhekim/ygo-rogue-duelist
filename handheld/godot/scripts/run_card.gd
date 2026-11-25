@@ -7,7 +7,7 @@ extends Control
 ## image, Download) are not part of this client.
 
 const PAGES := 3
-const WIN := Color("72deb1")
+const WIN := UIKit.IN_DECK
 const LOSS := Color("ff7a7a")
 
 var d := {}
@@ -155,7 +155,7 @@ static func _when(r: Dictionary) -> String:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var accent: Color = WIN if d.won else LOSS
-	draw_style_box(UIKit.panel(Color("0b1c25"), 22, Color(accent, 0.55)), r)
+	draw_style_box(UIKit.box(Color("0b1c25"), 22, Color(accent, 0.55)), r)
 	var inner := r.grow(-28)
 	inner.position.x += _flip.value * 40.0
 	var k := clampf(1.0 - absf(_flip.value), 0.0, 1.0)

@@ -44,10 +44,10 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, SIZE)
 	var frame: Color = UIKit.FRAME.get(kind, UIKit.FRAME.spell)
 	# Card body: frame colour, darker inside edge, drop shadow.
-	draw_style_box(UIKit.panel(frame.darkened(0.15), 14, frame.lightened(0.35)), r)
+	draw_style_box(UIKit.box(frame.darkened(0.15), 14, frame.lightened(0.35)), r)
 	# Name bar.
 	var bar := Rect2(18, 16, SIZE.x - 36, 58)
-	draw_style_box(UIKit.panel(frame.darkened(0.45), 8, Color(1, 1, 1, 0.12)), bar)
+	draw_style_box(UIKit.box(frame.darkened(0.45), 8, Color(1, 1, 1, 0.12)), bar)
 	var name_font := UIKit.font("name")
 	var name_size := UIKit.fit_line(name_font, label.to_upper(), bar.size.x - 28, 30, 16)
 	draw_string(name_font, Vector2(bar.position.x + 14, bar.position.y + bar.size.y / 2.0 + name_font.get_ascent(name_size) / 2.0 - 3), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, UIKit.TEXT)
@@ -58,7 +58,7 @@ func _draw() -> void:
 		PixelArt.region(self, art, art_rect, UIKit.cover(art, art_rect.size))
 	# Description box.
 	var box := Rect2(28, art_rect.end.y + 16, SIZE.x - 56, SIZE.y - art_rect.end.y - 34)
-	draw_style_box(UIKit.panel(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)
+	draw_style_box(UIKit.box(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)
 	UIKit.draw_block(self, UIKit.font("text"), box.grow_individual(-12, -8, -12, -8), description, 22, Color("2a1d12"))
 	if front:
 		UIKit.draw_focus(self, r, 14, _t)

@@ -77,7 +77,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var sold: bool = flags.get("sold", false) or flags.get("locked", false)
 	var edge := Color("59616a") if sold else (PICK if picked else Color(1, 1, 1, 0.16))
-	draw_style_box(UIKit.panel(Color("0b1c26"), 10, edge), r)
+	draw_style_box(UIKit.box(Color("0b1c26"), 10, edge), r)
 	if picked:
 		var sb := PixelBox.new()
 		sb.draw_center = false
@@ -144,7 +144,7 @@ func _draw_owned() -> void:
 	var n := int(flags.owned)
 	var text := str(n)
 	var full: bool = int(flags.get("limit", 3)) > 0 and n >= int(flags.get("limit", 3))
-	var ink := Color("8ff3ff") if full else Color("b9cdd6")
+	var ink := UIKit.LIT if full else Color("b9cdd6")
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 34.0
 	var art := art_rect()
 	var box := Rect2(art.position.x + 2, art.end.y - 32, w, 28)
@@ -168,7 +168,7 @@ func _draw_tick() -> void:
 	draw_style_box(sb, box)
 	if picked:
 		var c := box.get_center()
-		PixelDraw.polyline(self, PackedVector2Array([c + Vector2(-10, 0), c + Vector2(-3, 8), c + Vector2(11, -8)]), Color("061418"), maxi(1, roundi((4.0) / 3.0)))
+		PixelDraw.polyline(self, PackedVector2Array([c + Vector2(-10, 0), c + Vector2(-3, 8), c + Vector2(11, -8)]), Color("061418"), 1)
 
 ## Top right of a relic: the lock (closed and lit when locked).
 func _draw_lock() -> void:

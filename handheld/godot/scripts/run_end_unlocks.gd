@@ -65,7 +65,7 @@ func _draw() -> void:
 	_draw_unlocks(Rect2(0, y, W, size.y - y))
 
 func _section(box: Rect2, border: Color) -> void:
-	draw_style_box(UIKit.panel(Color("0d2029"), 18, border), box)
+	draw_style_box(UIKit.box(Color("0d2029"), 18, border), box)
 
 func _draw_variant(box: Rect2) -> void:
 	var base := Game.character(int(r.get("character", -1)))
@@ -108,7 +108,7 @@ func _draw_sleeve(box: Rect2) -> void:
 	_text(UIKit.font("text"), "Yours to keep. Choosing sleeves is not in the handheld build yet.", Rect2(x, box.position.y + 100, w, 56), 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _draw_level(box: Rect2) -> void:
-	_section(box, Color("72deb1"))
+	_section(box, UIKit.IN_DECK)
 	# web .unlock-lights / .unlock-motes: a pulsing light, still with Reduce Motion, gone in Performance Mode.
 	if not GameSettings.lite():
 		var glow := 0.5 + 0.2 * sin(_t * 2.0) if not GameSettings.reduced_motion() else 0.6

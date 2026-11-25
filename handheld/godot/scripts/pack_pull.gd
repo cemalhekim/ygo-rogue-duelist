@@ -1,7 +1,7 @@
 class_name PackPull
 extends Control
 ## One card of an opened pack (web .pack-pull and .pack-summary-card): dealt face down, turned over with a flip, then
-## the picture, the name and the rarity treatment: Rare gold, Super Rare lilac, Ultra Rare cyan with a looping foil and
+## the picture, the name and the rarity treatment: Rare web-gold (a non-gold role here, Task 8F), Super Rare lilac, Ultra Rare cyan with a looping foil and
 ## sparkles. A "NEW" badge marks a card the player did not own before (Open all summary). Grows on focus.
 
 const RATIO := 420.0 / 288.0

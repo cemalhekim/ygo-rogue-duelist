@@ -60,7 +60,7 @@ func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	for i in options.size():
 		var r := _rect(i)
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 12, Color(1, 1, 1, 0.14)), r)
+		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 12, Color(1, 1, 1, 0.14)), r)
 		var tex: Texture2D = _tex.get(options[i].get("icon", ""))
 		var text_box := r.grow(-8)
 		if tex:

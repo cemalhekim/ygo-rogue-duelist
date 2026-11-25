@@ -285,7 +285,7 @@ func _draw() -> void:
 		# A label of its own page: the band grows round its button when it needs more than two lines.
 		var b0: Rect2 = _rects[shown[0]]
 		band = band.merge(b0.grow(5))
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(UIKit.CURRENT_EDGE, 0.75 * k)), band)
+	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(UIKit.CURRENT_EDGE, 0.75 * k)), band)
 	var tf := UIKit.font("text")
 	var tx := STRIP.position.x + PAD / 2.0
 	if wide:
@@ -305,7 +305,7 @@ func _draw() -> void:
 	for i in shown:
 		var b: Rect2 = _rects[i]
 		var decline := _is_decline(rows[i])
-		draw_style_box(UIKit.panel(Color("4a2630") if decline else UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.18 * k)), b)
+		draw_style_box(UIKit.box(Color("4a2630") if decline else UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.18 * k)), b)
 		# The label at the size its button was measured for (body face, 22), centred in the button.
 		var fit := UIKit.fit_lines(tf, str(rows[i].label), b.size.x - 20.0, UIKit.T_S, UIKit.T_S, 4)
 		var lh := roundf(tf.get_height(UIKit.T_S))

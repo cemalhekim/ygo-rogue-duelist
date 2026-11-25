@@ -116,7 +116,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var won: bool = data.get("won", false)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.05, 0.78))
-	draw_style_box(UIKit.panel(Color("0d2029"), 22, Color(1, 1, 1, 0.16) if won else Color("ff6b6b", 0.55)), panel)
+	draw_style_box(UIKit.box(Color("0d2029"), 22, Color(1, 1, 1, 0.16) if won else Color("ff6b6b", 0.55)), panel)
 	var df := UIKit.font("display")
 	var tf := UIKit.font("text")
 	var cx := panel.get_center().x
@@ -152,7 +152,7 @@ func _draw() -> void:
 	y += 82.0
 	var bests: Array = data.get("bests", [])
 	if not bests.is_empty():
-		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, y, PANEL.size.x - 80, 30), " · ".join(bests), 22, Color("8ff3ff"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, y, PANEL.size.x - 80, 30), " · ".join(bests), 22, UIKit.LIT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	_draw_rows()
 
 func _draw_rows() -> void:
@@ -172,7 +172,7 @@ func _draw_rows() -> void:
 		var label := ("Hidden feat! " if r.secret else "") + str(r.label) + ("  · " + str(r.note) if str(r.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not r.header else 26, 18)
-		var ink := Color("8ff3ff") if r.secret else (UIKit.TEXT if not r.header else UIKit.COIN)
+		var ink := UIKit.LIT if r.secret else (UIKit.TEXT if not r.header else UIKit.COIN)
 		draw_string(tf, Vector2(box.position.x + 12, box.position.y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]

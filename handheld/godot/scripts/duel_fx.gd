@@ -86,8 +86,8 @@ func _draw() -> void:
 		var a := sin(PI * clampf(k, 0.0, 1.0))
 		var from: Vector2 = _beam.from
 		var to: Vector2 = from.lerp(_beam.to, clampf(k * 1.6, 0.0, 1.0))
-		PixelDraw.line(self, from, to, Color("ff8a6a", 0.35 * a), maxi(1, roundi((22.0) / 3.0)))
-		PixelDraw.line(self, from, to, Color("ffe2da", 0.95 * a), maxi(1, roundi((7.0) / 3.0)))
+		PixelDraw.line(self, from, to, Color("ff8a6a", 0.35 * a), 7)
+		PixelDraw.line(self, from, to, Color("ffe2da", 0.95 * a), 2)
 	if not chain.is_empty():
 		_draw_chain()
 	if not _banner.is_empty():
@@ -145,7 +145,7 @@ func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)
 	var r := Rect2(FIELD_CENTER.x - 300, 160.0 - (1.0 - k) * 30.0, 600, 120)
 	modulate.a = 1.0
-	draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.92 * k), 14, Color(UIKit.CURRENT_EDGE, 0.7 * k)), r)
+	draw_style_box(UIKit.box(Color(0.03, 0.08, 0.11, 0.92 * k), 14, Color(UIKit.CURRENT_EDGE, 0.7 * k)), r)
 	var tex: Texture2D = chain.get("tex")
 	var pic := Rect2(r.position + Vector2(14, 10), Vector2(100.0 / DuelCard.RATIO, 100))
 	if tex:

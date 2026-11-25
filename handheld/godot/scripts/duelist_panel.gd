@@ -126,7 +126,7 @@ func _draw() -> void:
 	var f := UIKit.font("display")
 	draw_string(f, Vector2(4, 54), "Choose a duelist", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.TEXT)
 	# The details sit on a dark card (web aside.char-details) so the small text reads over the backdrop.
-	draw_style_box(UIKit.panel(Color(0.02, 0.07, 0.1, 0.78), 18, Color(1, 1, 1, 0.06)), Rect2(-12, HERO.position.y - 12, W + 24, SPECIAL.end.y - HERO.position.y + 12))
+	draw_style_box(UIKit.box(Color(0.02, 0.07, 0.1, 0.78), 18, Color(1, 1, 1, 0.06)), Rect2(-12, HERO.position.y - 12, W + 24, SPECIAL.end.y - HERO.position.y + 12))
 	_draw_hero()
 	if has_alternate and not alternate_open:
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(0, VARIANT_Y + 64, W, 28), "Beat Challenge LVL 2 or LVL -1", UIKit.T_S, UIKit.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -145,7 +145,7 @@ func _draw() -> void:
 
 func _draw_hero() -> void:
 	var r := HERO
-	draw_style_box(UIKit.panel(Color("10252f"), 16, Color(1, 1, 1, 0.14)), r)
+	draw_style_box(UIKit.box(Color("10252f"), 16, Color(1, 1, 1, 0.14)), r)
 	var inner := r.grow(-3)
 	var bg_path: String = data.get("background", "character-backgrounds/%d.jpg" % index)
 	var bg := Backend.texture("assets/" + bg_path)
@@ -164,7 +164,7 @@ func _draw_hero() -> void:
 	# Challenge level badge (web .level-badge), coloured by level.
 	var badge := Rect2(r.end.x - 86, r.position.y + 10, 76, 76)
 	var lc := UIKit.level_colors(level, _t)
-	draw_style_box(UIKit.panel(lc[0], 10, lc[1]), badge)
+	draw_style_box(UIKit.box(lc[0], 10, lc[1]), badge)
 	var f := UIKit.font("display")
 	var lw := UIKit.font("text").get_string_size("LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 	draw_string(UIKit.font("text"), Vector2(badge.get_center().x - lw / 2.0, badge.position.y + 26), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
@@ -217,7 +217,7 @@ func _draw_cards(r: Rect2) -> void:
 
 func _draw_relic() -> void:
 	var r := RELIC
-	draw_style_box(UIKit.panel(Color(0.04, 0.12, 0.16, 0.85), 14, Color(1, 1, 1, 0.08)), r)
+	draw_style_box(UIKit.box(Color(0.04, 0.12, 0.16, 0.85), 14, Color(1, 1, 1, 0.08)), r)
 	var art := Rect2(r.position + Vector2(12, (r.size.y - 120) / 2.0), Vector2(120, 120))
 	if relic_art:
 		PixelArt.rect(self, relic_art, UIKit.contain(relic_art, art))

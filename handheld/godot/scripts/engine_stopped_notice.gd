@@ -50,7 +50,7 @@ class _View extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(UIKit.INK, 0.94 * clampf(s, 0.0, 1.0)))
 		var rect := BOX
 		rect.position.y += (1.0 - s) * 60.0
-		draw_style_box(UIKit.panel(UIKit.PANEL_HI, 20, Color("ff6b5a")), rect)
+		draw_style_box(UIKit.box(UIKit.PANEL_HI, 20, Color("ff6b5a")), rect)
 		var f := UIKit.font("display")
 		var body := UIKit.font("text")
 		UIKit.draw_block(self, f, Rect2(rect.position + Vector2(40, 34), Vector2(rect.size.x - 80, 120)), TEXT, 46, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)

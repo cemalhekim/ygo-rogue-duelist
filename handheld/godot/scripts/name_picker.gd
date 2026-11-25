@@ -36,7 +36,7 @@ func empty_text() -> String:
 func draw_result(i: int, r: Rect2, _t: float) -> void:
 	var a: Dictionary = results[i]
 	var on: bool = picked != null and picked == a
-	card.draw_style_box(UIKit.panel(Color("1d4f5f") if on else UIKit.PANEL, 10, ShopItem.PICK if on else Color(1, 1, 1, 0.12)), r)
+	card.draw_style_box(UIKit.box(Color("1d4f5f") if on else UIKit.PANEL, 10, ShopItem.PICK if on else Color(1, 1, 1, 0.12)), r)
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(r.position.x + 12, r.position.y + 4, r.size.x - 24, 38), str(a.name), 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	card.draw_string(UIKit.font("text"), Vector2(r.position.x + 12, r.end.y - 10), "%d monsters" % int(a.get("monsters", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
 

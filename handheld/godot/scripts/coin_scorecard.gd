@@ -14,7 +14,7 @@ const GROUPS := [
 	["battle", "Battle", ["attacks", "damage", "big_hit", "effect_damage", "peak_attack", "peak_defense", "battle_destroy", "destroy", "destroyed_total", "banish", "healed"]],
 	["cards", "Spells & Traps", ["spells", "traps", "effects", "sets", "monster_sets", "spell_trap_sets", "draws"]],
 ]
-const GOT := Color("8ff3ff")
+const GOT := UIKit.LIT
 const PER_COLUMN := 9
 const ROW_H := 50.0
 
@@ -148,7 +148,7 @@ func draw_card(_t: float) -> void:
 	var sw := (card.size.x - 80.0 - (stats.size() - 1) * 20.0) / stats.size()
 	for i in stats.size():
 		var box := Rect2(40 + i * (sw + 20.0), 90, sw, 100)
-		card.draw_style_box(UIKit.panel(Color("10303a") if stats[i][2] else UIKit.PANEL, 12, GOT if stats[i][2] else Color(1, 1, 1, 0.1)), box)
+		card.draw_style_box(UIKit.box(Color("10303a") if stats[i][2] else UIKit.PANEL, 12, GOT if stats[i][2] else Color(1, 1, 1, 0.1)), box)
 		if coin:
 			PixelArt.rect(card, coin, Rect2(box.position.x + 20, box.position.y + 14, 40, 40))
 		card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 50), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
@@ -160,7 +160,7 @@ func draw_card(_t: float) -> void:
 	for i in tabs.size():
 		var w := d.get_string_size(tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 40.0
 		var r := Rect2(x, 400, w, 52)
-		card.draw_style_box(UIKit.panel(Color("1d6f5f") if i == tab else UIKit.PANEL, 26, Color("72deb1") if i == tab else Color(1, 1, 1, 0.12)), r)
+		card.draw_style_box(UIKit.box(UIKit.TAB_ON if i == tab else UIKit.PANEL, 26, UIKit.TAB_ON_EDGE if i == tab else Color(1, 1, 1, 0.12)), r)
 		card.draw_string(d, Vector2(r.position.x + 20, r.position.y + 38), tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x += w + 12.0
 	_draw_rows(Rect2(40, 466, card.size.x - 80, PER_COLUMN * ROW_H))
@@ -185,7 +185,7 @@ func _draw_pace(box: Rect2) -> void:
 	for i in stops.size():
 		var r := Rect2(box.position.x + 90 + i * (w + 8.0), box.position.y, w, 70)
 		var ink := GOT if stops[i][2] else (Color("ff9a9a") if stops[i][3] else UIKit.COIN)
-		card.draw_style_box(UIKit.panel(Color("10303a") if stops[i][2] else UIKit.PANEL, 8, Color(ink, 0.5)), r)
+		card.draw_style_box(UIKit.box(Color("10303a") if stops[i][2] else UIKit.PANEL, 8, Color(ink, 0.5)), r)
 		UIKit.draw_block(card, d, Rect2(r.position.x + 4, r.position.y + 2, r.size.x - 8, 30), stops[i][0], 28, ink, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		UIKit.draw_block(card, f, Rect2(r.position.x + 4, r.position.y + 32, r.size.x - 8, 36), stops[i][1], 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 22)
 	var note := "Win by a turn to collect every bonus from that turn on. Past turn %d, each extra turn costs coins: %s, then 3 more per turn every 10 turns. Turns count both players, and a slow win still pays at least %d." % [SLOW[0][0], ", ".join(SLOW.map(func(s): return "%d after turn %d" % [s[1], s[0]])), BASE_VICTORY]
@@ -225,7 +225,7 @@ func _draw_rows(area: Rect2) -> void:
 		for t in tiers:
 			var chip := Rect2(tx, r.position.y + 4, tier_w - 4, r.size.y - 8)
 			var on := _got(str(t.label))
-			card.draw_style_box(UIKit.panel(Color("10303a") if on else Color("0b1c26"), 6, GOT if on else Color(1, 1, 1, 0.08)), chip)
+			card.draw_style_box(UIKit.box(Color("10303a") if on else Color("0b1c26"), 6, GOT if on else Color(1, 1, 1, 0.08)), chip)
 			UIKit.draw_block(card, f, chip.grow(-2), "%s+ +%d" % [str(t.at), int(t.coins)], 20, GOT if on else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 			tx += tier_w
 

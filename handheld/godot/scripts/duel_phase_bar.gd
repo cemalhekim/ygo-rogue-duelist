@@ -75,10 +75,10 @@ func pad_button(name: String) -> void:
 
 func _draw() -> void:
 	var bar := Rect2(DuelBoard.phase_rect(0).position, DuelBoard.phase_rect(5).end - DuelBoard.phase_rect(0).position)
-	draw_style_box(UIKit.panel(Color(0, 0, 0, 0), 8, Color(UIKit.CURRENT_EDGE, 0.55)), bar.grow(6.0))
+	draw_style_box(UIKit.box(Color(0, 0, 0, 0), 8, Color(UIKit.CURRENT_EDGE, 0.55)), bar.grow(6.0))
 	for i in phases.size():
 		if phases[i][1] == null:
-			draw_style_box(UIKit.panel(Color(0.02, 0.05, 0.08, 0.45), 4, Color(0, 0, 0, 0)), DuelBoard.phase_rect(i))
+			draw_style_box(UIKit.box(Color(0.02, 0.05, 0.08, 0.45), 4, Color(0, 0, 0, 0)), DuelBoard.phase_rect(i))
 	if sel < 0:
 		return
 	var r := DuelBoard.phase_rect(sel)
@@ -92,5 +92,5 @@ func _draw() -> void:
 	var box := Rect2(bar.end.x + 16.0, bar.get_center().y - 26.0, w + 44, 52)
 	if box.end.x > DuelPromptUI.STRIP.end.x:
 		box.position.x = bar.position.x - 16.0 - box.size.x
-	draw_style_box(UIKit.panel(Color("6b1020") if armed else Color(0.03, 0.08, 0.11, 0.95), 12, Color("ff8f8f") if armed else Color(UIKit.CURRENT_EDGE, 0.8)), box)
+	draw_style_box(UIKit.box(Color("6b1020") if armed else Color(0.03, 0.08, 0.11, 0.95), 12, Color("ff8f8f") if armed else Color(UIKit.CURRENT_EDGE, 0.8)), box)
 	draw_string(f, Vector2(box.get_center().x - w / 2.0, box.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

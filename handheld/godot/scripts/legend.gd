@@ -40,7 +40,7 @@ func _draw() -> void:
 		total += w
 	var vp := get_viewport_rect().size
 	var r := Rect2(vp.x - total - 28, vp.y - 72 + (1.0 - _shown.value) * 30, total, 52)
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.82), 26, Color(1, 1, 1, 0.06)), r)
+	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.82), 26, Color(1, 1, 1, 0.06)), r)
 	var x := r.position.x + 18
 	for i in entries.size():
 		var buttons := _buttons(entries[i])

@@ -3,7 +3,7 @@ extends Control
 ## One card of the deck editor (web .cardbtn in .draft-scroll): the picture, ATK / DEF over its foot on monsters
 ## (.deck-card-stats), "NEW" on cards from the last packs (.new-card-marker), the Golden Sleeve star, the card's mark
 ## top left (card-marks.js markTile: ☆ none, ★ Yes, ✕ No; a No card is greyed and dimmed) and the in-deck highlight
-## (gold border and glow, .cardbtn.selected). Its place springs to wherever the layout puts it.
+## (web-gold (a non-gold role here, Task 8F) border and glow, .cardbtn.selected). Its place springs to wherever the layout puts it.
 
 const RATIO := 420.0 / 288.0
 ## web .card-mark / .card-mark.yes / .card-mark.no: [fill, border and symbol].
@@ -146,7 +146,7 @@ func _draw_pips(r: Rect2) -> void:
 	var label := "×%d" % copies
 	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 	var pill := Rect2(r.end.x - lw - 18, 4, lw + 14, 28)
-	var sb := UIKit.panel(Color(0.02, 0.07, 0.1, 0.92), 14, Color("72deb1") if in_deck else Color("cfe0e6"))
+	var sb := UIKit.panel(Color(0.02, 0.07, 0.1, 0.92), 14, UIKit.IN_DECK if in_deck else Color("cfe0e6"))
 	sb.shadow_size = 0
 	_over.draw_style_box(sb, pill)
 	_over.draw_string(UIKit.font("text"), Vector2(pill.position.x + 7, pill.position.y + 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
@@ -162,17 +162,17 @@ func _draw_pips(r: Rect2) -> void:
 	var x := r.get_center().x - w / 2.0
 	_over.draw_rect(Rect2(x - 5, y - 9, w + 10, 18), Color(0, 0, 0, 0.7))
 	for k in n:
-		PixelDraw.disc(_over, Vector2(x + k * (d + gap) + d / 2.0, y), d / 2.0, Color("72deb1") if in_deck else Color("cfe0e6"))
+		PixelDraw.disc(_over, Vector2(x + k * (d + gap) + d / 2.0, y), d / 2.0, UIKit.IN_DECK if in_deck else Color("cfe0e6"))
 	if more != "":
 		_over.draw_string(UIKit.font("text"), Vector2(x + n * (d + gap) + 1.0, y + 7), more, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
 
-## The round mark button top left (web .card-mark): ☆ outline star, ★ gold star, ✕ red cross.
+## The round mark button top left (web .card-mark): ☆ outline star, ★ web-gold (a non-gold role here, Task 8F) star, ✕ red cross.
 func _draw_mark() -> void:
 	var c := Vector2(17, 17)
 	var colors: Array = MARK_COLORS[mark]
 	PixelDraw.disc(_over, c, 14.0, Color(0, 0, 0, 0.45))
 	PixelDraw.disc(_over, c, 13.0, colors[0])
-	PixelDraw.circle_ring(_over, c, 13.0, maxi(1, roundi((2.0) / 3.0)), colors[1])
+	PixelDraw.circle_ring(_over, c, 13.0, 1, colors[1])
 	draw_mark_symbol(_over, c, 8.5, mark, colors[1])
 
 ## ☆ / ★ / ✕ drawn as shapes (the fonts carry no such glyphs). Shared with the inspection's mark line.

@@ -271,8 +271,8 @@ func _draw_zone_frame(r: Rect2, p: int) -> void:
 ## web .locked-zone: a red cross.
 func _draw_cross(r: Rect2) -> void:
 	var c := Color("e05a5a", 0.85)
-	PixelDraw.line(self, r.position, r.end, c, maxi(1, roundi((3.0) / 3.0)))
-	PixelDraw.line(self, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), c, maxi(1, roundi((3.0) / 3.0)))
+	PixelDraw.line(self, r.position, r.end, c, 1)
+	PixelDraw.line(self, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), c, 1)
 
 func _draw_pile(p: int, kind: String) -> void:
 	var r := pile_rect(p, kind)

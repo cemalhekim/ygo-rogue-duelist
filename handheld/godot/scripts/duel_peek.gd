@@ -69,7 +69,7 @@ func _process(dt: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	draw_style_box(UIKit.panel(Color("0b1c25f2"), 20, Color(UIKit.EDGE, 1.0)), AREA)
+	draw_style_box(UIKit.box(Color("0b1c25f2"), 20, Color(UIKit.EDGE, 1.0)), AREA)
 	var half := Vector2((AREA.size.x - 60) / 2.0, (AREA.size.y - 90) / 2.0)
 	for i in SECTIONS.size():
 		var at := AREA.position + Vector2(20 + (i % 2) * (half.x + 20), 20 + (i / 2) * (half.y + 10))

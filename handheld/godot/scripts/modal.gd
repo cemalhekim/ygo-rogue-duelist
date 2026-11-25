@@ -92,7 +92,7 @@ func _draw_card_frame() -> void:
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(40, card.size.y - 50, card.size.x - 80, 36), status, 24, UIKit.NAME)
 
 func draw_card_background() -> void:
-	card.draw_style_box(UIKit.panel(Color("0d2029"), 22, Color(1, 1, 1, 0.12)), Rect2(Vector2.ZERO, card.size))
+	card.draw_style_box(UIKit.box(Color("0d2029"), 22, Color(1, 1, 1, 0.12)), Rect2(Vector2.ZERO, card.size))
 
 ## Content drawing on `card` (subclasses).
 func draw_card(_time: float) -> void:

@@ -59,7 +59,7 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_style_box(UIKit.panel(Color("10232c99"), 18, Color(1, 1, 1, 0.08)), area)
+	draw_style_box(UIKit.box(Color("10232c99"), 18, Color(1, 1, 1, 0.08)), area)
 	if _keeper:
 		var k: float = _punch.keeper.value
 		var dest := UIKit.contain(_keeper, keeper_rect, 1.0)
@@ -86,7 +86,7 @@ func balance_rect() -> Rect2:
 func _draw_balance() -> void:
 	var d := UIKit.font("display")
 	var box := balance_rect()
-	draw_style_box(UIKit.panel(Color("10232cdd"), 10, Color(0, 0, 0, 0)), box)
+	draw_style_box(UIKit.box(Color("10232cdd"), 10, Color(0, 0, 0, 0)), box)
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
 		PixelArt.rect(self, coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46))
@@ -98,8 +98,8 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 	# Edit deck is a plain secondary key (teal/blue would read as "selected"); BUY is the primary action.
 	var face := UIKit.PANEL_HI if which == "edit" else UIKit.PRIMARY
 	if not on:
-		face = Color("2a3338")
-	draw_style_box(UIKit.panel(face, 12, UIKit.EDGE.lightened(0.25) if on and which == "edit" else (UIKit.PRIMARY_EDGE if on else Color(1, 1, 1, 0.1))), box)
+		face = UIKit.DISABLED
+	draw_style_box(UIKit.box(face, 12, UIKit.EDGE.lightened(0.25) if on and which == "edit" else (UIKit.PRIMARY_EDGE if on else Color(1, 1, 1, 0.1))), box)
 	var d := UIKit.font("display")
 	var ink := UIKit.TEXT if on else UIKit.MUTED
 	if which == "edit":
@@ -130,14 +130,14 @@ func _draw_next() -> void:
 	for v in p:
 		shadow.append(v + Vector2(0, 5))
 	PixelDraw.polygon(self, shadow, Color(0, 0, 0, 0.5))
-	PixelDraw.polygon(self, p, Color("b8463a") if next_on else Color("2a3338"))
+	PixelDraw.polygon(self, p, Color("b8463a") if next_on else UIKit.DISABLED)
 	var ink := Color("fff2cf") if next_on else UIKit.MUTED
 	var sc := c + Vector2(-s.x * 0.12, 0)
 	var r := s.x * 0.2
-	PixelDraw.line(self, sc + Vector2(-r, -r), sc + Vector2(r, r), ink, maxi(1, roundi((6.0) / 3.0)))
-	PixelDraw.line(self, sc + Vector2(r, -r), sc + Vector2(-r, r), ink, maxi(1, roundi((6.0) / 3.0)))
-	PixelDraw.line(self, sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, maxi(1, roundi((5.0) / 3.0)))
-	PixelDraw.line(self, sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, maxi(1, roundi((5.0) / 3.0)))
+	PixelDraw.line(self, sc + Vector2(-r, -r), sc + Vector2(r, r), ink, 2)
+	PixelDraw.line(self, sc + Vector2(r, -r), sc + Vector2(-r, r), ink, 2)
+	PixelDraw.line(self, sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, 2)
+	PixelDraw.line(self, sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, 2)
 	if next_on and glyphs:
 		UIKit.draw_prompt(self, "start", Rect2(next_rect.position.x - 18, next_rect.position.y - 18, 52, 52))
 
