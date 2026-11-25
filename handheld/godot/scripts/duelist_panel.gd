@@ -152,10 +152,11 @@ func _draw_hero() -> void:
 	if bg:
 		PixelArt.region(self, bg, inner, UIKit.cover(bg, inner.size))
 	var sprite := Backend.texture("assets/" + str(data.get("sprite", "")))
-	if sprite:
-		var k: float = _enter.value
-		var box := Rect2(inner.position + Vector2(40.0 * (1.0 - k), 8), inner.size - Vector2(0, 8))
-		# Clipped to the hero picture: during the entrance the box sits up to 40 px to the right.
+	var k: float = _enter.value
+	var box := Rect2(inner.position + Vector2(40.0 * (1.0 - k), 8), inner.size - Vector2(0, 8))
+	# The Duel Links figure, head to waist in the wide hero picture, else the sprite; clipped to the hero picture:
+	# during the entrance the box sits up to 40 px to the right.
+	if not DuelistArt.draw(self, data, box, "full", Color(1, 1, 1, clampf(k, 0.0, 1.0)), inner) and sprite:
 		UIKit.draw_clipped(self, sprite, UIKit.contain(sprite, box, 1.0), inner, Color(1, 1, 1, clampf(k, 0.0, 1.0)))
 	UIKit.draw_fade(self, Rect2(inner.position.x, inner.end.y - 90, inner.size.x, 90), Color(0.016, 0.063, 0.086, 0.9))
 	UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(data.get("name", ""))), r.get_center().x, r.end.y - 18, r.size.x - 40, 58, UIKit.TEXT, 24)

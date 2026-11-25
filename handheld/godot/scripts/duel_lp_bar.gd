@@ -2,25 +2,18 @@ class_name DuelLpBar
 extends Control
 ## The bar over the field (web .lpbar): your Life Points and name on the blue left half, the turn counter in the
 ## middle, the opponent's name and Life Points on the red right half. Under it, on the field, the two duelists'
-## portraits (web .field-character): the opponent at the top right, you at the bottom left. The LP count springs to a
-## new value; the bar only redraws while something changes. A duelist with Duel Links art (DuelLook.face / art) shows
-## its face portrait in a slot hanging under the outer end of its half (1:1, so the baked frame stays crisp) and its
-## full-body figure, larger, in the field's free corner beside its side; one without keeps the game's own sprite. Final Countdown's turns left sit beside the turn counter
+## portraits (web .field-character) as face slots hanging under the outer ends of the bar. The LP count springs to a
+## new value; the bar only redraws while something changes. A duelist with Duel Links art (DuelLook.face) shows its
+## face portrait there (1:1, so the baked frame stays crisp); one without shows its game sprite, head first, in the
+## same slot. No standing figures beside the field (user, 2026-11-25). Final Countdown's turns left sit beside the turn counter
 ## (web finalCountdownChips: yours on your half, the opponent's on theirs, red from 3 turns left).
 
 const BAR := Rect2(460, 0, 1460, 64)
 const TURN_W := 150.0
-const OWN_PORTRAIT := Rect2(466, 560, 104, 212)
-const ENEMY_PORTRAIT := Rect2(1810, 150, 104, 212)
-## Face slots (a portrait's own 118x141) under the bar's outer ends, and the full-body figures' boxes: yours between
-## the opponent's Banished pile (ends y 434) and the top of your hand at its widest (a full fanned hand reaches x 540,
-## a lifted card y 780), left of your Extra Deck (x 712); theirs under their face,
-## right of their Extra Deck (x 1668), above the prompt strip (y 434). Their face slot ends at x 1902, so the
-## focus frame of a direct attack aimed at it stays on the stage. Figures stand on the box's bottom.
+## Face slots (a portrait's own 118x141) under the bar's outer ends. Their face slot ends at x 1902, so the focus
+## frame of a direct attack aimed at it stays on the stage.
 const OWN_FACE := Rect2(462, 70, 118, 141)
 const ENEMY_FACE := Rect2(1784, 70, 118, 141)
-const OWN_FIGURE := Rect2(464, 440, 240, 336)
-const ENEMY_FIGURE := Rect2(1682, 220, 234, 210)
 
 var session: DuelSession
 var lp: Array[Spring] = [Spring.new(0.0, 120.0, 18.0), Spring.new(0.0, 120.0, 18.0)]
@@ -31,7 +24,6 @@ var _own_sprite: Texture2D
 var _enemy_sprite: Texture2D
 ## Duel Links art: {tex, region, framed} per side ({} when none) and the figures (null: the sprite stays).
 var _faces: Array = [{}, {}]
-var _figures: Array = [null, null]
 var _turn := 0
 ## [{mine, left}]
 var _countdowns: Array = []
@@ -80,7 +72,6 @@ func refresh(instant: bool = false) -> void:
 	_own_sprite = Backend.texture("assets/" + str(own.get("sprite", ""))) if own.get("sprite") else null
 	_enemy_sprite = Backend.texture("assets/" + str(opp.get("sprite", ""))) if opp.get("sprite") else null
 	_faces = [DuelLook.face(own), DuelLook.face(opp)]
-	_figures = [DuelLook.art(own, "figure"), DuelLook.art(opp, "figure")]
 	var values: Array = session.snap.get("lp", [0, 0])
 	for p in 2:
 		_aim(p, float(values[p]) if p < values.size() else 0.0)
@@ -133,10 +124,8 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if session == null:
 		return
-	_figure(1, ENEMY_FIGURE, _enemy_sprite, ENEMY_PORTRAIT, 0.0)
-	_figure(0, OWN_FIGURE, _own_sprite, OWN_PORTRAIT, 1.0)
-	_face(0, OWN_FACE)
-	_face(1, ENEMY_FACE)
+	_posed_face(0, OWN_FACE)
+	_posed_face(1, ENEMY_FACE)
 	var half := (BAR.size.x - TURN_W) / 2.0
 	var own_r := Rect2(BAR.position, Vector2(half, BAR.size.y))
 	var turn_r := Rect2(BAR.position.x + half, 0, TURN_W, BAR.size.y)
@@ -163,34 +152,31 @@ func _draw() -> void:
 
 ## Where a direct attack aims (web: the opponent's portrait): their face slot, else their sprite.
 func enemy_rect() -> Rect2:
-	return ENEMY_FACE if not (_faces[1] as Dictionary).is_empty() else ENEMY_PORTRAIT
+	return ENEMY_FACE
 
-## A side's standing figure: the Duel Links art kept in its aspect, standing on the box's bottom (centred), else the
-## game's sprite exactly where it always was.
-func _figure(p: int, box: Rect2, sprite: Texture2D, old: Rect2, ay: float) -> void:
-	var tex: Texture2D = _figures[p]
-	# A reaction turns the figure about its middle and moves it (web .field-character translate / rotate / opacity).
+## A side's face slot under its reaction pose: a hit turns the face about its middle and moves it (web
+## .field-character translate / rotate / opacity). No standing figures beside the field (user, 2026-11-25).
+func _posed_face(p: int, slot: Rect2) -> void:
 	var pz: Dictionary = pose[p]
-	var tint := Color(1, 1, 1, float(pz.get("alpha", 1.0)))
 	if not pz.is_empty():
-		var mid := (box if tex else old).get_center()
+		var mid := slot.get_center()
 		draw_set_transform_matrix(Transform2D(float(pz.get("rot", 0.0)), mid + pz.get("off", Vector2.ZERO)) * Transform2D(0.0, -mid))
-	if tex:
-		var s := minf(box.size.x / tex.get_width(), box.size.y / tex.get_height())
-		var sz := tex.get_size() * s
-		PixelArt.rect(self, tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), tint)
-	elif sprite:
-		PixelArt.rect(self, sprite, UIKit.contain(sprite, old, ay), Color(1, 1, 1, 0.92 * tint.a))
+	_face(p, slot, float(pz.get("alpha", 1.0)))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame. The
 ## turn player's portrait glows in its side's colour (web .field-character.fx-turn, blue for you, red for them; never
 ## the focus frame's gold), and its rim mixes toward red as that side's LP drains (web --danger → #ff3a3a). A duelist
 ## without a face slot shows both on its sprite's box.
-func _face(p: int, slot: Rect2) -> void:
+func _face(p: int, slot: Rect2, alpha: float = 1.0) -> void:
 	var f: Dictionary = _faces[p]
 	if f.is_empty():
-		_rims(p, OWN_PORTRAIT if p == 0 else ENEMY_PORTRAIT, false)
+		# No Duel Links face: the game's sprite, head first, in the same slot and frame.
+		var sprite := _own_sprite if p == 0 else _enemy_sprite
+		draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
+		if sprite:
+			PixelArt.region(self, sprite, slot.grow(-4), UIKit.cover(sprite, slot.grow(-4).size, 0.0), Color(1, 1, 1, alpha))
+		_rims(p, slot, false)
 		return
 	if p == turn_player:
 		_turn_glow(p, slot)

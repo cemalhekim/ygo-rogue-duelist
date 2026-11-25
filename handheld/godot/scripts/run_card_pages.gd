@@ -31,7 +31,8 @@ static func identity(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k
 	var portrait := Rect2(box.position.x, y, 230, 270)
 	_panel(ci, portrait, k)
 	var tex := Backend.texture("assets/" + str(d.sprite)) if d.sprite != "" else null
-	if tex:
+	var who := DuelistArt.by_sprite(str(d.sprite)) if d.sprite != "" else {}
+	if not DuelistArt.draw(ci, who, portrait.grow(-10), "head", Color(1, 1, 1, k)) and tex:
 		PixelArt.rect(ci, tex, UIKit.contain(tex, portrait.grow(-10), 1.0), Color(1, 1, 1, k))
 	var x := portrait.end.x + 24
 	var w := box.end.x - x
@@ -211,7 +212,8 @@ static func record(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k: 
 			ci.draw_rect(Rect2(r.position, Vector2(6, r.size.y)), Color(RunCard.WIN if e.won else RunCard.LOSS, k))
 			var face := Rect2(r.position.x + 14, r.position.y + 4, r.size.y - 8, r.size.y - 8)
 			var tex := Backend.texture("assets/" + str(e.sprite)) if str(e.sprite) != "" else null
-			if tex:
+			var who := DuelistArt.by_sprite(str(e.sprite)) if str(e.sprite) != "" else {}
+			if not DuelistArt.draw(ci, who, face, "head", Color(1, 1, 1, k)) and tex:
 				PixelArt.rect(ci, tex, UIKit.contain(tex, face), Color(1, 1, 1, k))
 		if not duel:
 			# web: the duel's number in place of a portrait not reached.

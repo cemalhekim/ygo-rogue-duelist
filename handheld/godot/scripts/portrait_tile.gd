@@ -35,9 +35,17 @@ func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
 	# The sprite is a child so a locked one can be drawn through the greyscale material; the name bar and the frames
 	# are drawn by an overlay child above it.
 	_art = TextureRect.new()
-	_art.texture = Backend.texture("assets/" + str(c.get("sprite", "")))
+	# Duel Links full-body art cropped to head and shoulders (DuelistArt), else the game's sprite as before.
+	# The name (its outlined line, about 34 px at the bar's foot) covers the tile's bottom: the head stays above it.
+	var fig := DuelistArt.figure(c)
+	if fig:
+		_art.texture = DuelistArt.picture(c, sz - Vector2(8, 8), "head", 34.0 / (sz.y - 8.0))
+		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	else:
+		_art.texture = Backend.texture("assets/" + str(c.get("sprite", "")))
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if not fig:
+		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_art.position = Vector2(4, 4)
 	_art.size = sz - Vector2(8, 8)
 	_art.clip_contents = true
@@ -96,9 +104,7 @@ func _draw_overlay() -> void:
 		var c := Vector2(size.x - 18, 18)
 		PixelDraw.disc(_overlay, c, 13, Color(0.027, 0.094, 0.141, 0.85))
 		PixelDraw.circle_ring(_overlay, c, 13, maxi(1, roundi((1.5) / 3.0)), Color(0.83, 0.96, 1, 0.45))
-		var sf := UIKit.font("text")
-		var sw := sf.get_string_size("★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		_overlay.draw_string(sf, c + Vector2(-sw / 2.0, 7), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("e5f9ff"))
+		PixelGlyphs.icon(_overlay, "star", c, Color("e5f9ff"))
 	if focused:
 		UIKit.draw_focus(_overlay, r, 10, _t)
 	elif selected:

@@ -86,7 +86,9 @@ func spin(p, img: String, name: String, t: String, pool: Array, reduced: bool) -
 
 func _tex(path: String) -> Texture2D:
 	if not _textures.has(path):
-		_textures[path] = Backend.texture(path)
+		# A deck prize's duelist picture: the Duel Links figure, head and shoulders, else the sprite (DuelistArt).
+		var who := DuelistArt.by_sprite(path) if portrait else {}
+		_textures[path] = DuelistArt.picture(who, Vector2(1, 1), "head") if not who.is_empty() else Backend.texture(path)
 	return _textures[path]
 
 func _process(dt: float) -> void:

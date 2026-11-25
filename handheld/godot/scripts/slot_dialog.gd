@@ -60,8 +60,8 @@ func draw_card(t: float) -> void:
 		card.draw_style_box(UIKit.panel(Color("163845"), 20, UIKit.CURRENT_EDGE if i == sel else Color("86a9b6")), p)
 		if not c.is_empty():
 			var tex := Backend.texture("assets/" + str(c.get("sprite", "")))
-			if tex:
-				var inner := p.grow(-6)
+			var inner := p.grow(-6)
+			if not DuelistArt.draw(card, c, inner, "head") and tex:
 				PixelArt.region(card, tex, inner, UIKit.cover(tex, inner.size))
 		var detail := "Empty"
 		if run is Dictionary:

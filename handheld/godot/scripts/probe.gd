@@ -17,6 +17,7 @@ extends Node
 ##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
 ##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
 ##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
+##   gallery:<kind>      Task 8F evidence: all Duel Links figures in one frame kind (tile hero slot map reel runend)
 ##   device              prints the OS, GPU, window, screen and refresh rate, vsync, audio driver and controllers
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
@@ -174,6 +175,12 @@ func _ready() -> void:
 			j.button_index = JOY_BUTTON_GUIDE  # unmapped: only marks gamepad input
 			j.pressed = false
 			Pad.handle_real(j)
+		elif step.begins_with("gallery:"):
+			# Task 8F evidence: every duelist's Duel Links art in one kind of frame (ProbeGallery); "gallery:off" closes it.
+			for g in get_tree().root.find_children("*", "ProbeGallery", true, false):
+				g.queue_free()
+			if step.substr(8) != "off":
+				ProbeGallery.open(get_tree().root, step.substr(8))
 		elif step == "device":
 			# What the build runs on: OS, renderer, GPU, window, the controllers Godot sees and the audio driver.
 			var pads := []

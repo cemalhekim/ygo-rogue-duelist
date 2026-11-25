@@ -185,8 +185,10 @@ func _draw_hero(r: Dictionary) -> void:
 	else:
 		draw_rect(_hero, Color("1b2a38"))
 	var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
-	if sprite:
-		PixelArt.rect(self, sprite, UIKit.contain(sprite, Rect2(_hero.position + Vector2(8, 8), _hero.size - Vector2(16, 40)), 1.0))
+	var fig_box := Rect2(_hero.position + Vector2(8, 8), _hero.size - Vector2(16, 40))
+	# The head stays above the name written over the hero's foot (its fade is 110 px tall).
+	if not DuelistArt.draw(self, c, fig_box, "head", Color.WHITE, Rect2(), clampf(78.0 / fig_box.size.y, 0.0, 0.6)) and sprite:
+		PixelArt.rect(self, sprite, UIKit.contain(sprite, fig_box, 1.0))
 	UIKit.draw_fade(self, Rect2(_hero.position.x, _hero.end.y - 110, _hero.size.x, 110), Color(0.02, 0.05, 0.08, 0.9))
 	# One outlined line; a name too long for one line at 24 px ("Yami Bakura First LP switch Dama") takes two.
 	var d := UIKit.font("display")

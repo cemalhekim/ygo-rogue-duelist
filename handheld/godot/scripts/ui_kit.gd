@@ -282,6 +282,12 @@ static func contain(tex: Texture2D, rect: Rect2, ay: float = 0.5) -> Rect2:
 	var sz := ts * k
 	return Rect2(rect.position + Vector2((rect.size.x - sz.x) / 2.0, (rect.size.y - sz.y) * ay), sz)
 
+## The largest rect of `sz`'s aspect inside `rect`, centred across, `ay` down.
+static func contain_size(sz: Vector2, rect: Rect2, ay: float = 0.5) -> Rect2:
+	var k := minf(rect.size.x / sz.x, rect.size.y / sz.y)
+	var out := sz * k
+	return Rect2(rect.position + Vector2((rect.size.x - out.x) / 2.0, (rect.size.y - out.y) * ay), out)
+
 ## Draws `tex` stretched over `dest`, showing only the part inside `clip` (the source region is cut to match).
 static func draw_clipped(ci: CanvasItem, tex: Texture2D, dest: Rect2, clip: Rect2, modulate: Color = Color.WHITE) -> void:
 	var shown := dest.intersection(clip)

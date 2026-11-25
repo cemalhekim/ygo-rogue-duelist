@@ -1,0 +1,221 @@
+{
+ "about": "Head rectangles (hair or hat top to chin, both eyes inside) of every full-body figure, normalised to the image (x, y, w, h). Set by eye on a 10 % grid and checked on contact sheets (Task 8F). Frames that show the art below full height crop from these.",
+ "heads": {
+  "alister": [
+   0.3,
+   0.02,
+   0.32,
+   0.27
+  ],
+  "arkana": [
+   0.22,
+   0.0,
+   0.5,
+   0.4
+  ],
+  "bandit-keith": [
+   0.2,
+   0.0,
+   0.5,
+   0.3
+  ],
+  "bonz": [
+   0.12,
+   0.0,
+   0.76,
+   0.42
+  ],
+  "dartz": [
+   0.33,
+   0.04,
+   0.32,
+   0.24
+  ],
+  "duke-devlin": [
+   0.12,
+   0.02,
+   0.62,
+   0.37
+  ],
+  "espa-roba": [
+   0.26,
+   0.02,
+   0.48,
+   0.3
+  ],
+  "ishizu-ishtar": [
+   0.24,
+   0.02,
+   0.48,
+   0.38
+  ],
+  "joey-wheeler": [
+   0.2,
+   0.0,
+   0.56,
+   0.35
+  ],
+  "lumis-and-umbra": [
+   0.2,
+   0.02,
+   0.65,
+   0.58
+  ],
+  "mai-valentine": [
+   0.14,
+   0.0,
+   0.72,
+   0.36
+  ],
+  "mako-tsunami": [
+   0.05,
+   0.0,
+   0.9,
+   0.45
+  ],
+  "marik-ishtar": [
+   0.15,
+   0.0,
+   0.78,
+   0.33
+  ],
+  "maximillion-pegasus": [
+   0.27,
+   0.01,
+   0.56,
+   0.33
+  ],
+  "mokuba-kaiba": [
+   0.04,
+   0.0,
+   0.9,
+   0.42
+  ],
+  "noah-kaiba": [
+   0.14,
+   0.0,
+   0.76,
+   0.3
+  ],
+  "odion": [
+   0.33,
+   0.0,
+   0.3,
+   0.27
+  ],
+  "paradox-brothers": [
+   0.24,
+   0.0,
+   0.52,
+   0.31
+  ],
+  "princess-adena": [
+   0.08,
+   0.0,
+   0.84,
+   0.44
+  ],
+  "rafael": [
+   0.3,
+   0.0,
+   0.36,
+   0.28
+  ],
+  "rebecca-hawkins": [
+   0.12,
+   0.0,
+   0.63,
+   0.38
+  ],
+  "rex-raptor": [
+   0.22,
+   0.0,
+   0.62,
+   0.37
+  ],
+  "roland": [
+   0.3,
+   0.0,
+   0.32,
+   0.29
+  ],
+  "ryou-bakura": [
+   0.16,
+   0.0,
+   0.7,
+   0.36
+  ],
+  "serenity-wheeler": [
+   0.2,
+   0.0,
+   0.6,
+   0.3
+  ],
+  "seto-kaiba": [
+   0.38,
+   0.0,
+   0.3,
+   0.3
+  ],
+  "solomon-muto": [
+   0.2,
+   0.0,
+   0.58,
+   0.32
+  ],
+  "strings": [
+   0.37,
+   0.0,
+   0.26,
+   0.25
+  ],
+  "tea-gardner": [
+   0.1,
+   0.02,
+   0.62,
+   0.29
+  ],
+  "tristan-taylor": [
+   0.28,
+   0.0,
+   0.4,
+   0.3
+  ],
+  "valon": [
+   0.1,
+   0.0,
+   0.66,
+   0.36
+  ],
+  "weevil-underwood": [
+   0.08,
+   0.0,
+   0.84,
+   0.38
+  ],
+  "yami-bakura": [
+   0.05,
+   0.0,
+   0.9,
+   0.41
+  ],
+  "yami-marik": [
+   0.15,
+   0.0,
+   0.6,
+   0.42
+  ],
+  "yami-yugi": [
+   0.18,
+   0.0,
+   0.72,
+   0.45
+  ],
+  "yugi-muto": [
+   0.05,
+   0.0,
+   0.9,
+   0.47
+  ]
+ }
+}
