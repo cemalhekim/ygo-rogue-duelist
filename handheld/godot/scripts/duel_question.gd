@@ -50,7 +50,9 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 	_line2 = str(prompt_info.get("notice", ""))
 	_layout()
 	sel = 0
-	if t == DuelActions.M_CHAIN:
+	# A chain window you asked for (A held or pressed into the response window) starts on the first card to activate;
+	# any other starts on the decline.
+	if t == DuelActions.M_CHAIN and not owner.chain.asked(owner.session.serial):
 		for i in rows.size():
 			if _is_decline(rows[i]):
 				sel = i

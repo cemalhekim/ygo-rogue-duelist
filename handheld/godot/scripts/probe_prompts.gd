@@ -10,6 +10,7 @@ extends RefCounted
 ##                       "Summon · Celtic Guardian", "Set · Trap Hole", "End turn"), through the duel loop
 ##   duel:send=<label>   the same as do, without waiting for the answer to play out (the duel runs on while the
 ##                       following steps hold buttons or take shots)
+##   duel:untilwindow    waits (up to 60 s) until the manual response window is open (your responders glow)
 ##   duel:seekui=<type>  plays on with the engine's own choices until a prompt window of that type is open
 ##                       (15 card, 16 chain, 18 place, 19 position, …); seekui=16=<name>: a chain window offering
 ##                       that card; at most 300 answers
@@ -19,7 +20,7 @@ extends RefCounted
 ##   duel:saving         plays on with the engine's own choices until the duel is over (the end overlay shows); a
 ##                       following quit drains the end-of-duel save against a host that has already left
 
-const STEPS := ["deal", "do", "send", "seekui", "saving", "previewq"]
+const STEPS := ["deal", "do", "send", "seekui", "saving", "previewq", "untilwindow"]
 
 var tree: SceneTree
 var _preview_ui: DuelQuestion
@@ -66,6 +67,11 @@ func run(what: String) -> void:
 		screen.sync()
 		await flow.restart()
 		print("probe: dealt ", session.hand(0).map(func(c): return Game.card(int(c.get("code", 0))).get("name", "")))
+	elif what == "untilwindow":
+		var deadline := Time.get_ticks_msec() + 60000
+		while not screen.chain.window and Time.get_ticks_msec() < deadline:
+			await tree.process_frame
+		print("probe: response window open ", screen.chain.window)
 	elif what.begins_with("send="):
 		if not await _yours(screen):
 			return

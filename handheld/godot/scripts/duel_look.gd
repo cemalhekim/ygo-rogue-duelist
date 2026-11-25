@@ -168,28 +168,81 @@ static func art(c: Dictionary, kind: String) -> Texture2D:
 		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
 		if img:
 			img.generate_mipmaps()
+		else:
+			push_warning("DuelLook: %s art for %s is missing (%s); the game's sprite stays" % [kind, key, file])
 		_art[path] = ImageTexture.create_from_image(img) if img else null
 	return _art[path]
 
-## The face slot: {tex, region} — a portrait whole (drawn 1:1), or for the few entries that are full-size art the head
-## cut out of it (the opaque middle of its top rows, 118:141 like a portrait). {} when the duelist has no face.
+## Head rects for the face entries that are full-size Duel Links art instead of a portrait (manifest category
+## "character"), set by eye on each image: the face centred, the portrait slot's 118:141 shape.
+const HEADS := {
+	"dartz": Rect2(305, 30, 160, 191), "rafael": Rect2(130, 50, 170, 203), "roland": Rect2(115, 38, 170, 203),
+	"valon": Rect2(105, 113, 170, 203), "princess-adena": Rect2(75, 70, 150, 179),
+}
+## Real portraits whose shared frame (the pixels identical in all of them) frames a cut head the same way.
+const FRAME_FROM := ["yami-yugi", "seto-kaiba", "joey-wheeler", "mai-valentine"]
+
+## The face slot: {tex, region, framed} — a portrait whole, drawn 1:1 with its baked frame; for the full-art entries,
+## the head cut out at HEADS, scaled to 118x141 and put inside the real portraits' frame and outline, so every face
+## slot looks alike. {} when the duelist has no face.
 static func face(c: Dictionary) -> Dictionary:
 	var tex := art(c, "face")
 	if tex == null:
 		return {}
 	var key := art_key(c, "face")
-	var whole := str(_manifest("face").duelists[key].get("category", "portrait")) == "portrait"
-	if whole:
+	if str(_manifest("face").duelists[key].get("category", "portrait")) == "portrait" or not HEADS.has(key):
 		return {"tex": tex, "region": Rect2(Vector2.ZERO, tex.get_size()), "framed": true}
 	var cache := "head:" + key
 	if not _art.has(cache):
-		var img := tex.get_image()
-		var top := img.get_region(Rect2i(0, 0, img.get_width(), maxi(1, int(img.get_height() * 0.1)))).get_used_rect()
-		var h := img.get_height() * 0.27
-		var w := h * 118.0 / 141.0
-		var cx := float(top.get_center().x) if top.size.x > 0 else img.get_width() / 2.0
-		_art[cache] = Rect2(clampf(cx - w / 2.0, 0.0, img.get_width() - w), 0.0, w, h)
-	return {"tex": tex, "region": _art[cache], "framed": false}
+		var head := tex.get_image().get_region(Rect2i(HEADS[key]))
+		head.convert(Image.FORMAT_RGBA8)
+		head.resize(118, 141, Image.INTERPOLATE_LANCZOS)
+		var frame := _frame()
+		for y in 141:
+			for x in 118:
+				var f: Color = frame.get_pixel(x, y)
+				if f.a > 0.0:
+					head.set_pixel(x, y, f if f.a > 0.5 else Color(0, 0, 0, 0))
+				else:
+					# Art behind a cut head's transparent parts: the portraits' dark ground.
+					var p := head.get_pixel(x, y)
+					head.set_pixel(x, y, Color("0b1d2b").lerp(Color(p, 1.0), p.a))
+		_art[cache] = ImageTexture.create_from_image(head)
+	var framed: Texture2D = _art[cache]
+	return {"tex": framed, "region": Rect2(0, 0, 118, 141), "framed": true}
+
+## The portraits' frame as a 118x141 image: frame pixels opaque, the outside alpha 0.25 (drawn clear), the art
+## area alpha 0. Read once from FRAME_FROM.
+static func _frame() -> Image:
+	if _art.has("frame"):
+		return _art.frame
+	var imgs: Array[Image] = []
+	for k in FRAME_FROM:
+		var file := Backend.repo.path_join("handheld/assets/duel-portraits/%s.png" % k)
+		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
+		if img and img.get_width() == 118 and img.get_height() == 141:
+			img.convert(Image.FORMAT_RGBA8)
+			imgs.append(img)
+	var out := Image.create(118, 141, false, Image.FORMAT_RGBA8)
+	if imgs.size() < 2:
+		push_warning("DuelLook: portrait frame could not be read")
+	else:
+		for y in 141:
+			for x in 118:
+				var first := imgs[0].get_pixel(x, y)
+				if first.a < 0.5:
+					out.set_pixel(x, y, Color(0, 0, 0, 0.25))
+					continue
+				var same := true
+				for i in range(1, imgs.size()):
+					var o := imgs[i].get_pixel(x, y)
+					if absf(o.r - first.r) + absf(o.g - first.g) + absf(o.b - first.b) > 0.06:
+						same = false
+						break
+				if same:
+					out.set_pixel(x, y, Color(first, 1.0))
+	_art["frame"] = out
+	return out
 
 static var _scenes := {}
 

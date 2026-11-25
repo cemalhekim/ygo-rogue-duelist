@@ -5,7 +5,8 @@ extends DuelPromptUI
 ## the D-pad. Only legal targets take the focus; each carries the selectable rim, the focused one the gold frame, and
 ## the card panel shows it. A declares, B cancels back to the card where the engine allows it. Three cases:
 ##   "target"  the engine's attack target pick (SELECT_CARD with selection hint 549): its listed monsters.
-##   "direct"  the engine's "Attack directly?" (description 31): the opponent (yes), or "Attack a monster" in the
+##   "direct"  the engine's "Attack directly?" (description 31; web prompt "Attack your opponent's LP directly",
+##             "Confirm direct attack" / "No — choose monster"): the opponent (yes), or "No — choose monster" in the
 ##             strip under the mat's column 3, left of where any arrow to the opponent crosses it (no; the engine then asks for the monster, so the arrow never points at one it might refuse).
 ##   "declare" a direct attack that is the attacker's only option (the opponent has no monster): the arrow points at
 ##             the opponent before the Battle Phase command is sent, so it takes one confirm; B steps back.
@@ -79,8 +80,8 @@ func _moved() -> void:
 	if t.kind == "monster":
 		show_detail(t.card, DuelSession.face_up(screen.session.at(int(t.card.get("controller", 1)), DuelSession.MZONE, int(t.card.get("sequence", 0)))))
 	else:
-		screen.detail.show_card({"hidden": true, "title": "Direct attack" if t.kind == "direct" else "Attack a monster", "note": "%s · %s LP" % [DuelLook.opponent_name(), DuelLook.lp_text(screen.session.snap.get("lp", [0, 0])[1])] if t.kind == "direct" else "Choose which of the opponent's monsters to attack.", "back": ""})
-	var list: Array = [["a", "Attack directly" if t.kind == "direct" else "Attack a monster" if t.kind == "choose" else "Attack"]]
+		screen.detail.show_card({"hidden": true, "title": "Direct attack" if t.kind == "direct" else "No — choose monster", "note": "%s · %s LP" % [DuelLook.opponent_name(), DuelLook.lp_text(screen.session.snap.get("lp", [0, 0])[1])] if t.kind == "direct" else "Choose which of the opponent's monsters to attack.", "back": ""})
+	var list: Array = [["a", ("Confirm direct attack" if mode == "direct" else "Attack directly") if t.kind == "direct" else "No — choose monster" if t.kind == "choose" else "Attack"]]
 	if _code() > 0:
 		list.append(["x", "Inspect"])
 	if _can_cancel:
@@ -142,15 +143,14 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var t := _focused()
 	var title := str(info.get("notice", ""))
-	if mode == "declare" or title == "":
+	if mode != "target" or title == "":
 		title = "Attack directly?" if mode != "target" else "Choose the attack target"
 	# The arrow crosses the strip between the mat's columns 3 and 7, so the strip's words keep to its two ends: the
-	# request left (under columns 1-2), the target right (under column 8-9) unless "Attack a monster" sits there.
+	# request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
 	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-	if not targets.any(func(x): return x.kind == "choose"):
-		UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 266, STRIP.position.y + 3, 256, STRIP.size.y - 6), _status(t), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 266, STRIP.position.y + 3, 256, STRIP.size.y - 6), _status(t), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for i in targets.size():
 		if targets[i].kind != "choose":
 			draw_rim(targets[i].rect)
@@ -166,7 +166,7 @@ func _draw() -> void:
 		if targets[i].kind == "choose":
 			var b: Rect2 = targets[i].rect
 			draw_style_box(UIKit.panel(UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.2)), b)
-			UIKit.draw_block(self, UIKit.font("display"), b.grow(-6), "Attack a monster", 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+			UIKit.draw_block(self, UIKit.font("display"), b.grow(-6), "No — choose monster", 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if not t.is_empty() and t.kind != "choose":
 		_arrow(_from, _tip.value, t.kind == "direct")
 	if live() and not t.is_empty():
@@ -175,10 +175,10 @@ func _draw() -> void:
 func _status(t: Dictionary) -> String:
 	if t.is_empty():
 		return ""
+	if mode == "direct":
+		return "Attack your opponent's LP directly"
 	if t.kind == "direct":
 		return "Direct attack on %s" % DuelLook.opponent_name()
-	if t.kind == "choose":
-		return "Attack one of the opponent's monsters"
 	var c := screen.session.at(int(t.card.get("controller", 1)), DuelSession.MZONE, int(t.card.get("sequence", 0)))
 	if not DuelSession.face_up(c):
 		return "Target: a Set monster"

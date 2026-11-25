@@ -5,6 +5,8 @@ extends Modal
 ## relic's toss and the opponent's start at once. The coins flip / the dice tumble for 0.65-1.15 s, land on their
 ## results in 0.5-0.75 s, and the results show under them (HEADS / TAILS, the number) for 0.85 s (dice 1.1 s). A skips
 ## ahead: during the roll straight to the landed results, on the results to the end. Nothing else shows meanwhile.
+## Time Wizard's coin (cue `wheel`) is its roulette instead (DuelWheel): "Press A to start the wheel spin", the arrow
+## spins and stops in the result's half, the result's icon grows and shows for 1.2 s.
 
 signal done
 
@@ -26,6 +28,8 @@ var _rolling := 0.0
 var _landing := 0.0
 ## Per object: {angle (coin turn / die tilt), speed, face (die face shown while rolling)}
 var _objects: Array = []
+## Time Wizard's roulette, null for an ordinary toss.
+var wheel: DuelWheel
 
 static func play(owner: DuelScreen, cue: Dictionary) -> void:
 	if owner.closing:
@@ -43,8 +47,10 @@ func _init(owner: DuelScreen, cue: Dictionary) -> void:
 		results.append(1 if coin and int(r) != 0 else 0 if coin else clampi(int(r), 1, 6))
 	if results.is_empty():
 		results = [1 if coin else 1]
+	if coin and cue.get("wheel", false) == true:
+		wheel = DuelWheel.new(results[0] == 1)
 	var w := maxf(results.size() * (SIZE + 40.0) + 80.0, 480.0)
-	super(Vector2(w, SIZE + 150.0), "")
+	super(DuelWheel.panel_size() + Vector2(60, 0) if wheel else Vector2(w, SIZE + 150.0), "")
 	card.position = (CENTER - card.size / 2.0).round()
 	_rolling = 0.65 + randf() * 0.5
 	_landing = 0.52 + randf() * 0.24
@@ -58,7 +64,7 @@ func _init(owner: DuelScreen, cue: Dictionary) -> void:
 func _begin() -> void:
 	phase = "rolling"
 	_age = 0.0
-	Sfx.play("coinflip" if coin else "diceroll")
+	Sfx.play("coinflip" if coin and wheel == null else "diceroll")
 	_legend()
 
 func _legend() -> void:
@@ -76,11 +82,17 @@ func pad_button(name: String) -> void:
 			_settle_now()
 			phase = "result"
 			# The landed result still shows for 0.6 s (A again ends it at once).
-			_age = (0.85 if coin else 1.1) - 0.6
+			_age = _hold() - 0.6
 		"result":
 			_finish()
 
+## How long the landed result shows (web: coins 0.85 s, dice 1.1 s, the wheel 1.2 s).
+func _hold() -> float:
+	return 1.2 if wheel else 0.85 if coin else 1.1
+
 func _settle_now() -> void:
+	if wheel:
+		wheel.land()
 	for i in _objects.size():
 		_objects[i].angle = _rest(i)
 
@@ -103,6 +115,14 @@ func _process(dt: float) -> void:
 		_finish()
 		return
 	_age += dt
+	if wheel and phase == "rolling":
+		wheel.step(_age)
+		if _age >= wheel.duration:
+			wheel.land()
+			phase = "result"
+			_age = 0.0
+			Pad.rumble(0.3, 0.2, 0.08)
+		return
 	match phase:
 		"rolling":
 			for o in _objects:
@@ -136,7 +156,7 @@ func _process(dt: float) -> void:
 				_age = 0.0
 				Pad.rumble(0.3, 0.2, 0.08)
 		"result":
-			if _age >= (0.85 if coin else 1.1):
+			if _age >= _hold():
 				_finish()
 
 ## web .toss-start / the toss overlay: the field dims behind the panel; the rail, the card panel and the bar stay.
@@ -144,7 +164,12 @@ func _draw() -> void:
 	draw_rect(FIELD, Color("071822", 0.6 * clampf(_shown.value, 0.0, 1.0)))
 
 func _draw_card_frame() -> void:
-	card.draw_style_box(UIKit.panel(Color("102732", 0.96), 14, Color("efca79")), Rect2(Vector2.ZERO, card.size))
+	card.draw_style_box(UIKit.panel(Color("102732", 0.96), 14, Color(1, 1, 1, 0.16)), Rect2(Vector2.ZERO, card.size))
+	if wheel:
+		wheel.draw(card, card.size.x / 2.0, 24.0, phase in ["result", "over"])
+		if phase == "start":
+			UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 58, card.size.x - 40, 48), "Press A to start the wheel spin", 28, Color("ffdf81"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		return
 	var f := UIKit.font("display")
 	for i in results.size():
 		var c := Vector2(card.size.x / 2.0 + (i - (results.size() - 1) / 2.0) * (SIZE + 40.0), 30.0 + SIZE / 2.0)

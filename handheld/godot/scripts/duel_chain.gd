@@ -7,7 +7,10 @@ extends Control
 ## the web's hold) forces a response window ("Always chain (held)"), and the prompt it was held on stays offered after
 ## the release (web heldChainPrompt); holding B skips one ("No chain" while held). When the mode would pass a window
 ## in the opponent's turn while you hold a card that could answer, the web waits its manual response window
-## (setting manualResponseWindow): your cards that can respond glow, A opens the response window with them, B passes.
+## (setting manualResponseWindow; on the pad at least 1 s, controller ruling): your cards that can respond glow for the
+## whole window, A opens the response window with them, B passes at once. An A pressed while the cues leading into
+## that window played counts as asking to respond. Holds and those presses are only armed while the duel runs
+## without you (the opponent acts, your answer resolves); on your own prompt A and B do their normal jobs only.
 ## The web keeps the mode in memory for the session (it is not part of the saved settings), so does this.
 
 const MODES := ["sometimes", "never", "always"]
@@ -26,6 +29,11 @@ var held_prompt := -1
 var window := false
 var _pressed := {"a": -1, "b": -1}
 var _window_choice := ""
+## When the cues of the duel loop's current step began (DuelFlow), and when A was last pressed while the duel ran.
+var lead_from := 0
+var _lead_a := -1
+## The pad's floor for the manual response window (controller ruling), in seconds.
+const WINDOW_FLOOR := 1.0
 var _t := 0.0
 
 func _init(owner: DuelScreen) -> void:
@@ -47,6 +55,11 @@ func held(name: String) -> bool:
 
 ## The mode the duel loop asks playerPlan with for the prompt `serial`: "always" while A is held (or for the prompt it
 ## was released on), "off" while B is held (only a forced window shows), else the chosen mode.
+## The chain window for prompt `serial` opens because you asked to respond (A held, or pressed into the window):
+## it then starts on the first card to activate rather than on the decline.
+func asked(serial: int) -> bool:
+	return held("a") or held_prompt == serial
+
 func plan_mode(serial: int) -> String:
 	if held("a") or held_prompt == serial:
 		return "always"
@@ -58,7 +71,10 @@ func plan_mode(serial: int) -> String:
 ## duel. True when the press was Select's.
 func pad_button(name: String) -> bool:
 	if name in ["a", "b"]:
-		_pressed[name] = Time.get_ticks_msec()
+		var running := screen.busy and screen.modals.is_empty() and screen.flow.started and not screen.ending.active()
+		_pressed[name] = Time.get_ticks_msec() if running else -1
+		if running and name == "a":
+			_lead_a = Time.get_ticks_msec()
 		if window:
 			_window_choice = "respond" if name == "a" else "pass"
 	if name == "select" and screen.modals.is_empty() and not screen.ending.active() and not screen.peek.open and screen.flow.started:
@@ -79,13 +95,18 @@ func pad_release(name: String) -> void:
 ## web manual response window: for `seconds` your cards that can answer `m` glow. "respond" (A pressed or held, the
 ## prompt then stays offered), "pass" (B) or "timeout".
 func response_window(seconds: float, m: Dictionary) -> String:
+	if _lead_a >= lead_from and lead_from > 0:
+		print("duel: response window respond (A pressed during the cues before it)")
+		return "respond"
 	window = true
 	_window_choice = ""
 	_glow(m, true)
 	screen._update_legend()
-	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var until := Time.get_ticks_msec() + int(maxf(seconds, WINDOW_FLOOR) * 1000.0)
 	while Time.get_ticks_msec() < until and _window_choice == "" and not held("a") and not screen.closing:
 		await screen.wait(0.02)
+		# Nothing else may take the glow away while the window is open.
+		_glow(m, true)
 	var out := _window_choice if _window_choice != "" else ("respond" if held("a") else "timeout")
 	window = false
 	_glow(m, false)

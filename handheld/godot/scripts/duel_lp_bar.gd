@@ -15,14 +15,16 @@ const ENEMY_PORTRAIT := Rect2(1810, 150, 104, 212)
 ## Face slots (a portrait's own 118x141) under the bar's outer ends, and the full-body figures' boxes: yours between
 ## the opponent's Banished pile (ends y 434) and the top of your hand at its widest (a full fanned hand reaches x 540,
 ## a lifted card y 780), left of your Extra Deck (x 712); theirs under their face,
-## right of their Extra Deck (x 1668) and above your Banished pile (y 490). Figures stand on the box's bottom.
+## right of their Extra Deck (x 1668), above the prompt strip (y 434). Their face slot ends at x 1902, so the
+## focus frame of a direct attack aimed at it stays on the stage. Figures stand on the box's bottom.
 const OWN_FACE := Rect2(462, 70, 118, 141)
-const ENEMY_FACE := Rect2(1798, 70, 118, 141)
+const ENEMY_FACE := Rect2(1784, 70, 118, 141)
 const OWN_FIGURE := Rect2(464, 440, 240, 336)
-const ENEMY_FIGURE := Rect2(1682, 220, 234, 264)
+const ENEMY_FIGURE := Rect2(1682, 220, 234, 210)
 
 var session: DuelSession
 var lp: Array[Spring] = [Spring.new(0.0, 120.0, 18.0), Spring.new(0.0, 120.0, 18.0)]
+var _from: Array = [0.0, 0.0]
 var _own_name := ""
 var _enemy_name := ""
 var _own_sprite: Texture2D
@@ -52,7 +54,7 @@ func refresh(instant: bool = false) -> void:
 	_figures = [DuelLook.art(own, "figure"), DuelLook.art(opp, "figure")]
 	var values: Array = session.snap.get("lp", [0, 0])
 	for p in 2:
-		lp[p].target = float(values[p]) if p < values.size() else 0.0
+		_aim(p, float(values[p]) if p < values.size() else 0.0)
 		if instant:
 			lp[p].value = lp[p].target
 	_turn = session.display_turn()
@@ -65,7 +67,21 @@ func refresh(instant: bool = false) -> void:
 
 ## An LP cue: that bar counts to the new value before the snapshot is read again.
 func count_to(p: int, value: int) -> void:
-	lp[p].target = float(maxi(0, value))
+	_aim(p, float(maxi(0, value)))
+
+## A new LP target: the count starts from the number shown now, and never shows one outside the way there.
+func _aim(p: int, value: float) -> void:
+	if value != lp[p].target:
+		_from[p] = _shown(p)
+	lp[p].target = value
+
+## The LP number to show: the spring's value kept between where the count started and its target (its overshoot
+## never shows a number the engine did not give), exactly the target once within 0.5.
+func _shown(p: int) -> float:
+	var s: Spring = lp[p]
+	if absf(s.value - s.target) < 0.5:
+		return s.target
+	return clampf(s.value, minf(_from[p], s.target), maxf(_from[p], s.target))
 
 ## A turn cue: the counter moves on before the snapshot is read again.
 func next_turn() -> void:
@@ -78,6 +94,9 @@ func _process(dt: float) -> void:
 		if not s.settled():
 			s.step(dt)
 			moving = true
+			if absf(s.value - s.target) < 0.5 and absf(s.velocity) < 1.0:
+				s.value = s.target
+				s.velocity = 0.0
 	if moving or _dirty:
 		_dirty = false
 		queue_redraw()
@@ -95,8 +114,8 @@ func _draw() -> void:
 	var enemy_r := Rect2(turn_r.end.x, 0, half, BAR.size.y)
 	var mine := _countdowns.filter(func(c): return c.mine).size()
 	var theirs := _countdowns.size() - mine
-	_life(own_r, Color("568ee5"), Color("1b3d7c"), Color("80b2e4"), _own_name, DuelLook.lp_text(roundi(lp[0].value)), false, mine * 90.0)
-	_life(enemy_r, Color("bc4f65"), Color("60112d"), Color("c96777"), _enemy_name, DuelLook.lp_text(roundi(lp[1].value)), true, theirs * 90.0)
+	_life(own_r, Color("568ee5"), Color("1b3d7c"), Color("80b2e4"), _own_name, DuelLook.lp_text(roundi(_shown(0))), false, mine * 90.0)
+	_life(enemy_r, Color("bc4f65"), Color("60112d"), Color("c96777"), _enemy_name, DuelLook.lp_text(roundi(_shown(1))), true, theirs * 90.0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("16375c")
 	sb.set_border_width_all(3)

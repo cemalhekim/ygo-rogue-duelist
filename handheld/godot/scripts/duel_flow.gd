@@ -62,6 +62,7 @@ func _wait(seconds: float) -> void:
 func _run(player_action: bool) -> void:
 	running = true
 	while is_instance_valid(screen) and not ended:
+		screen.chain.lead_from = Time.get_ticks_msec()
 		var cues = await Backend.duel("takeCues")
 		await screen.motion.play(cues if cues is Array else [], player_action)
 		player_action = false

@@ -11,9 +11,8 @@ const PANEL := Rect2(300, 60, 1320, 900)
 const LIST := Rect2(340, 430, 1240, 400)
 const ROW_H := 40.0
 const PER_COLUMN := 10
-## Engine win reasons (ocgcore WIN_REASON_*: 0 surrender, 1 LP, 2 Deck out, 3 a card's goal, 0x10+ the named
-## special-win cards), worded for the result's head.
-const REASONS := {0: "Surrendered", 1: "Life Points reached 0", 2: "No cards left to draw", 3: "Card effect", 0x10: "Exodia the Forbidden One", 0x11: "Final Countdown", 0x12: "Vennominaga the Deity of Poisonous Snakes", 0x13: "Holactie the Creator of Light", 0x14: "Exodius the Ultimate Forbidden Lord", 0x15: "Destiny Board", 0x16: "Last Turn", 0x17: "Number 88: Gimmick Puppet of Leo", 0x18: "Number C88: Gimmick Puppet Disaster Leo", 0x19: "Jackpot 7", 0x1a: "Relay Soul", 0x1b: "Ghostrick Angel of Mischief", 0x1c: "Phantasm Spiral Assault", 0x1d: "FA Dawn Dragster"}
+## The web's win-reason texts (victory-reasons.js, keyed by ocgcore's win reason), read from the shipped file.
+static var _reasons := {}
 
 ## {won, reason, turn, lp: [own, theirs], names: [own, theirs], gold, deck_min, bests: [], rows: [{label, value, note,
 ## secret, header}], failed: text or "", debug: text or ""}
@@ -21,6 +20,8 @@ var data: Dictionary = {}
 var page := 0
 ## The panel: the full one when a win lists rewards, a shorter one for a loss or a note.
 var panel := PANEL
+## The reward list's top: right under the coin total, lower when personal bests take a line.
+var list_top := LIST.position.y
 var button: GameButton
 var _shown := Spring.new(0.0, 170.0, 19.0)
 var _t := 0.0
@@ -29,6 +30,9 @@ func _init(result: Dictionary) -> void:
 	data = result
 	if not (data.get("won", false) and not (data.get("rows", []) as Array).is_empty() and str(data.get("failed", "")) == "" and str(data.get("debug", "")) == ""):
 		panel = Rect2(PANEL.position.x, 250, PANEL.size.x, 540)
+	if (data.get("bests", []) as Array).is_empty() and panel == PANEL:
+		list_top -= 44.0
+		panel = Rect2(PANEL.position.x, PANEL.position.y, PANEL.size.x, PANEL.size.y - 44.0)
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button = GameButton.make("Try again" if str(data.get("failed", "")) != "" else "Continue", Vector2(panel.get_center().x - 170, panel.end.y - 96), Vector2(340, 70))
@@ -71,10 +75,20 @@ static func reward_rows(run: Dictionary) -> Array:
 		out += bonuses
 	return out
 
+## victory-reasons.js: `export const victoryReasons={...};` — the object is JSON, parsed once.
+static func reasons() -> Dictionary:
+	if _reasons.is_empty():
+		var text := FileAccess.get_file_as_string(Backend.asset("victory-reasons.js"))
+		var at := text.find("{")
+		var parsed = JSON.parse_string(text.substr(at, text.rfind("}") - at + 1)) if at >= 0 else null
+		_reasons = parsed if parsed is Dictionary else {"_": ""}
+	return _reasons
+
+## The web's text for the duel's end: its win reason (a surrender, which ends with no engine result, is reason 0);
+## a reason the table does not know shows nothing (the web names none).
 static func reason_text(winner: int, fin: Variant) -> String:
-	if not fin is Dictionary:
-		return "Surrendered" if winner != 0 else "Duel won"
-	return str(REASONS.get(int(fin.get("reason", 0)), "Card effect"))
+	var code := int(fin.get("reason", 0)) if fin is Dictionary else 0
+	return str(reasons().get(str(code), ""))
 
 func pages() -> int:
 	var rows: Array = data.get("rows", [])
@@ -102,7 +116,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var won: bool = data.get("won", false)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.05, 0.78))
-	draw_style_box(UIKit.panel(Color("0d2029"), 22, Color("ffe08a") if won else Color("ff6b6b")), panel)
+	draw_style_box(UIKit.panel(Color("0d2029"), 22, Color(1, 1, 1, 0.16) if won else Color("ff6b6b", 0.55)), panel)
 	var df := UIKit.font("display")
 	var tf := UIKit.font("text")
 	var cx := panel.get_center().x
@@ -110,7 +124,7 @@ func _draw() -> void:
 	UIKit.draw_outlined(self, df, "VICTORY" if won else "DEFEAT", cx, 150 + dy, 1000, 96, Color("ffe08a") if won else Color(1.0, 0.36, 0.33), 96)
 	var names: Array = data.get("names", ["", ""])
 	var lp: Array = data.get("lp", [0, 0])
-	var head := "%s · Turn %d" % [str(data.get("reason", "")), int(data.get("turn", 0))]
+	var head := ("%s · " % str(data.reason) if str(data.get("reason", "")) != "" else "") + "Turn %d" % int(data.get("turn", 0))
 	UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, 172 + dy, PANEL.size.x - 80, 40), head, 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 20)
 	var lps := "%s  %s LP     ·     %s  %s LP" % [str(names[0]), DuelLook.lp_text(lp[0]), str(names[1]), DuelLook.lp_text(lp[1])]
 	UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, 216 + dy, PANEL.size.x - 80, 36), lps, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
@@ -150,7 +164,7 @@ func _draw_rows() -> void:
 	for k in range(first, mini(rows.size(), first + PER_COLUMN * 2)):
 		var i := k - first
 		var r: Dictionary = rows[k]
-		var box := Rect2(LIST.position.x + (i / PER_COLUMN) * (col_w + 40.0), LIST.position.y + (i % PER_COLUMN) * ROW_H, col_w, ROW_H - 4)
+		var box := Rect2(LIST.position.x + (i / PER_COLUMN) * (col_w + 40.0), list_top + (i % PER_COLUMN) * ROW_H, col_w, ROW_H - 4)
 		draw_rect(box, Color(1, 1, 1, 0.07 if r.header else 0.03))
 		var value := "%s%d" % ["+" if int(r.value) > 0 else "", int(r.value)]
 		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
@@ -163,4 +177,4 @@ func _draw_rows() -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(tf, Vector2(LIST.end.x - w, LIST.end.y + 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+		draw_string(tf, Vector2(LIST.end.x - w, list_top + LIST.size.y + 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
