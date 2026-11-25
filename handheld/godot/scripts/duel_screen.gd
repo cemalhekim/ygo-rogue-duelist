@@ -35,6 +35,7 @@ var chain: DuelChain
 var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
+var _has_focus := false
 var _toast: Toast
 var _bg: DuelBackdrop
 var _frame: Control
@@ -244,6 +245,8 @@ func _apply_focus(instant: bool = false) -> void:
 	hand.focus = focus.hand_index() if not busy else -1
 	hand.layout()
 	var it := focus.current()
+	# The frame draws from this every frame (no rebuilding of the focus list while idle).
+	_has_focus = not it.is_empty()
 	if it.is_empty():
 		_update_legend()
 		return
@@ -397,7 +400,7 @@ func _pop(m: Modal) -> void:
 	_update_legend()
 
 func _draw_frame() -> void:
-	if not _live() or focus.current().is_empty() or _in.value < 0.6:
+	if not _live() or not _has_focus or _in.value < 0.6:
 		return
 	UIKit.draw_focus(_frame, Rect2(_frame_pos.value, _frame_size.value), 8.0, _t)
 
