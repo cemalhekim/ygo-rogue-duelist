@@ -49,7 +49,7 @@ func show_card(what: Dictionary) -> void:
 	var code := int(what.get("code", 0))
 	_card = Game.card(code) if code > 0 and not what.get("hidden", false) else {}
 	var back := str(what.get("back", DuelLook.CARD_BACK))
-	_art = (Backend.texture(back) if back != "" else null) if _card.is_empty() else Backend.texture(Game.card_image(code))
+	_art = (Backend.texture(back) if back != "" else null) if _card.is_empty() else Game.card_texture(code)
 	if _art == null and not _card.is_empty():
 		_art = Backend.texture(DuelLook.CARD_BACK)
 	if what.get("info", false):

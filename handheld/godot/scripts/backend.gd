@@ -172,6 +172,9 @@ var _textures := {}
 func register_texture(rel: String, tex: Texture2D) -> void:
 	_textures[rel] = tex
 
+func forget_texture(rel: String) -> void:
+	_textures.erase(rel)
+
 func has_texture(rel: String) -> bool:
 	return _textures.has(rel)
 

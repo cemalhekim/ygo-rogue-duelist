@@ -99,7 +99,7 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		var c: Dictionary = shown[i]
 		var cell := Rect2(grid.position + Vector2((i % COLS) * (w + gap), (i / COLS) * (h + gap)), Vector2(w, h))
 		var public := DuelSession.face_up(c) or int(c.get("location", 0)) == DuelSession.GRAVE
-		var tex := Backend.texture(Game.card_image(int(c.get("code", 0)))) if public else null
+		var tex := Game.card_texture(int(c.get("code", 0))) if public else null
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))

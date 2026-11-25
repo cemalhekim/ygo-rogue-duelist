@@ -61,7 +61,7 @@ func set_face(card_code: int, up: bool, back: String) -> void:
 	face_up = up
 	back_path = back
 	_back = Backend.texture(back)
-	_face = Backend.texture(Game.card_image(code)) if code > 0 else null
+	_face = Game.card_texture(code) if code > 0 else null
 	if _face == null:
 		_face = _back
 	if shown_before != null and side_before != _side_path():

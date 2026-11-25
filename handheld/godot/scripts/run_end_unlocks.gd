@@ -80,7 +80,7 @@ func _draw_variant(box: Rect2) -> void:
 	var x := box.position.x + 20
 	for name in (alt.get("cards", []) as Array).slice(0, 3):
 		var c := Game.card_named(str(name))
-		var tex := Backend.texture(Game.card_image(int(c.get("id", 0)))) if not c.is_empty() else null
+		var tex := Game.card_texture(int(c.get("id", 0))) if not c.is_empty() else null
 		if tex:
 			draw_texture_rect(tex, Rect2(x, box.position.y + 108, 100, 146), false)
 			x += 112

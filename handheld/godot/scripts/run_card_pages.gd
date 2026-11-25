@@ -79,7 +79,7 @@ static func _deck(ci: CanvasItem, deck: Dictionary, area: Rect2, k: float) -> vo
 					var ox := area.position.x + (area.size.x - (in_row * cw + (in_row - 1) * g)) / 2.0
 					var r := Rect2(ox + (i % cols) * (cw + g), y + row * (ch + g), cw, ch)
 					ci.draw_rect(r, Color(Color("0b1820"), k))
-					var tex := Backend.texture(Game.card_image(int(list[i])))
+					var tex := Game.card_texture(int(list[i]))
 					if tex:
 						ci.draw_texture_rect(tex, r, false, Color(1, 1, 1, k))
 				y += ceili(list.size() / float(cols)) * (ch + g) + split - g
@@ -92,7 +92,7 @@ static func _defeat(ci: CanvasItem, o: Dictionary, r: Rect2, k: float) -> void:
 	var tx := r.position.x + 24
 	if int(o.card) != 0:
 		var slot := Rect2(r.position.x + 22, r.position.y + 70, 170, 248)
-		var tex := Backend.texture(Game.card_image(int(o.card)))
+		var tex := Game.card_texture(int(o.card))
 		if tex:
 			ci.draw_texture_rect(tex, slot, false, Color(1, 1, 1, k))
 		tx = slot.end.x + 22

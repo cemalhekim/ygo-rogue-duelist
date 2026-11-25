@@ -83,6 +83,9 @@ func sync_random() -> void:
 		return
 	if wanted.split(":")[0] != _random_key.split(":")[0] or wanted == "":
 		_drop_random()
+		# Another run numbers its cards from the same first id: none of the old pictures may show on its cards.
+		if _faces:
+			_faces.clear()
 	if wanted == "":
 		return
 	var reply = await Backend.campaign("random-cards")
@@ -105,13 +108,27 @@ func _drop_random() -> void:
 	random_cards = []
 	_random_key = ""
 
-## A card's picture: a randomized card shows its art donor's scan (web: until its own picture is drawn).
+## The one place every screen gets a card's picture from (a path for Backend.texture): the scan, or for a randomized
+## card its own composed picture (RandomCardFace, web randomized-card-art.js), made on first request and kept for the
+## run. Face-down and unknown cards never come here with a real id.
 func card_image(id: int) -> String:
 	var c := card(id)
-	var randomized = c.get("randomized")
-	if randomized is Dictionary and randomized.get("art_from") != null:
-		return "assets/cards/%d.jpg" % int(randomized.art_from)
+	if c.get("randomized") is Dictionary and c.get("data") is Dictionary:
+		return faces().face_path(id, c)
 	return "assets/cards/%d.jpg" % id
+
+## The card's picture as a texture (card_image through Backend.texture); null when the card has none.
+func card_texture(id: int) -> Texture2D:
+	return Backend.texture(card_image(id))
+
+var _faces: RandomCardFace
+
+func faces() -> RandomCardFace:
+	if _faces == null:
+		_faces = RandomCardFace.new()
+		_faces.name = "RandomCardFaces"
+		add_child.call_deferred(_faces)
+	return _faces
 
 ## web announceSleeves: a sleeve unlocked by anything the player did (not loading, importing or picking a slot) gets
 ## "Card sleeve unlocked: <name>".

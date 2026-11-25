@@ -52,7 +52,7 @@ func setup(pool_index: int, id: int, at: Vector2, w: float) -> DeckTile:
 	modulate.a = 0.0
 	appear.target = 1.0
 	_art = TextureRect.new()
-	_art.texture = Backend.texture(Game.card_image(id))
+	_art.texture = Game.card_texture(id)
 	if _art.texture == null:
 		_art.texture = Backend.texture("assets/card-back.jpg")
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

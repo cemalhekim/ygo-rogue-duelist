@@ -82,7 +82,7 @@ func _build_loadout() -> void:
 	for n in data.get("cards", []):
 		var card := Game.card_named(str(n))
 		if not card.is_empty():
-			cards.append(Backend.texture("assets/cards/%d.jpg" % int(card.id)))
+			cards.append(Game.card_texture(int(card.id)))
 
 func _build_relic() -> void:
 	var relic := str(data.get("starting_relic", "none"))

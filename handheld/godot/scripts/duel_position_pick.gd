@@ -21,7 +21,7 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 		if c is Dictionary and c.get("response") is Dictionary:
 			options.append({"label": str(c.get("label", "")), "response": c.response, "position": int(c.response.get("position", 1))})
 	code = int(prompt.get("code", 0))
-	_face = Backend.texture(Game.card_image(code)) if code > 0 else null
+	_face = Game.card_texture(code) if code > 0 else null
 	_back = Backend.texture(DuelLook.back_for(0))
 	if code > 0:
 		owner.detail.show_card({"code": code, "live": {}})

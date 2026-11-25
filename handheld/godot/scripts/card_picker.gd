@@ -67,7 +67,7 @@ func empty_text() -> String:
 func draw_result(i: int, r: Rect2, _t: float) -> void:
 	var id := int(results[i])
 	if not _tex.has(id):
-		_tex[id] = Backend.texture(Game.card_image(id))
+		_tex[id] = Game.card_texture(id)
 	var tex: Texture2D = _tex[id]
 	if tex:
 		card.draw_texture_rect(tex, r, false)
