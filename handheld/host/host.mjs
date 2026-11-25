@@ -16,7 +16,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid, announceCards, activationReason, ensureFusionCue} from './duel_extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +28,7 @@ const toJson = value => JSON.stringify(value, (_k, v) => (typeof v === 'bigint' 
 const readJson = rel => JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8').replace(/^﻿/, ''));
 
 // ---- campaign (CPython) ----
-const py = spawn(python, ['-u', path.join(here, 'campaign_host.py')], {stdio: ['pipe', 'pipe', 'inherit'], env: process.env});
+const py = spawn(python, ['-u', path.join(here, 'campaign_host.py')], {stdio: ['pipe', 'pipe', 'inherit'], env: process.env, windowsHide: true});
 py.on('exit', code => { log('campaign process exited', code); process.exit(1); });
 const waiting = new Map();
 let nextPy = 0;
@@ -48,7 +48,7 @@ const campaign = (action, value) => new Promise((resolve, reject) => {
 let duel = null;
 async function engine() {
   if (duel) return duel;
-  const {MobileDuel} = await import(path.join(repo, 'android/web/duel.js'));
+  const {MobileDuel} = await import(pathToFileURL(path.join(repo, 'android/web/duel.js')).href);
   // The same card list the web builds its engine from (mobile.js startDuel: content.cards plus the tokens), so names,
   // texts and the CPU's reading of them match the web.
   const content = readJson('android/web/content.json');

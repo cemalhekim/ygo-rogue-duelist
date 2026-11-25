@@ -14,6 +14,7 @@ extends Node
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   decodes             prints how many card picture decode jobs have started (also printed at quit)
+##   device              prints the OS, GPU, window, screen and refresh rate, vsync, audio driver and controllers
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
 ##   framewatch:on / framewatch:off  prints the longest frame between the two (and how many took over 20 ms)
@@ -144,6 +145,16 @@ func _ready() -> void:
 		elif step == "framewatch:off":
 			get_tree().process_frame.disconnect(_frame_tick)
 			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
+		elif step == "device":
+			# What the build runs on: OS, renderer, GPU, window, the controllers Godot sees and the audio driver.
+			var pads := []
+			for id in Input.get_connected_joypads():
+				pads.append("%d %s (%s)" % [id, Input.get_joy_name(id), Input.get_joy_guid(id)])
+			print("probe: device %s, %s %s, %s, window %s mode %d, screen %s scale %.2f at %.0f Hz (vsync %d, max fps %d), audio %s, controllers %s" % [
+				OS.get_name(), RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_name(),
+				RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size(), DisplayServer.window_get_mode(),
+				DisplayServer.screen_get_size(), DisplayServer.screen_get_scale(), DisplayServer.screen_get_refresh_rate(),
+				DisplayServer.window_get_vsync_mode(), Engine.max_fps, AudioServer.get_driver_name(), pads])
 		elif step == "decodes":
 			print("probe: %d card picture decode job(s) started so far" % Backend.cards.decodes)
 		elif step == "texmem":

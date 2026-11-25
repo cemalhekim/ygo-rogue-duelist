@@ -24,7 +24,14 @@ var _next := 0
 func _ready() -> void:
 	repo = _find_repo()
 	OS.set_environment("YGO_SAVES", _saves_dir())
+	# A packaged build carries its own Node and Python (runtime\node\node.exe, runtime\python\python.exe next to the .exe);
+	# the host finds that Python through YGO_PYTHON. An environment override and the checkout's PATH lookup still win.
+	var python := _bundled("runtime/python/python.exe")
+	if OS.get_environment("YGO_PYTHON") == "" and python != "":
+		OS.set_environment("YGO_PYTHON", python)
 	var node := OS.get_environment("YGO_NODE")
+	if node == "":
+		node = _bundled("runtime/node/node.exe")
 	if node == "":
 		node = repo.path_join("runtime/ai/node.exe") if OS.get_name() == "Windows" and FileAccess.file_exists(repo.path_join("runtime/ai/node.exe")) else "node"
 	# The host prints "READY <port> <token>" once it listens; connecting earlier is refused (and macOS reports the refused
@@ -89,6 +96,11 @@ func _find_repo() -> String:
 	if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(packaged):
 		return packaged
 	return ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
+
+## A file of the packaged build next to the executable ("" in the editor, a checkout run or when it is missing).
+func _bundled(rel: String) -> String:
+	var file := OS.get_executable_path().get_base_dir().path_join(rel)
+	return file if not OS.has_feature("editor") and FileAccess.file_exists(file) else ""
 
 ## The saves root (YGO_SAVES, else the user data folder's saves): every game and probe run has its own.
 func saves_dir() -> String:

@@ -10,6 +10,7 @@ from pathlib import Path
 REPO=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(REPO),str(REPO/'android')]
 os.chdir(REPO)
+(REPO/'runtime/puzzles').mkdir(parents=True,exist_ok=True)  # the campaign writes each duel's puzzle there; a packaged game folder starts without it
 import storage
 if os.environ.get('YGO_SAVES'):
  storage.ROOT=Path(os.environ['YGO_SAVES']);storage.ROOT.mkdir(parents=True,exist_ok=True)

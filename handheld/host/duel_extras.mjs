@@ -3,13 +3,14 @@
 // engine object through the method allowlist.
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // The web's content.cards (mobile.js iconChoices(kind, content.cards, …)), read once.
 let contentList = null;
 const contentCards = () => (contentList ??= JSON.parse(fs.readFileSync(path.join(repo, 'android/web/content.json'), 'utf8').replace(/^\uFEFF/, '')).cards);
-const web = rel => import(path.join(repo, 'android/web', rel));
+// A file URL: Node on Windows refuses a bare C:\ path in import().
+const web = rel => import(pathToFileURL(path.join(repo, 'android/web', rel)).href);
 
 // mobile.js encode / decode: a duel answer keeps its BigInt values (ANNOUNCE_RACE races, …) as "123n" strings, so the
 // client echoes and saves exactly what the web saves, and the engine gets BigInt back.
