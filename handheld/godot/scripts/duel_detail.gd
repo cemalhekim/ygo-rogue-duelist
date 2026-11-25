@@ -157,7 +157,7 @@ func _layout_text() -> void:
 		_text = full
 		return
 	truncated = true
-	_text_fs = 18
+	_text_fs = UIKit.T_S
 	var room := box.y - 40.0
 	var words := full.split(" ")
 	var lo := 0
@@ -256,7 +256,7 @@ func _draw_sources(at: Vector2, draw := true) -> int:
 	var f := UIKit.font("text")
 	for src in _sources:
 		var label := str(src.amount)
-		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 8.0 if label != "" else 0.0)
+		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 8.0 if label != "" else 0.0)
 		if x > at.x and x + w > AREA.size.x - PAD:
 			x = at.x
 			y += SOURCE_LINE

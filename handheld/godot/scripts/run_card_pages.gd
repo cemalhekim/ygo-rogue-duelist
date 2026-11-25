@@ -156,10 +156,11 @@ static func _relics(ci: CanvasItem, relics: Array, curses: Array, area: Rect2, w
 
 static func _badge(ci: CanvasItem, c: Vector2, radius: float, text: String, fill: Color, ink: Color) -> void:
 	PixelDraw.disc(ci, c, radius, fill)
-	var f := UIKit.font("display")
-	var fs := 20 if radius >= 14 else 18
+	# The body face at 22 (cap 14 px): the display face has no on-grid size this small.
+	var f := UIKit.font("text")
+	var fs := UIKit.T_S
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	ci.draw_string(f, Vector2(c.x - w / 2.0, c.y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	ci.draw_string(f, Vector2(roundf(c.x - w / 2.0), c.y + 7.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 ## web curseStrip: a line, then one tile per curse (rows when they do not fit one), "×n" on stacked ones. Returns the
 ## height it takes from the bottom of `area`.

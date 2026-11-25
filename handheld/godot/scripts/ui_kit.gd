@@ -55,15 +55,19 @@ const PX := 3.0
 ## Pixel fonts (SIL OFL, handheld/godot/fonts; patched copies "Jersey 10 HH" / "Pixelify Sans HH" built by
 ## fonts/src/patch_fonts.py): Jersey 10 for headings and numbers, Pixelify Sans for body, card text and names. FreeType rasterises every used size directly (no anti-aliasing, no hinting, whole-pixel positions, no
 ## system fallback) at whole multiples of the face's design grid, so a font pixel is a hard-edged square of 2 or 3
-## stage px (never a scaled, filtered texture): text 22 / 33 / 44, display 37 / 56 / 75 / 93. The smallest step of
-## each face (22, 37) uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole multiple.
-const FACES := {"display": ["res://fonts/Jersey10HH.ttf", 18.6667], "text": ["res://fonts/PixelifySansHH.ttf", 11.0]}
+## stage px (never a scaled, filtered texture). Size ladders (font px per stage px in brackets):
+##   body    Pixelify Sans HH, 11 font pixels per em: 22 (2), 33 (3), 44 (4), 55 (5) …
+##   display Jersey 10 HH, 20 font pixels per em (unitsPerEm rescaled by patch_fonts.py): 40 (2), 60 (3), 80 (4), 100 (5) …
+## The smallest step of each face (22, 40) uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole
+## multiple. Oversampling is off (FontFile.oversampling = 1.0, here and in the .import files), so a size is rasterised
+## exactly once at that size whatever the window scale.
+const FACES := {"display": ["res://fonts/Jersey10HH.ttf", 20.0], "text": ["res://fonts/PixelifySansHH.ttf", 11.0]}
 const T_S := 22
 const T_M := 33
 const T_L := 44
-const D_S := 37
-const D_M := 56
-const D_L := 75
+const D_S := 40
+const D_M := 60
+const D_L := 80
 
 static var _fonts := {}
 static var _em := {}
@@ -77,13 +81,15 @@ static func font(name: String) -> Font:
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	f.generate_mipmaps = false
 	f.allow_system_fallback = false
+	# 0.0 would mean "use the global / viewport oversampling": pin it to 1 (no oversampled rasters).
+	f.oversampling = 1.0
 	# No fallback font: the symbols the game draws as text (★ ☆ ♥ → ◷ ✦ ⛓ ⌫ ↻ ✕ ● ∞ α ≥ Ω ▏) are part of both faces,
 	# drawn on each face's own pixel grid by fonts/src/patch_fonts.py.
 	_fonts[name] = f
 	_em[f] = spec[1]
 	return f
 
-## A pixel font's design grid in px per em (0 for any other font): Jersey 10 is 18.67 px, Pixelify Sans 11.
+## A pixel font's design grid in font pixels per em (0 for any other font): Jersey 10 HH 20, Pixelify Sans HH 11.
 static func em(f: Font) -> float:
 	if f is FontVariation:
 		f = (f as FontVariation).base_font
@@ -226,7 +232,7 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 ## the text at the top of the box instead of centring it (card text); `smallest` is the size it never shrinks below.
 static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false, smallest: int = 12) -> void:
 	var fs := fit_block(f, text, rect.size, start, smallest)
-	# The display face's smallest step is 38: a heading that still does not fit goes to the body face.
+	# The display face's smallest step is 40: a heading that still does not fit goes to the body face.
 	if em(f) == FACES.display[1] and not _block_fits(f, text, rect.size, fs):
 		f = font("text")
 		fs = fit_block(f, text, rect.size, T_M, smallest)

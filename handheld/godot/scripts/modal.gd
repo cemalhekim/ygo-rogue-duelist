@@ -87,8 +87,8 @@ func _draw_card_frame() -> void:
 	card.draw_string(one[0], Vector2(roundf((card.size.x - w) / 2.0), 66), one[2], HORIZONTAL_ALIGNMENT_LEFT, -1, one[1], UIKit.TEXT)
 	draw_card(_t)
 	if step_text != "":
-		var sw := f.get_string_size(step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-		card.draw_string(f, Vector2(card.size.x - 36 - sw, 56), step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.MUTED)
+		var sw := f.get_string_size(step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		card.draw_string(f, Vector2(card.size.x - 36 - sw, 56), step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.MUTED)
 	if status != "":
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(40, card.size.y - 50, card.size.x - 80, 36), status, 24, UIKit.NAME)
 

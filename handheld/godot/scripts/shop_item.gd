@@ -145,7 +145,7 @@ func _draw_owned() -> void:
 	var text := str(n)
 	var full: bool = int(flags.get("limit", 3)) > 0 and n >= int(flags.get("limit", 3))
 	var ink := UIKit.LIT if full else Color("b9cdd6")
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 34.0
+	var w := UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x + 34.0
 	var art := art_rect()
 	var box := Rect2(art.position.x + 2, art.end.y - 32, w, 28)
 	var sb := UIKit.panel(Color("071822cc"), 5, Color(0, 0, 0, 0))

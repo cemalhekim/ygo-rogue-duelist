@@ -120,7 +120,7 @@ func draw_card(t: float) -> void:
 		var r := _row_rect(i)
 		var on: bool = focus_kind == "row" and _items[sel][1] == i
 		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if on else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
-		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 42), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 42), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		var label: String = row[3][_value_index(row)]
 		var box := Rect2(r.position.x + 360, r.position.y + 4, r.size.x - 380, r.size.y - 8)
 		var shift: float = _nudge.value * 10.0 if on else 0.0
@@ -148,8 +148,8 @@ func draw_card(t: float) -> void:
 		elif cell[3] == "star":
 			DeckTile.draw_mark_symbol(card, r.get_center(), 16.0, 1, UIKit.BOOST)
 		else:
-			var qw := d.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-			card.draw_string(d, Vector2(r.get_center().x - qw / 2.0, r.get_center().y + 14), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.BOOST)
+			var qw := d.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+			card.draw_string(d, Vector2(r.get_center().x - qw / 2.0, r.get_center().y + 14), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.BOOST)
 		if focus_kind == "cell" and _items[sel][1] == i and not covered:
 			UIKit.draw_focus(card, r, 10, t)
 	# The focused icon's name (web title), the only text the icons have.

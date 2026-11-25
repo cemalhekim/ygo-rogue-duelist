@@ -140,7 +140,7 @@ func _draw_windows(a: float) -> void:
 			UIKit.draw_clipped(self, sprite, UIKit.contain(sprite, fig_box, 1.0), r.grow(-8), Color(1, 1, 1, a))
 		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), r.get_center().x, r.end.y - 30, w - 30, 46, Color(Color.WHITE, a), 22)
 		if _landed and collectors.get(int(_faces[i]), false):
-			draw_string(UIKit.font("display"), Vector2(r.end.x - 60, r.position.y + 44), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color(Color("ff8fc0"), a))
+			draw_string(UIKit.font("display"), Vector2(r.end.x - 60, r.position.y + 44), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Color("ff8fc0"), a))
 
 func _draw_final(a: float) -> void:
 	_title("ONE LAST DUELIST", 200, a)
@@ -160,7 +160,7 @@ func _draw_versus(a: float, d: Font) -> void:
 	var lk := clampf(_t / 0.45, 0.0, 1.0)
 	var ease := 1.0 - pow(1.0 - lk, 3.0)
 	_side(players, Rect2(200 - 90 * (1.0 - ease), 300, 560, 600), lp[0], a * ease, 1.0, {})
-	draw_string(d, Vector2(960 - d.get_string_size("VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 149).x / 2.0, 640), "VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 149, Color(Color("ff6a5a"), a))
+	draw_string(d, Vector2(960 - d.get_string_size("VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 160).x / 2.0, 640), "VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 160, Color(Color("ff6a5a"), a))
 	if _landed:
 		var rk := clampf((_t - 0.85) / 0.55, 0.0, 1.0)
 		var re := 1.0 - pow(1.0 - rk, 3.0)
@@ -177,11 +177,11 @@ func _side(ids: Array, r: Rect2, life: int, a: float, bright: float, faces: Dict
 			PixelDraw.card(self, sprite, UIKit.contain(sprite, box, 1.0), 0.0, Color(bright, bright, bright, a))
 		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), box.get_center().x, box.end.y + 50, w - 20, 54, Color(Color.WHITE, a), 24)
 		if collectors.get(int(ids[i]), false):
-			draw_string(UIKit.font("display"), Vector2(box.end.x - 70, box.position.y + 40), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color(Color("ff8fc0"), a))
+			draw_string(UIKit.font("display"), Vector2(box.end.x - 70, box.position.y + 40), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Color("ff8fc0"), a))
 	var d := UIKit.font("display")
 	var text := RouteRules.thousands(life)
-	var lw := d.get_string_size("LP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var lw := d.get_string_size("LP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
 	var x := r.get_center().x - (lw + tw) / 2.0
-	draw_string(d, Vector2(x, r.end.y - 20), "LP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color(UIKit.MUTED, a))
-	draw_string(d, Vector2(x + lw, r.end.y - 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(UIKit.NAME, a))
+	draw_string(d, Vector2(x, r.end.y - 20), "LP ", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(UIKit.MUTED, a))
+	draw_string(d, Vector2(x + lw, r.end.y - 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(UIKit.NAME, a))

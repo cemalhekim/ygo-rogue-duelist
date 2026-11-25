@@ -193,8 +193,8 @@ func _draw_hero(r: Dictionary) -> void:
 	# One outlined line; a name too long for one line at 24 px ("Yami Bakura First LP switch Dama") takes two.
 	var d := UIKit.font("display")
 	var title := DisplayNames.of(str(c.get("name", "")))
-	if d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x <= _hero.size.x - 30:
-		UIKit.draw_outlined(self, d, title, _hero.get_center().x, _hero.end.y - 18, _hero.size.x - 30, 56 if boss else 46, Color.WHITE, 24)
+	if d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x <= _hero.size.x - 30:
+		UIKit.draw_outlined(self, d, title, _hero.get_center().x, _hero.end.y - 18, _hero.size.x - 30, 60 if boss else 46, Color.WHITE, 24)
 	else:
 		UIKit.draw_block(self, d, Rect2(_hero.position.x + 15, _hero.end.y - 86, _hero.size.x - 30, 76), title, 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, false, 22)
 	if RouteRules.collector(r, opponent):
@@ -239,16 +239,16 @@ func _draw_mystery(r: Dictionary) -> void:
 	var icon: Texture2D = null
 	if int(cost.amount) != 0:
 		icon = Backend.texture("assets/icons/yugipedia/genres-reduce-life-points.png" if cost.unit == "LP" else "assets/ui/coins.png")
-	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-	var aw := f.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var aw := f.get_string_size(amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 	var iw := 34.0 if icon else 0.0
 	var x := c.x - (lw + iw + aw) / 2.0
 	var base := _hero.end.y - 22.0
 	var ink := Color(UIKit.NAME if cost.can else UIKit.MUTED, dim)
-	draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
+	draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
 	if icon:
 		PixelArt.rect(self, icon, Rect2(x + lw, base - 27, 28, 28), Color(1, 1, 1, dim))
-	draw_string(f, Vector2(x + lw + iw, base), amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
+	draw_string(f, Vector2(x + lw + iw, base), amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
 	var border := PixelBox.new()
 	border.draw_center = false
 	border.set_corner_radius_all(10)

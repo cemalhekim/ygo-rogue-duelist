@@ -192,20 +192,20 @@ func draw_card(_time: float) -> void:
 	var d := UIKit.font("display")
 	var coin := Backend.texture("assets/ui/coins.png")
 	var total := "+" + RouteRules.thousands(int(r.get("last_gold", 0)))
-	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.COIN)
-	var tw := d.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75).x
+	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80, UIKit.COIN)
+	var tw := d.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80).x
 	if coin:
 		PixelArt.rect(card, coin, Rect2(72 + tw, 46, 56, 56))
 	var heal = r.get("last_healing")
 	var before := int(heal.get("before", r.get("lp", 0))) if heal is Dictionary else int(r.get("lp", 0))
 	card.draw_string(UIKit.font("text"), Vector2(64, 146), "LP %s → %s" % [RouteRules.thousands(before), RouteRules.thousands(int(r.get("lp", 0)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 33, UIKit.MUTED)
 	var wallet := RouteRules.coin_label(r.get("gold", 0))
-	var ww := d.get_string_size(wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var ww := d.get_string_size(wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
 	var box := Rect2(card.size.x - 60 - ww - 84, 44, ww + 84, 76)
 	card.draw_style_box(UIKit.box(Color("10232c"), 12, Color(1, 1, 1, 0.12)), box)
 	if coin:
 		PixelArt.rect(card, coin, Rect2(box.position.x + 14, box.position.y + 14, 48, 48))
-	card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 60), wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.COIN)
+	card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 60), wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, UIKit.COIN)
 	if deck:
 		UIKit.draw_block(card, d, Rect2(0, 50, card.size.x, 60), "Victory deck choice", 54, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
 

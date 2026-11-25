@@ -143,10 +143,10 @@ func _draw() -> void:
 		UIKit.draw_block(self, tf, Rect2(PANEL.position.x + 40, y, PANEL.size.x - 80, 32), "Minimum Deck Size +%d" % int(data.deck_min), 26, UIKit.NOTICE, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 34.0
 	var total := "+%s" % DuelEnd._thousands(int(data.get("gold", 0)))
-	var tw := df.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75).x
+	var tw := df.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80).x
 	var coin := Backend.texture("assets/ui/coins.png")
 	var left := cx - (tw + 70.0) / 2.0
-	draw_string(df, Vector2(left, y + 66), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.COIN)
+	draw_string(df, Vector2(left, y + 66), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80, UIKit.COIN)
 	if coin:
 		PixelArt.rect(self, coin, Rect2(left + tw + 12, y + 10, 58, 58))
 	y += 82.0
@@ -167,8 +167,8 @@ func _draw_rows() -> void:
 		var box := Rect2(LIST.position.x + (i / PER_COLUMN) * (col_w + 40.0), list_top + (i % PER_COLUMN) * ROW_H, col_w, ROW_H - 4)
 		draw_rect(box, Color(1, 1, 1, 0.07 if r.header else 0.03))
 		var value := "%s%d" % ["+" if int(r.value) > 0 else "", int(r.value)]
-		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-		draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 29), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
+		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 29), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.COIN)
 		var label := ("Hidden feat! " if r.secret else "") + str(r.label) + ("  · " + str(r.note) if str(r.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not r.header else 26, 18)

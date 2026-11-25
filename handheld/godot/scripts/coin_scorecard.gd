@@ -151,23 +151,23 @@ func draw_card(_t: float) -> void:
 		card.draw_style_box(UIKit.box(Color("10303a") if stats[i][2] else UIKit.PANEL, 12, GOT if stats[i][2] else Color(1, 1, 1, 0.1)), box)
 		if coin:
 			PixelArt.rect(card, coin, Rect2(box.position.x + 20, box.position.y + 14, 40, 40))
-		card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 50), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
+		card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 50), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.COIN)
 		UIKit.draw_block(card, f, Rect2(box.position.x + 20, box.position.y + 58, box.size.x - 40, 36), stats[i][1], 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	var rule := "Every milestone pays once per duel, and its tiers stack." + (" Earned in your last duel." if count > 0 else "")
 	UIKit.draw_block(card, f, Rect2(40, 198, card.size.x - 80, 32), rule, 24, GOT if count > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	_draw_pace(Rect2(40, 238, card.size.x - 80, 150))
 	var x := 40.0
 	for i in tabs.size():
-		var w := d.get_string_size(tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 40.0
+		var w := d.get_string_size(tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
 		var r := Rect2(x, 400, w, 52)
 		card.draw_style_box(UIKit.box(UIKit.TAB_ON if i == tab else UIKit.PANEL, 26, UIKit.TAB_ON_EDGE if i == tab else Color(1, 1, 1, 0.12)), r)
-		card.draw_string(d, Vector2(r.position.x + 20, r.position.y + 38), tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		card.draw_string(d, Vector2(r.position.x + 20, r.position.y + 38), tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		x += w + 12.0
 	_draw_rows(Rect2(40, 466, card.size.x - 80, PER_COLUMN * ROW_H))
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-		card.draw_string(d, Vector2(card.size.x - 40 - tw, 440), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		card.draw_string(d, Vector2(card.size.x - 40 - tw, 440), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 
 ## The pace bonuses: one stop per "Win within N total turns" (the coins from that turn on), then the slow penalties.
 func _draw_pace(box: Rect2) -> void:
@@ -175,7 +175,7 @@ func _draw_pace(box: Rect2) -> void:
 		return
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
-	card.draw_string(d, Vector2(box.position.x, box.position.y + 30), "Pace", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+	card.draw_string(d, Vector2(box.position.x, box.position.y + 30), "Pace", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 	var stops: Array = []
 	for p in pace:
 		stops.append(["+%d" % _pace_from(p.turns), "by turn %d" % p.turns, _got(str(p.label)), false])
@@ -200,12 +200,12 @@ func _draw_rows(area: Rect2) -> void:
 		var row: Dictionary = rows[k]
 		var r := Rect2(area.position.x, area.position.y + i * ROW_H, area.size.x, ROW_H - 6)
 		if row.has("head"):
-			card.draw_string(d, Vector2(r.position.x, r.position.y + 34), str(row.head), HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
+			card.draw_string(d, Vector2(r.position.x, r.position.y + 34), str(row.head), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.COIN)
 			continue
 		card.draw_rect(r, Color(0.37, 0.88, 1.0, 0.08) if row.got else Color(1, 1, 1, 0.04))
 		if row.has("feat"):
 			var coins := "+%d" % int(row.coins)
-			card.draw_string(d, Vector2(r.position.x + 10, r.position.y + 33), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, GOT if row.got else UIKit.COIN)
+			card.draw_string(d, Vector2(r.position.x + 10, r.position.y + 33), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, GOT if row.got else UIKit.COIN)
 			var note := str(row.note)
 			var nw := f.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x if note != "" else 0.0
 			var room := r.size.x - 80.0 - nw - 16.0

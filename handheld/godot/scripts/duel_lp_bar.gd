@@ -226,7 +226,7 @@ func _rims(p: int, r: Rect2) -> void:
 func _chip(x: float, left: int, right_edge: bool) -> float:
 	var f := UIKit.font("display")
 	var text := str(left)
-	var w := 34.0 + f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 12.0
+	var w := 34.0 + f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 12.0
 	var r := Rect2(x - w if right_edge else x, 10, w, 44)
 	var urgent := left <= 3
 	var sb := PixelBox.new()
@@ -245,7 +245,7 @@ func _chip(x: float, left: int, right_edge: bool) -> float:
 	var mid := (top + bottom) / 2.0
 	PixelDraw.polygon(self, PackedVector2Array([Vector2(hx - 9, top), Vector2(hx + 9, top), Vector2(hx, mid)]), ink)
 	PixelDraw.polygon(self, PackedVector2Array([Vector2(hx, mid), Vector2(hx + 9, bottom), Vector2(hx - 9, bottom)]), ink)
-	draw_string(f, Vector2(r.position.x + 34, r.position.y + 35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
+	draw_string(f, Vector2(r.position.x + 34, r.position.y + 35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
 	return w
 
 ## `reserve`: room kept free at the turn counter's side for Final Countdown chips.
@@ -254,7 +254,7 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	PixelDraw.bands(self, r, top, bottom, 4)
 	draw_rect(PixelDraw.snap_rect(Rect2(r.position.x, r.end.y - UIKit.PX, r.size.x, UIKit.PX)), border)
 	var big := UIKit.font("display")
-	var lp_w := big.get_string_size(lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var lp_w := big.get_string_size(lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
 	var tf := UIKit.font("name")
 	var room := r.size.x - lp_w - 60.0 - reserve
 	# A name too long for its room even at the smallest step wraps to two lines (never drawn past the LP count).
@@ -274,7 +274,7 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	var ink := Color("ff6b6b") if critical[p] else UIKit.TEXT
 	if pulse > 1.0:
 		ink = ink.lerp(Color.WHITE, (pulse - 1.0) / 0.13 * 0.5)
-	UIKit.shadow_string(self, big, Vector2(lp_x, 51), lp_text, 56, ink)
+	UIKit.shadow_string(self, big, Vector2(lp_x, 51), lp_text, 60, ink)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	var nl: int = nfit[1].size()
 	UIKit.draw_lines(self, tf, Vector2(name_x, 43 - roundf(tf.get_height(fs) * (nl - 1) / 2.0)), nfit, name_w, UIKit.TEXT, HORIZONTAL_ALIGNMENT_RIGHT if enemy else HORIZONTAL_ALIGNMENT_LEFT)

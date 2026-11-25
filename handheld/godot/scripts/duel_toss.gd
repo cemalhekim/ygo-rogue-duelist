@@ -184,8 +184,8 @@ func _draw_card_frame() -> void:
 		elif phase == "result" or phase == "over":
 			label = ("HEADS" if results[i] == 1 else "TAILS") if coin else str(results[i])
 		if label != "":
-			var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-			card.draw_string(f, Vector2(c.x - w / 2.0, c.y + SIZE / 2.0 + 58.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)
+			var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+			card.draw_string(f, Vector2(c.x - w / 2.0, c.y + SIZE / 2.0 + 58.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.NAME)
 	if phase == "start":
 		var text := "Press A to start the %s" % ("coin toss" if coin else "dice roll")
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 72, card.size.x - 40, 60), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

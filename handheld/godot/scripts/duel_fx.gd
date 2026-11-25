@@ -37,7 +37,7 @@ func float_lp(p: int, amount: int) -> void:
 	if GameSettings.effect_on("impact") and amount != 0:
 		var steps := log(absf(amount) / 250.0) / log(2.0)
 		k = clampf(0.75 + 0.25 * steps, 0.75, 1.8) if amount > 0 else clampf(0.75 + 0.32 * steps, 0.75, 2.3)
-	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0, "size": int(56 * k)})
+	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0, "size": UIKit.size(UIKit.font("display"), 60 * k)})
 
 ## web .attack-beam: a streak from the attacker to its target for the attack's window.
 func beam(from: Vector2, to: Vector2, life: float) -> void:
@@ -98,7 +98,7 @@ func _draw() -> void:
 		var at: Vector2 = x.at - Vector2(0, 60.0 * k)
 		var col := Color("8dff9c") if x.heal else Color("ff6b5b")
 		col.a = 1.0 - k * k
-		var fs: int = x.get("size", 56)
+		var fs: int = x.get("size", UIKit.D_M)
 		var w := f.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		UIKit.outline_string(self, f, at - Vector2(w / 2.0, 0), x.text, fs, col, Color(0, 0, 0, col.a * 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
@@ -160,7 +160,8 @@ func _draw_chain() -> void:
 	var tf := UIKit.font("text")
 	var head := "⛓ Chain %d" % int(chain.link)
 	# web juice.js chainLink (Chain Effects): each link's badge is bigger (+18 % a link, up to the sixth).
-	var hs := mini(36, int(24 * (1.0 + 0.18 * mini(int(chain.link) - 1, 5)))) if GameSettings.effect_on("chain") else 24
+	# On the body face's grid: 22, then 33 from the fourth link (24 px + 18 % a link, floored to the grid).
+	var hs := UIKit.size(tf, 24 * (1.0 + 0.18 * mini(int(chain.link) - 1, 5))) if GameSettings.effect_on("chain") else UIKit.T_S
 	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(UIKit.CURRENT_EDGE, k))
 	var name := str(chain.text)
 	# The display face stepped down, then the body face, then a visible "…": never wider than the panel's room.

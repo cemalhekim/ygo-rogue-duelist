@@ -116,7 +116,7 @@ func _draw() -> void:
 	draw_style_box(UIKit.box(Color(Color("fff6dc"), k), 16, Color(Color("2b1a0e"), k)), bubble)
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
-	draw_string(d, bubble.position + Vector2(24, 46), str(steps[index][1]), HORIZONTAL_ALIGNMENT_LEFT, bw - 140, 37, Color(Color("2b1a0e"), k))
+	draw_string(d, bubble.position + Vector2(24, 46), str(steps[index][1]), HORIZONTAL_ALIGNMENT_LEFT, bw - 140, 40, Color(Color("2b1a0e"), k))
 	var count := "%d / %d" % [index + 1, steps.size()]
 	var cw := f.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string(f, Vector2(bubble.end.x - cw - 20, bubble.position.y + 40), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Color("6b5130"), k))

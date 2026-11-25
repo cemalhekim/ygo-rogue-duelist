@@ -218,5 +218,5 @@ func _draw_strip(a: float) -> void:
 	draw_style_box(sb, r)
 	var f := UIKit.spaced("display", 5)
 	var text := "OPEN PACK"
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-	draw_string(f, Vector2(r.get_center().x - w / 2.0, r.position.y + 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color(Color.WHITE, a))
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	draw_string(f, Vector2(r.get_center().x - w / 2.0, r.position.y + 47), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(Color.WHITE, a))

@@ -104,7 +104,7 @@ func draw_card(t: float) -> void:
 			UIKit.draw_focus(card, box, 10, t)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(d, Vector2(40, card.size.y - 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		card.draw_string(d, Vector2(40, card.size.y - 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 	var detail := Rect2(40 + COLS * (ICON + GAP) + 20, 230, card.size.x - (80 + COLS * (ICON + GAP) + 20), card.size.y - 270)
 	card.draw_style_box(UIKit.box(Color("0b1c26"), 14, Color(1, 1, 1, 0.1)), detail)
 	var e2: Dictionary = entries[sel]
@@ -134,8 +134,8 @@ func _draw_level(box: Rect2, level: int, t: float) -> void:
 	card.draw_style_box(UIKit.box(cols[0], 10, cols[1]), badge)
 	var d := UIKit.font("display")
 	card.draw_string(UIKit.font("text"), Vector2(badge.position.x + 12, badge.position.y + 42), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.TEXT)
-	card.draw_string(d, Vector2(badge.position.x + 64, badge.position.y + 46), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
-	card.draw_string(d, Vector2(badge.end.x + 16, badge.position.y + 30), "Challenge level", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+	card.draw_string(d, Vector2(badge.position.x + 64, badge.position.y + 46), str(level), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+	card.draw_string(d, Vector2(badge.end.x + 16, badge.position.y + 30), "Challenge level", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 	var rows: Array = []
 	if level > 0:
 		for n in range(level, 0, -1):

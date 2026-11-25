@@ -52,10 +52,10 @@ func draw_card(t: float) -> void:
 			UIKit.draw_focus(card, box, 14, t)
 	var label := "Reroll · Rerolls: %d" % rerolls
 	var d := UIKit.font("display")
-	var lw := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 40.0
+	var lw := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
 	var rb := Rect2((card.size.x - lw) / 2.0, 790, lw, 60)
 	card.draw_style_box(UIKit.box(Color("8f3343") if rerolls > 0 else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
-	card.draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if rerolls > 0 else UIKit.MUTED)
+	card.draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if rerolls > 0 else UIKit.MUTED)
 	if rerolls > 0:
 		UIKit.draw_prompt(card, "lb", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))  # beside the button, not on its edge
 

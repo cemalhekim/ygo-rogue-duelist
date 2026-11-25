@@ -97,12 +97,12 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		var d := UIKit.font("display")
-		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var x := card.size.x - 60.0 - 52.0 - w
 		var y := card.size.y - 30.0
 		if page > 0:
 			UIKit.draw_prompt(card, "lt", Rect2(x - 56.0, y - 31, 36, 36))
-		card.draw_string(d, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		card.draw_string(d, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		if page < pages() - 1:
 			UIKit.draw_prompt(card, "rt", Rect2(x + w + 16.0, y - 31, 36, 36))
 

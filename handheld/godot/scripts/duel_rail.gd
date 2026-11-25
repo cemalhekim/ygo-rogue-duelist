@@ -98,7 +98,7 @@ func _draw() -> void:
 ## web .relic-count / .curse-count: the copies, top right.
 func _badge(text: String, r: Rect2) -> void:
 	var f := UIKit.font("text")
-	var fs := 18
+	var fs := UIKit.T_S
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0
 	var box := Rect2(r.end.x - w, r.position.y - 4.0, w, fs + 4.0)
 	draw_rect(box, Color("102632eb"))

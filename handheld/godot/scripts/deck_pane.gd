@@ -178,18 +178,18 @@ func _draw() -> void:
 	PixelDraw.line(self, Vector2(2, HEAD), Vector2(size.x - 2, HEAD), Color("53798455"), 1)
 	var f := UIKit.spaced("display", 2)
 	var head := title.to_upper()
-	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)
-	var hw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-	draw_string(UIKit.font("display"), Vector2(PAD + 4 + hw + 12, 38), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color("cfe0e6"))
+	draw_string(f, Vector2(PAD + 4, 38), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.NAME)
+	var hw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	draw_string(UIKit.font("display"), Vector2(PAD + 4 + hw + 12, 38), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("cfe0e6"))
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		var d := UIKit.font("display")
-		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var x := size.x - PAD - 40.0 - w
 		# A prompt only toward a page that exists, and only on the pane LT/RT page (the one holding the focus).
 		if page > 0 and focus >= 0:
 			UIKit.draw_prompt(self, "lt", Rect2(x - 48.0, 9, 32, 32))
-		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		if page < pages() - 1 and focus >= 0:
 			UIKit.draw_prompt(self, "rt", Rect2(x + w + 10.0, 9, 32, 32))
 	if items.is_empty() and empty_text != "":

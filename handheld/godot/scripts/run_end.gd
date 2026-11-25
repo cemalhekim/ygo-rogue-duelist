@@ -195,7 +195,7 @@ func _draw_layer() -> void:
 	_layer.draw_texture_rect(_glow(won), Rect2(-200, -300, 2320, 1680), false)
 	var f := UIKit.font("display")
 	var title := "Run complete" if won else "Game over"
-	_layer.draw_string(f, Vector2(48, 92), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.TEXT)
+	_layer.draw_string(f, Vector2(48, 92), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 80, UIKit.TEXT)
 	var r := run()
 	var name := DisplayNames.of(str(Game.character(int(r.get("character", -1))).get("name", "")))
 	var text := UIKit.font("text")

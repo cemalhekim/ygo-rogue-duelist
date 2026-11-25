@@ -124,7 +124,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var f := UIKit.font("display")
-	draw_string(f, Vector2(4, 54), "Choose a duelist", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.TEXT)
+	draw_string(f, Vector2(4, 54), "Choose a duelist", HORIZONTAL_ALIGNMENT_LEFT, -1, 60, UIKit.TEXT)
 	# The details sit on a dark card (web aside.char-details) so the small text reads over the backdrop.
 	draw_style_box(UIKit.box(Color(0.02, 0.07, 0.1, 0.78), 18, Color(1, 1, 1, 0.06)), Rect2(-12, HERO.position.y - 12, W + 24, SPECIAL.end.y - HERO.position.y + 12))
 	_draw_hero()
@@ -135,7 +135,7 @@ func _draw() -> void:
 		return
 	var loadout := LOADOUT
 	if data.get("copycat", false):
-		draw_string(f, Vector2(4, loadout.position.y + 26), "BORROWED DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)
+		draw_string(f, Vector2(4, loadout.position.y + 26), "BORROWED DECK", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.NAME)
 		loadout = loadout.grow_side(SIDE_TOP, -34)
 	_draw_packs(Rect2(loadout.position, Vector2(230, loadout.size.y)))
 	_draw_cards(Rect2(loadout.position.x + 246, loadout.position.y, W - 246, loadout.size.y))
@@ -169,8 +169,8 @@ func _draw_hero() -> void:
 	var lw := UIKit.font("text").get_string_size("LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 	draw_string(UIKit.font("text"), Vector2(badge.get_center().x - lw / 2.0, badge.position.y + 26), "LVL", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
 	var n := str(level)
-	var nw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-	UIKit.outline_string(self, f, Vector2(badge.get_center().x - nw / 2.0, badge.end.y - 10), n, 37, Color.WHITE, Color(0, 0, 0, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1)
+	var nw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	UIKit.outline_string(self, f, Vector2(badge.get_center().x - nw / 2.0, badge.end.y - 10), n, 40, Color.WHITE, Color(0, 0, 0, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 ## Starting packs fanned like cards in a hand (web .draft-pack-fan); without fixed packs a card back and a caption.
 func _draw_packs(r: Rect2) -> void:

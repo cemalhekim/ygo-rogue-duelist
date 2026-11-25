@@ -80,7 +80,7 @@ func _draw() -> void:
 ## Top right: the coins (∞ beyond the cap) and, under them, the LP (web header LP beside the shop).
 ## The coin wallet chip (top right of the counter).
 func balance_rect() -> Rect2:
-	var w := UIKit.font("display").get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var w := UIKit.font("display").get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
 	return Rect2(area.end.x - w - 92, area.position.y + 14, w + 80, 70)
 
 func _draw_balance() -> void:
@@ -90,7 +90,7 @@ func _draw_balance() -> void:
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
 		PixelArt.rect(self, coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46))
-	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.COIN)
+	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, UIKit.COIN)
 
 func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 	var k: float = _punch[which].value
@@ -107,14 +107,14 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 		var tw := d.get_string_size("Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.get_center().y + fs * 0.36), "Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	else:
-		var tw := d.get_string_size("BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.position.y + 50), "BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
+		var tw := d.get_string_size("BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.position.y + 50), "BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
 		var price := str(buy_price)
-		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0
+		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 36.0
 		var x := box.get_center().x - pw / 2.0
 		if currency:
 			PixelArt.rect(self, currency, Rect2(x, box.position.y + 64, 30, 30), Color(1, 1, 1, 1.0 if on else 0.5))
-		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
+		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
 	if on and glyphs:
 		# Edit deck sits under the keeper: its glyph goes on its left side, clear of the keeper's focus frame.
 		var at := Vector2(r.position.x - 30, r.get_center().y - 26) if which == "edit" else r.position - Vector2(16, 20)
@@ -150,7 +150,7 @@ func _draw_bubble() -> void:
 	var h := f.get_multiline_string_size(bubble, HORIZONTAL_ALIGNMENT_CENTER, w - 32, fs, -1, UIKit.WRAP).y + 22.0
 	# Clear of the coin pill (top right of the counter) and under the header's LP line (y 96).
 	var d := UIKit.font("display")
-	var pill_left := area.end.x - d.get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - 92.0
+	var pill_left := area.end.x - d.get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x - 92.0
 	var x := clampf(keeper_rect.get_center().x - w / 2.0 + 30, area.position.x + 8, minf(area.end.x, pill_left - 14.0) - w)
 	var box := Rect2(x, maxf(98.0, keeper_rect.position.y - h - 8) + (1.0 - a) * 8, w, h)
 	# Above his head it would run into the VICTORIES strip (the relic-only shop's wide counter): beside his head instead.
