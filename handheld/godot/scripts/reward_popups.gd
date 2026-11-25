@@ -28,8 +28,8 @@ func _init(rewards: Dictionary) -> void:
 		_top = _rows[-1][1]
 		_step = clampf(3.6 / _rows.size(), 0.13, 0.42)
 
-## The free column right of the result window (it spans x 300-1620): one row per pop-up, top to bottom, so none overlaps
-## another, the window or the card text on the left.
+## The column right of the result window (it spans x 300-1620), a dark panel over the board: one row per pop-up, top
+## to bottom, so none overlaps another, the window, the board's labels or the card text on the left.
 const COLUMN := Rect2(1636, 120, 268, 860)
 const ROW := 86.0
 
@@ -46,6 +46,9 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var f := UIKit.font("display")
+	# The column is a dark panel (faded in over 0.25 s, kept while the result is up): it lies over the board's pile
+	# labels (Extra, Graveyard, Banished), which would otherwise show through the fading labels.
+	draw_rect(COLUMN.grow(8), Color(UIKit.INK, 0.94 * clampf(_t / 0.25, 0.0, 1.0)))
 	for p in _live:
 		var k: float = p.age / p.life
 		if k >= 1.0:

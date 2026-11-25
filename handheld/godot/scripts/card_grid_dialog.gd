@@ -10,6 +10,9 @@ signal inspect(id: int)
 const COLS := 10
 const ROWS := 2
 const GAP := 14.0
+## Between card rows: the focused card's corner brackets (UIKit.FOCUS_REACH, up to 15 px while breathing) stay clear
+## of the card below.
+const ROW_GAP := 26.0
 
 ## [{id, caption, tier}]
 var entries: Array = []
@@ -53,19 +56,19 @@ func show_page(p: int, animate: bool = true) -> void:
 		return
 	var area := grid_area()
 	var name_h := 44.0
-	var w := minf((area.size.x - (COLS - 1) * GAP) / COLS - 12.0, ((area.size.y - (ROWS - 1) * GAP) / ROWS - name_h - 12.0) / PackPull.RATIO)
+	var w := minf((area.size.x - (COLS - 1) * GAP) / COLS - 12.0, ((area.size.y - (ROWS - 1) * ROW_GAP) / ROWS - name_h - 12.0) / PackPull.RATIO)
 	if names:
 		var titles: Array = []
 		for e in shown:
 			titles.append(Game.card(int(e.id)).get("name", ""))
 		name_h = PackPull.name_height(titles, w)
-		w = minf((area.size.x - (COLS - 1) * GAP) / COLS - 12.0, ((area.size.y - (ROWS - 1) * GAP) / ROWS - name_h - 12.0) / PackPull.RATIO)
+		w = minf((area.size.x - (COLS - 1) * GAP) / COLS - 12.0, ((area.size.y - (ROWS - 1) * ROW_GAP) / ROWS - name_h - 12.0) / PackPull.RATIO)
 	var tile := Vector2(w + 12.0, w * PackPull.RATIO + 12.0 + name_h)
-	var block := Vector2(COLS * tile.x + (COLS - 1) * GAP, ROWS * tile.y + (ROWS - 1) * GAP)
+	var block := Vector2(COLS * tile.x + (COLS - 1) * GAP, ROWS * tile.y + (ROWS - 1) * ROW_GAP)
 	var origin := area.position + Vector2((area.size.x - block.x) / 2.0, 0)
 	for i in shown.size():
 		var e: Dictionary = shown[i]
-		var pull := PackPull.new().setup(int(e.id), str(e.get("tier", "")), origin + Vector2((i % COLS) * (tile.x + GAP), (i / COLS) * (tile.y + GAP)), w, name_h)
+		var pull := PackPull.new().setup(int(e.id), str(e.get("tier", "")), origin + Vector2((i % COLS) * (tile.x + GAP), (i / COLS) * (tile.y + ROW_GAP)), w, name_h)
 		pull.caption = str(e.get("caption", "")) if not names else ""
 		# A hidden entry (a face-down banished card in a duel pile) stays face down and nameless.
 		if e.get("hidden", false):

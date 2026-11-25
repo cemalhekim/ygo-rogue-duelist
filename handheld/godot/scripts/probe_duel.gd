@@ -19,6 +19,16 @@ func run(what: String) -> void:
 	var flow: DuelFlow = screen.flow
 	if what == "ready" or what == "wait":
 		await _yours(screen)
+	elif what == "fakewin":
+		# Evidence only (nothing is sent or saved): the victory result window over this board with a fixed set of
+		# coin rewards, as a won duel shows it (the reward pop-ups behind it included).
+		var run := session.run()
+		run["last_rewards"] = {"Victory": 30, "Hidden Feat! One Turn Kill": 50, "Hidden Feat! Against all odds": 20, "Win within 4 total turns": 35, "Win within 6 total turns": 10, "Win within 8 total turns": 10, "Win within 10 total turns": 45, "Win within 20 total turns": 5, "Win without taking damage": 5, "Cards set: 1+": 1}
+		screen.ending.winner = 0
+		screen.ending._names = [DisplayNames.of(str(DuelLook.own().get("name", "You"))), DisplayNames.of(DuelLook.opponent_name())]
+		screen.ending.visible = true
+		screen.ending._shown.target = 1.0
+		screen.ending._show("result", {"gold": 211, "rows": DuelResult.reward_rows(run)})
 	elif what.begins_with("chain="):
 		# Debug: the chain mode of web's chain toggle (always / sometimes / never), as Select would set it.
 		DuelChain.mode = what.substr(6)

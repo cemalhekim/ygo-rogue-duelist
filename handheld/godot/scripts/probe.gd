@@ -43,6 +43,7 @@ extends Node
 ##                       the run like any answer)
 ##   duel:turn=<n>       the same until turn n and you hold the prompt
 ##   duel:play           the same until the duel ends and its result shows (a whole duel)
+##   duel:fakewin        evidence only: the victory result window (fixed coin rewards, pop-ups) over the live board
 ##   duel:playaim        a whole duel like duel:play, every attack declared with pad presses through the aim
 ##   duel:board          the same, your side turning a monster to defence and Setting a Spell/Trap, until you have a
 ##                       face-up defence monster and a Set Spell/Trap, they have a card, a monster is in attack position

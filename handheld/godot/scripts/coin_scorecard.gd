@@ -195,6 +195,12 @@ func _draw_rows(area: Rect2) -> void:
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
 	var first := page * PER_COLUMN
+	var total_w := 0.0
+	for x in tiered:
+		var sum := 0
+		for t in x.tiers:
+			sum += int(t.coins)
+		total_w = maxf(total_w, f.get_string_size("+%d" % sum, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x)
 	for k in range(first, mini(rows.size(), first + PER_COLUMN)):
 		var i := k - first
 		var row: Dictionary = rows[k]
@@ -217,11 +223,12 @@ func _draw_rows(area: Rect2) -> void:
 		var name_w := 460.0
 		UIKit.draw_block(card, f, Rect2(r.position.x + 10, r.position.y, name_w - 16, r.size.y), str(row.name), 22, GOT if row.got else UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 		var total := "+%d" % int(row.total)
-		var tw := UIKit.font("text").get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
-		card.draw_string(UIKit.font("text"), Vector2(r.end.x - tw - 10, r.position.y + 32), total, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.COIN)
+		# Totals start at one column (the widest total's) and the chips end there, so no row sits a few px off the
+		# others (a narrow "+51" right-aligned looked shifted).
+		card.draw_string(f, Vector2(r.end.x - total_w - 10, r.position.y + 32), total, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.COIN)
 		var tiers: Array = row.tiers
 		var tx := r.position.x + name_w
-		var tier_w := (r.size.x - name_w - tw - 30.0) / maxi(1, tiers.size())
+		var tier_w := (r.size.x - name_w - total_w - 30.0) / maxi(1, tiers.size())
 		for t in tiers:
 			var chip := Rect2(tx, r.position.y + 4, tier_w - 4, r.size.y - 8)
 			var on := _got(str(t.label))
