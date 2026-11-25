@@ -212,6 +212,17 @@ func reroll_on() -> bool:
 	var r := run()
 	return ShopRules.can_pay(r, ShopRules.reroll_price(r)) and not (ShopRules.relic_only(r) and ShopRules.level(r) == -1)
 
+## Focuses stock item `index`, turning the shelves to the page that shows it.
+func show_item(index: int) -> void:
+	if _item(index) == null:
+		for p in pages():
+			page = p
+			build()
+			if _item(index):
+				break
+	focus = {"kind": "item", "index": index}
+	_apply_focus()
+
 func _item(index: int) -> ShopItem:
 	for it in items:
 		if it.index == index:

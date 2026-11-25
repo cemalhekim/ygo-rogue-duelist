@@ -96,11 +96,13 @@ func _draw() -> void:
 		side = "above"
 		bubble = Rect2(clampf(r.get_center().x - bw / 2.0, 24.0, 1896.0 - bw), r.position.y - 70.0 - bh, bw, bh)
 	elif r.end.x + 70.0 + bw < 1896.0:
+		# Beside a tall part the bubble rides at the part's top, under the header (the stock: over the counter, clear of
+		# the relic row).
 		side = "right"
-		bubble = Rect2(r.end.x + 70.0, clampf(r.get_center().y - bh / 2.0, 24.0, 980.0 - bh), bw, bh)
+		bubble = Rect2(r.end.x + 70.0, clampf(r.position.y, 100.0, 980.0 - bh), bw, bh)
 	elif r.position.x - 70.0 - bw > 24.0:
 		side = "left"
-		bubble = Rect2(r.position.x - 70.0 - bw, clampf(r.get_center().y - bh / 2.0, 24.0, 980.0 - bh), bw, bh)
+		bubble = Rect2(r.position.x - 70.0 - bw, clampf(r.position.y, 100.0, 980.0 - bh), bw, bh)
 	else:
 		side = "inside"
 		bubble = Rect2(clampf(r.get_center().x - bw / 2.0, 24.0, 1896.0 - bw), clampf(r.end.y - bh - 40.0, 24.0, 980.0 - bh), bw, bh)
@@ -114,7 +116,8 @@ func _draw() -> void:
 	draw_string(f, Vector2(bubble.end.x - cw - 20, bubble.position.y + 40), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Color("6b5130"), k))
 	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, 130), str(steps[index][2]), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 	var dirs := {"below": Vector2(0, -1), "above": Vector2(0, 1), "right": Vector2(-1, 0), "left": Vector2(1, 0)}
-	var tips := {"below": Vector2(r.get_center().x, r.end.y + 6.0), "above": Vector2(r.get_center().x, r.position.y - 6.0), "right": Vector2(r.end.x + 6.0, r.get_center().y), "left": Vector2(r.position.x - 6.0, r.get_center().y)}
+	var side_y := clampf(bubble.get_center().y, r.position.y + 20.0, r.end.y - 20.0)
+	var tips := {"below": Vector2(r.get_center().x, r.end.y + 6.0), "above": Vector2(r.get_center().x, r.position.y - 6.0), "right": Vector2(r.end.x + 6.0, side_y), "left": Vector2(r.position.x - 6.0, side_y)}
 	if side != "inside":
 		_draw_hand(tips[side], dirs[side], k)
 

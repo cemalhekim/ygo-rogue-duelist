@@ -223,12 +223,17 @@ func info(i: int) -> void:
 			w = RelicInfoDialog.new(str(x.id), "" if x.get("sold", false) else "%d %s" % [ShopRules.pay_cost(s.run(), int(x.get("price", 0))), "LP" if ShopRules.lp_pay(s.run()) else "coins"])
 	var order := info_order()
 	var at := order.find(i)
-	w.step_text = "%d / %d" % [at + 1, order.size()]
-	w.step_prev = at > 0
-	w.step_next = at < order.size() - 1
-	w.step.connect(func(dir: int):
-		w.close()
-		info(int(order[at + dir])))
+	# An item outside the stepping order (none today) opens without stepping.
+	if at >= 0:
+		w.step_text = "%d / %d" % [at + 1, order.size()]
+		w.step_prev = at > 0
+		w.step_next = at < order.size() - 1
+		w.step.connect(func(dir: int):
+			w.close()
+			var next := int(order[at + dir])
+			# The shop's focus (and shelf page) follows the item last viewed, so closing returns to it.
+			s.show_item(next)
+			info(next))
 	if w.has_method("refresh_legend"):
 		w.refresh_legend()
 	elif w.has_method("_update_legend"):
