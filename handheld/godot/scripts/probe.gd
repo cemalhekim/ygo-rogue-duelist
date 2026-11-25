@@ -7,6 +7,7 @@ extends Node
 ##                       the run fails: an ERROR in the log and exit code 1
 ##   shop:focus=<kind>[:<i>]  debug: puts the shop's focus on a part (tour, scorecard, relics, keeper, strip, item:<i>)
 ##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests; probe_game.gd)
+##   failafter:<action>  the next campaign command with that action is processed, then reported as failed
 ##   cmd:<action>=<value>  sends a campaign command and waits for it, e.g. cmd:cheat=alteregos (unlocks for a probe;
 ##                       the saves are the probe's own YGO_SAVES directory); a JSON value ({…}, […], a number) is sent
 ##                       parsed, whole numbers as integers
@@ -230,6 +231,8 @@ func _ready() -> void:
 				Pad.screen._apply_focus()
 		elif step.begins_with("fail:"):
 			Game.set("fail_next", step.substr(5))
+		elif step.begins_with("failafter:"):
+			Game.set("fail_after", step.substr(10))
 		elif step.begins_with("hold:"):
 			Pad.inject_hold(step.substr(5), true)
 		elif step.begins_with("release:"):

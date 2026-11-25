@@ -23,6 +23,9 @@ var _names: Array = ["", ""]
 var _route := "next"
 var _note := ""
 var _shown := Spring.new(0.0, 160.0, 18.0)
+## When the result window opened: A is taken only after MIN_UP s (an A mashed for the finishing blow never continues).
+var _shown_at := 0
+const MIN_UP := 0.4
 var _t := 0.0
 
 func _init() -> void:
@@ -88,6 +91,10 @@ func _record() -> void:
 		result_text = "The duel result could not be recorded: " + Game.last_error
 		_show("failed", {"failed": result_text})
 		return
+	await _recorded(relicless)
+
+## The run has the result: the engine duel goes, the result screen shows the rewards and where A leads.
+func _recorded(relicless: bool) -> void:
 	# web completeDuel: track('defeat') as soon as the loss is recorded.
 	if winner != 0:
 		Music.play("defeat")
@@ -98,6 +105,22 @@ func _record() -> void:
 	result_text = "+%s coins" % _thousands(int(session.run().get("last_gold", 0))) if winner == 0 else ""
 	var run := session.run()
 	_show("result", {"ends": str(run.get("stage", "")) == "gameover", "gold": int(run.get("last_gold", 0)), "deck_min": int(run.get("last_deck_minimum_increase", 0)) if run.get("last_deck_minimum_increase") != null else 0, "bests": run.get("personal_bests", []) if run.get("personal_bests") is Array else [], "rows": DuelResult.reward_rows(run) if winner == 0 else []})
+
+## Try again after a failed "finish": the run is read again first (select-slot), so a result the campaign already
+## processed before failing routes onward instead of being refused as "Result already processed". A slot left without a
+## run means the result ended the run (its history is written): the title follows.
+func _retry() -> void:
+	stage = "saving"
+	await Game.command("select-slot", int(RouteRules.num(Game.state.get("activeSlot"))), true)
+	if _quitting():
+		return
+	if not Game.last_ok or not Game.state.get("run") is Dictionary:
+		stage = "left"
+		done.emit("title", "")
+	elif str(session.run().get("stage", "")) != "duel":
+		await _recorded(false)
+	else:
+		await _record()
 
 ## The result screen with the duel's head (who won, why, turn, LP) and `extra` (rewards, or a failure / debug note).
 func _show(to: String, extra: Dictionary) -> void:
@@ -112,6 +135,8 @@ func _show(to: String, extra: Dictionary) -> void:
 	result = DuelResult.new(data)
 	add_child(result)
 	Sfx.play("open")
+	Pad.lock()
+	_shown_at = Time.get_ticks_msec()
 	stage = to
 	get_parent()._update_legend()
 
@@ -131,7 +156,7 @@ static func _thousands(n: int) -> String:
 func legend() -> Array:
 	var list: Array = []
 	if stage == "failed":
-		list = [["a", "Try again"]]
+		list = [["a", "Try again"], ["b", "Main menu"]]
 	elif stage == "result":
 		list = [["a", "Continue"]]
 	if result and result.pages() > 1 and stage in ["failed", "result"]:
@@ -151,12 +176,20 @@ func pad_button(name: String) -> void:
 			Pad.rumble(0.15, 0.0, 0.04)
 			get_parent()._update_legend()
 		return
+	if stage in ["failed", "result"] and Time.get_ticks_msec() - _shown_at < MIN_UP * 1000:
+		return
+	if name == "b" and stage == "failed":
+		# The run keeps the duel: Continue resumes it (and records the result then).
+		Sfx.play("back")
+		stage = "left"
+		done.emit("title", "")
+		return
 	if name != "a":
 		return
 	if stage == "failed":
 		Sfx.play("press")
 		result.press()
-		_record()
+		_retry()
 	elif stage == "result":
 		Sfx.play("press")
 		Pad.rumble(0.35, 0.25, 0.1)
