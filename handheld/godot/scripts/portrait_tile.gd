@@ -7,7 +7,12 @@ extends Control
 var index := 0
 var title := ""
 ## The roster's one name face and size [font, size], shared by every tile (peers never mix faces): see share_face.
-var peer_face: Array = []
+## Setting it re-crops the art so the head stays above the (maybe two-line) name bar.
+var peer_face: Array = []:
+	set(v):
+		peer_face = v
+		if _art:
+			_fit_art()
 var locked := false
 var completed := -1
 var star := false
@@ -38,10 +43,8 @@ func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
 	# are drawn by an overlay child above it.
 	_art = TextureRect.new()
 	# Duel Links full-body art cropped to head and shoulders (DuelistArt), else the game's sprite as before.
-	# The name (its outlined line, about 34 px at the bar's foot) covers the tile's bottom: the head stays above it.
 	var fig := DuelistArt.figure(c)
 	if fig:
-		_art.texture = DuelistArt.picture(c, sz - Vector2(8, 8), "head", 34.0 / (sz.y - 8.0))
 		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	else:
 		_art.texture = Backend.texture("assets/" + str(c.get("sprite", "")))
@@ -52,6 +55,7 @@ func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
 	_art.size = sz - Vector2(8, 8)
 	_art.clip_contents = true
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fit_art()
 	PixelArt.attach(_art, locked)
 	if locked:
 		_art.modulate = Color(1, 1, 1, 0.4)
@@ -62,6 +66,23 @@ func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
 	return self
+
+## The Duel Links crop (head and shoulders) with the whole head above the name bar: the bar is 42 px plus one line
+## for a name that wraps to two lines in the roster's face (as _draw_overlay draws it).
+func _fit_art() -> void:
+	var c := Game.character(index)
+	if DuelistArt.figure(c) == null:
+		return
+	var bar: float = 42.0 + float(_extra_lines()[1])
+	_art.texture = DuelistArt.picture(c, _art.size, "head", clampf(bar / _art.size.y, 0.0, 0.6))
+
+## [face, size] of the name and the height its second line adds to the bar.
+func _extra_lines() -> Array:
+	var name := DisplayNames.of(title)
+	var ff: Array = peer_face if not peer_face.is_empty() else UIKit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
+	var f: Font = ff[0]
+	var n: int = UIKit.fit_lines(f, name, size.x - 14, ff[1], ff[1], 2)[1].size()
+	return [ff, roundf(f.get_height(ff[1])) * (n - 1)]
 
 func _process(dt: float) -> void:
 	_t += dt

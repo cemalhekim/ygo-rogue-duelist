@@ -6,12 +6,17 @@ class_name DuelistArt
 ##           handheld/assets/duel-characters/frames.json (hair or hat top to chin, both eyes; set per duelist by eye),
 ##           padded with shoulder room and widened or lengthened to the frame's shape; `room` keeps the bottom part
 ##           of the frame (a name bar) clear of the head
-##   "full"  tall frames (hero panel, versus cut-in, boss preview): the whole figure fitted by height, standing on
-##           the frame's bottom
+##   "bust"  the character select hero panel (wide and short): a deliberate waist-up crop, from just over the hair
+##           or hat down to 2.1 head heights (about the waist), standing on the frame's bottom (the name bar covers the waist)
+##   "full"  tall frames (versus cut-in, boss preview): the whole figure fitted by height, standing on the frame's
+##           bottom
+## Every crop starts a margin (HEAD_MARGIN of the head's height) above the hair or hat top; where the art itself
+## starts at the image's top edge that margin is empty (transparent), so no head ever touches its frame's top.
 ## A crop never stretches the art: when the image is too narrow for the frame's shape, the crop is shown whole,
 ## centred, standing on the frame's bottom.
 
 static var _boxes := {}
+const HEAD_MARGIN := 0.1
 
 ## The full-body art of `c`, null when the duelist has none.
 static func figure(c: Dictionary) -> Texture2D:
@@ -26,6 +31,13 @@ static func draw(ci: CanvasItem, c: Dictionary, rect: Rect2, part: String = "hea
 	var src := region(c, rect.size, part, room)
 	# The crop keeps its own shape (never stretched) and stands on the frame's bottom, centred across.
 	var dest := UIKit.contain_size(src.size, rect, 1.0)
+	# The part of the crop outside the image (the margin over a head at the image's top edge) stays empty.
+	var inside := src.intersection(Rect2(Vector2.ZERO, tex.get_size()))
+	if not inside.has_area():
+		return true
+	var kd := dest.size / src.size
+	dest = Rect2(dest.position + (inside.position - src.position) * kd, inside.size * kd)
+	src = inside
 	if clip.has_area():
 		var shown := dest.intersection(clip)
 		if shown.size.x <= 0.0 or shown.size.y <= 0.0:
@@ -61,8 +73,15 @@ static func region(c: Dictionary, box: Vector2, part: String, room: float = 0.0)
 		return _measure(tex).used
 	var ts := tex.get_size()
 	var h := head(c)
-	# Padding: a little over the hair, at the sides, and shoulder room under the chin.
-	var r := Rect2(h.position - Vector2(h.size.x * 0.08, h.size.y * 0.05), h.size + Vector2(h.size.x * 0.16, h.size.y * 0.2))
+	var top := h.position.y - h.size.y * HEAD_MARGIN
+	if part == "bust":
+		var bh := h.size.y * 2.1
+		var bw := minf(ts.x, bh * box.x / maxf(1.0, box.y))
+		var bx := clampf(h.get_center().x - bw / 2.0, 0.0, ts.x - bw)
+		return Rect2(bx, top, bw, minf(bh, ts.y - top))
+	# Padding: a margin over the hair or hat (may reach above the image: drawn empty), at the sides, and shoulder room
+	# under the chin.
+	var r := Rect2(h.position.x - h.size.x * 0.08, top, h.size.x * 1.16, h.size.y * (1.2 + HEAD_MARGIN))
 	# A frame much wider than a head (roster tiles) is not filled across: the crop stays at most 1.3 : 1, so the head
 	# fills the frame's height and the sides show the frame.
 	var aspect := minf(1.3, box.x / maxf(1.0, box.y * (1.0 - room)))
@@ -75,7 +94,6 @@ static func region(c: Dictionary, box: Vector2, part: String, room: float = 0.0)
 	r.size.y /= (1.0 - room)
 	r.size.x = minf(r.size.x, ts.x)
 	r.position.x = clampf(r.position.x, 0.0, ts.x - r.size.x)
-	r.position.y = clampf(r.position.y, 0.0, maxf(0.0, ts.y - r.size.y))
 	r.size.y = minf(r.size.y, ts.y - r.position.y)
 	return r
 
@@ -121,7 +139,12 @@ static func picture(c: Dictionary, box: Vector2, part: String = "head", room: fl
 		var img := fig.get_image()
 		if img.is_compressed():
 			img.decompress()
-		var crop := img.get_region(Rect2i(region(c, box, part, room)))
+		# The margin over a head at the image's top edge is transparent, as in draw().
+		var src := Rect2i(region(c, box, part, room))
+		var crop := Image.create(maxi(1, src.size.x), maxi(1, src.size.y), false, Image.FORMAT_RGBA8)
+		img.convert(Image.FORMAT_RGBA8)
+		var inside := src.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+		crop.blit_rect(img, inside, inside.position - src.position)
 		crop.generate_mipmaps()
 		_atlases[key] = ImageTexture.create_from_image(crop)
 	return _atlases[key]
