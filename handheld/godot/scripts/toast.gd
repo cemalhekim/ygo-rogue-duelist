@@ -6,6 +6,10 @@ var _text := ""
 var _t := 0.0
 ## Messages waiting for the one on screen (web: achievement toasts after a purchase, shown one after another).
 var _queue: Array = []
+## Where the pill sits (its centre) and how wide its text may run; a screen moves it to a free band so it never
+## covers what the player is reading.
+var center := Vector2(960, 596)
+var max_width := 1200.0
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -36,8 +40,8 @@ func _draw() -> void:
 		return
 	var a := clampf(_t / 0.3, 0.0, 1.0) * clampf((2.4 - _t) / 0.15, 0.0, 1.0)
 	var f := UIKit.font("text")
-	var fs := UIKit.fit_line(f, _text, 1200, 32, 18)
-	var w := f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var r := Rect2(960 - w / 2.0 - 36, 560 + (1.0 - a) * 16.0, w + 72, 72)
-	draw_style_box(UIKit.panel(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("ffe09b"), 0.6 * a)), r)
-	draw_string(f, Vector2(r.position.x + 36, r.position.y + 47), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, a))
+	var fs := UIKit.fit_line(f, _text, max_width - 72.0, 32, 18)
+	var w := minf(f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, max_width - 72.0)
+	var r := Rect2(center.x - w / 2.0 - 36, center.y - 36 + (1.0 - a) * 16.0, w + 72, 72)
+	draw_style_box(UIKit.panel(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("8fd3f0"), 0.6 * a)), r)
+	draw_string(f, Vector2(r.position.x + 36, r.position.y + 47), _text, HORIZONTAL_ALIGNMENT_LEFT, w, fs, Color(UIKit.TEXT, a))

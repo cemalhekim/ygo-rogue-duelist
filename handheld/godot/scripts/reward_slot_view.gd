@@ -110,7 +110,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	var edge := Color("c9aa64")
+	var edge := Color("6d8fa3")
 	if state == "landed" and tier == "ultra":
 		edge = Color("b8feff")
 	draw_style_box(UIKit.panel(Color("1a3040"), 12, edge), r)

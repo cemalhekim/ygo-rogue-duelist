@@ -2,7 +2,8 @@ class_name ShopChrome
 extends Control
 ## The shop's fixed drawing (web renderShop's headings): the run's LP in the header, the shelf headings (the featured
 ## label, General stock, Booster packs with "★ Favourites in stock: n"), the Relics heading ("— relics only" in a
-## relic-only shop), a fixed deck's Bounty List banner, the shelf page and the REROLL button's LB glyph.
+## relic-only shop), a fixed deck's Bounty List banner and the shelf page. (REROLL's LB glyph is drawn by ShopFx, above
+## the buttons.) The shadow relic screen has no LP header (web renderCursedRelics).
 
 var s: ShopScreen
 
@@ -17,29 +18,29 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var r := s.run()
 	var d := UIKit.font("display")
+	if s.shadow:
+		return
 	var lp := RouteRules.thousands(int(r.get("lp", 0))) + " LP"
 	var w := d.get_string_size(lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
 	draw_string(d, Vector2(1872 - w, 74), lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.TEXT)
-	if s.shadow:
-		return
 	if not ShopRules.relic_only(r):
 		var stock := ShopRules.shop(r)
 		var favs := stock.filter(func(x): return str(x.kind) == "pack" and not x.get("sold", false) and PackFacts.favourite(str(x.id))).size()
 		var heads := [ShopRules.featured_label(r), "General stock", "Booster packs"]
 		for k in 3:
-			_heading(heads[k], Vector2(ShopScreen.STOCK_X, ShopScreen.SHELF_Y[k] - 10))
+			_heading(heads[k], Vector2(ShopLayout.STOCK_X, ShopLayout.SHELF_Y[k] - 10))
 		if favs > 0:
 			var hw := d.get_string_size("Booster packs", HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-			draw_string(UIKit.font("text"), Vector2(ShopScreen.STOCK_X + hw + 24, ShopScreen.SHELF_Y[2] - 14), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("ffd84a"))
+			draw_string(UIKit.font("text"), Vector2(ShopLayout.STOCK_X + hw + 24, ShopLayout.SHELF_Y[2] - 14), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("ffd84a"))
 	elif DeckRules.fixed(r):
-		_draw_bounty(Rect2(ShopScreen.STOCK_X, 142, ShopScreen.STOCK_W, 220), r)
+		_draw_bounty(Rect2(48, 590, 320, 250), r)
 	if ShopRules.level(r) != -1:
 		var label := "Relics" + (" — relics only" if ShopRules.relic_only(r) else "")
-		_heading(label, Vector2(ShopScreen.RELIC_ROW.position.x, ShopScreen.RELIC_ROW.position.y - 12))
+		_heading(label, Vector2(ShopLayout.relic_row(ShopRules.relic_only(r)).position.x, ShopLayout.relic_row(ShopRules.relic_only(r)).position.y - 12))
 	if s.pages() > 1:
 		var text := "Page %d/%d" % [s.page + 1, s.pages()]
 		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-		draw_string(d, Vector2(ShopScreen.STOCK_X + ShopScreen.STOCK_W - tw, ShopScreen.SHELF_Y[0] - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
+		draw_string(d, Vector2(ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw, ShopLayout.SHELF_Y[0] - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
 
 ## bounty-banner.js: the Bounty List objective (a fixed deck has no deck editor to show it in).
 func _draw_bounty(box: Rect2, r: Dictionary) -> void:
@@ -47,12 +48,13 @@ func _draw_bounty(box: Rect2, r: Dictionary) -> void:
 	if not "bounty_list" in RouteRules.artifacts(r) or not b is Dictionary:
 		return
 	var reward := clampi(int(RouteRules.num(b.get("reward", 50))), 50, 120)
-	draw_style_box(UIKit.panel(Color("2a1f0c"), 14, Color("d9a54a", 0.7)), box)
+	draw_style_box(UIKit.panel(Color("2a1f0c"), 14, Color("c06b3a", 0.8)), box)
 	var d := UIKit.font("display")
-	draw_string(d, Vector2(box.position.x + 24, box.position.y + 50), "BOUNTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("ffcf6e"))
-	UIKit.draw_block(self, d, Rect2(box.position.x + 180, box.position.y + 14, box.size.x - 200, 44), str(b.get("title", "Objective")), 34, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
-	UIKit.draw_block(self, UIKit.font("text"), Rect2(box.position.x + 24, box.position.y + 70, box.size.x - 48, 100), str(b.get("description", "Complete this Duel to earn coins.")), 28, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
-	draw_string(UIKit.font("text"), Vector2(box.position.x + 24, box.end.y - 18), "Reward: +%d coins" % reward, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("ffcf6e"))
+	var f := UIKit.font("text")
+	draw_string(d, Vector2(box.position.x + 20, box.position.y + 44), "BOUNTY", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color("ff9f6e"))
+	UIKit.draw_block(self, d, Rect2(box.position.x + 20, box.position.y + 52, box.size.x - 40, 40), str(b.get("title", "Objective")), 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	UIKit.draw_block(self, f, Rect2(box.position.x + 20, box.position.y + 94, box.size.x - 40, box.size.y - 136), str(b.get("description", "Complete this Duel to earn coins.")), 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+	draw_string(f, Vector2(box.position.x + 20, box.end.y - 16), "Reward: +%d coins" % reward, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ff9f6e"))
 
 ## web .shop-compact h3: white Arial Black with a dark stroke.
 func _heading(text: String, at: Vector2) -> void:

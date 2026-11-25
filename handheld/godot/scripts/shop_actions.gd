@@ -85,7 +85,7 @@ func buy() -> void:
 	s.busy = true
 	s._apply_focus()
 	var results = await Game.command("buy-many", bought, true)
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	if not Game.last_ok:
 		s.busy = false
@@ -98,22 +98,22 @@ func buy() -> void:
 		var it := s._item(i)
 		if it:
 			it.stamp = 0.6
-			s.fx.fly(it.position + it.size / 2.0, ShopCounter.AREA.position + Vector2(ShopCounter.AREA.size.x - 80, 50), 5)
+			s.fx.fly(it.position + it.size / 2.0, s.counter.area.position + Vector2(s.counter.area.size.x - 80, 50), 5)
 	s.refresh()
 	await s.get_tree().create_timer(0.7).timeout
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	await s.flow.fusions()
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	await s.flow.choices()
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	var list: Array = results if results is Array else []
 	var packs: Array = list.filter(func(x): return str(x.get("kind", "")) == "pack")
 	if not packs.is_empty():
 		await s.flow.theatre(packs.map(func(x): return {"id": str(x.id), "cards": x.get("cards", [])}), owned_before)
-		if s.gone:
+		if not is_instance_valid(s) or s.gone:
 			return
 	var pulls: Array = []
 	for x in list:
@@ -124,14 +124,14 @@ func buy() -> void:
 		d.inspect.connect(func(id: int): s.push(CardDialog.new(id)))
 		s.push(d)
 		await d.closed
-		if s.gone:
+		if not is_instance_valid(s) or s.gone:
 			return
 	await s.flow.notices()
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	s.counter.say(ShopTalk.pick(ShopTalk.purchase_kind(items)))
 	await s.flow.choices()
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	s.busy = false
 	s.build()
@@ -149,7 +149,7 @@ func reroll() -> void:
 	s._apply_focus()
 	var price := ShopRules.reroll_price(s.run())
 	await Game.command("shop-reroll", null, true)
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	s.busy = false
 	if not Game.last_ok:
@@ -157,7 +157,7 @@ func reroll() -> void:
 		s.refresh()
 		return
 	if price > 0:
-		s.fx.fly(ShopCounter.AREA.position + Vector2(ShopCounter.AREA.size.x - 80, 50), s.buttons.reroll.position + s.buttons.reroll.size / 2.0, 4)
+		s.fx.fly(s.counter.area.position + Vector2(s.counter.area.size.x - 80, 50), s.buttons.reroll.position + s.buttons.reroll.size / 2.0, 4)
 	Sfx.play("assets/sfx/reward-reel.wav", -10.0)
 	ShopScreen.picked = []
 	s.page = 0
@@ -171,11 +171,11 @@ func lock(i: int) -> void:
 		return
 	s.busy = true
 	await Game.command("relic-lock", i, true)
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	s.busy = false
 	if not Game.last_ok:
-		s.toast(Game.last_error)
+		s.toast(ShopFlow.error_text("The relic could not be locked."))
 		return
 	Sfx.play("press")
 	Pad.rumble(0.3, 0.2, 0.08)
@@ -190,7 +190,12 @@ func info(i: int) -> void:
 	Sfx.play("open")
 	match str(x.kind):
 		"single":
-			s.push(CardDialog.new(int(x.id)))
+			# web card-nav.js: Previous / Next step through the singles on the shelves.
+			var ids: Array = []
+			for it in s.items:
+				if str(it.item.kind) == "single":
+					ids.append(int(it.item.id))
+			s.push(ShopCardDialog.new(ids, maxi(0, ids.find(int(x.id)))))
 		"pack":
 			var view := PackContents.new(str(x.id))
 			view.inspect.connect(func(id: int): s.push(CardDialog.new(id)))
@@ -221,24 +226,33 @@ func poke() -> void:
 	s.busy = true
 	s._apply_focus()
 	var meerkats := MeerkatSecret.new()
+	s.reel = meerkats
 	s.add_child(meerkats)
+	s.move_child(s.legend, -1)
+	s._update_legend()
 	await meerkats.finished
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
+	s.reel = null
 	meerkats.queue_free()
 	await Game.command("sleeve-mark", "solomon", true)
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
+		return
+	if not Game.last_ok:
+		s.busy = false
+		s.toast(ShopFlow.error_text("The secret duel could not start."))
+		s.build()
 		return
 	await Game.command("secret-relicless", null, true)
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	if Game.last_ok:
 		await Game.command("choose", 0, true)
-		if s.gone:
+		if not is_instance_valid(s) or s.gone:
 			return
 	if Game.last_ok:
 		await Game.command("begin", null, true)
-		if s.gone:
+		if not is_instance_valid(s) or s.gone:
 			return
 	if not Game.last_ok:
 		s.busy = false
@@ -255,7 +269,7 @@ func poke() -> void:
 	s._update_legend()
 	Pad.lock()
 	await v.finished
-	if s.gone:
+	if not is_instance_valid(s) or s.gone:
 		return
 	s.secret_duel.emit()
 

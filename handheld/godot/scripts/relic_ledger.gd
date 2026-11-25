@@ -88,7 +88,7 @@ func draw_card(t: float) -> void:
 		var e: Dictionary = entries[i]
 		var box := _icon_rect(i)
 		var cursed := bool(e.curse) or ShopRules.relic_kind(str(e.key)) == "cursed"
-		card.draw_style_box(UIKit.panel(Color("102632"), 10, Color("c06bd8", 0.7) if cursed else Color("ebce78", 0.55)), box)
+		card.draw_style_box(UIKit.panel(Color("102632"), 10, Color("c06bd8", 0.7) if cursed else Color("8fb3c4", 0.6)), box)
 		var tex := Backend.texture(Curses.icon(str(e.key)) if e.curse else DuelLook.relic_art(str(e.key)))
 		if tex:
 			if e.curse:

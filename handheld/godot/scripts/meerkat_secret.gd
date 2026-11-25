@@ -1,7 +1,7 @@
 class_name MeerkatSecret
 extends Control
 ## The shopkeeper's secret opening (web meerkatSecretAnimation): a meerkat pops up from the bottom three times (left,
-## right, middle), 2 s each, then the secret duel starts.
+## right, middle), 2 s each, then the secret duel starts. A skips the rest (legend "Skip").
 
 signal finished
 
@@ -15,6 +15,13 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 46
 	_tex = Backend.texture("assets/Meerkat.png")
+
+func legend() -> Array:
+	return [["a", "Skip"]]
+
+func skip() -> void:
+	if is_processing():
+		_age = SPOTS.size() * 2.0
 
 func _process(dt: float) -> void:
 	_age += dt

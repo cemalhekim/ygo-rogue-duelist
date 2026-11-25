@@ -38,17 +38,19 @@ func _init(host: ShopScreen) -> void:
 	card.visible = false
 	shop = host
 	var r := ShopRules.run()
-	var stock_rect := Rect2(ShopScreen.STOCK_X - 8, ShopScreen.SHELF_Y[0] - 50, ShopScreen.STOCK_W + 16, ShopScreen.SHELF_H * 2 + 340)
+	var top: float = ShopLayout.SHELF_Y[0] - 50.0
+	var stock_rect := Rect2(ShopLayout.STOCK_X - 8, top, ShopLayout.STOCK_W + 16, ShopLayout.SHELF_Y[2] + ShopLayout.SHELF_H + 8.0 - top)
+	var row := ShopLayout.relic_row(ShopRules.relic_only(r))
 	var parts := {
 		"stock": stock_rect if not ShopRules.relic_only(r) else Rect2(),
-		"buy": ShopCounter.BUY,
-		"packs": Rect2(ShopScreen.STOCK_X - 8, ShopScreen.SHELF_Y[2] - 50, ShopScreen.STOCK_W + 16, ShopScreen.SHELF_H + 58) if not ShopRules.relic_only(r) else Rect2(),
-		"relics": Rect2(ShopScreen.RELIC_ROW.position - Vector2(8, 50), ShopScreen.RELIC_ROW.size + Vector2(16, 58)) if ShopRules.level(r) != -1 else Rect2(),
+		"buy": shop.counter.buy_rect,
+		"packs": Rect2(ShopLayout.STOCK_X - 8, ShopLayout.SHELF_Y[2] - 50, ShopLayout.STOCK_W + 16, ShopLayout.SHELF_H + 58) if not ShopRules.relic_only(r) else Rect2(),
+		"relics": Rect2(row.position - Vector2(8, 50), row.size + Vector2(16, 58)) if ShopRules.level(r) != -1 else Rect2(),
 		"ledger": Rect2(shop.buttons.relics.position, shop.buttons.relics.size),
 		"reroll": Rect2(shop.buttons.reroll.position, shop.buttons.reroll.size),
-		"edit": ShopCounter.EDIT if shop.counter.edit_on else Rect2(),
+		"edit": shop.counter.edit_rect if shop.counter.edit_on else Rect2(),
 		"strip": Rect2(shop.strip.position, shop.strip.size),
-		"next": ShopCounter.NEXT,
+		"next": shop.counter.next_rect,
 	}
 	for s in STEPS:
 		var rect: Rect2 = parts[s[0]]
@@ -82,7 +84,8 @@ func _draw() -> void:
 	sb.set_border_width_all(4)
 	sb.border_color = Color(GLOW, glow * k)
 	draw_style_box(sb, r)
-	# The bubble sits below the part, else above, else beside it; the hand points from the bubble at the part.
+	# The bubble sits below the part, else above, else beside it, else (a part as big as the stock) inside it near its
+	# foot; it is always wholly on the stage. The hand points from the bubble at the part (not when inside).
 	var bw := 620.0
 	var bh := 200.0
 	var side := "below"
@@ -95,9 +98,12 @@ func _draw() -> void:
 	elif r.end.x + 70.0 + bw < 1896.0:
 		side = "right"
 		bubble = Rect2(r.end.x + 70.0, clampf(r.get_center().y - bh / 2.0, 24.0, 980.0 - bh), bw, bh)
-	else:
+	elif r.position.x - 70.0 - bw > 24.0:
 		side = "left"
 		bubble = Rect2(r.position.x - 70.0 - bw, clampf(r.get_center().y - bh / 2.0, 24.0, 980.0 - bh), bw, bh)
+	else:
+		side = "inside"
+		bubble = Rect2(clampf(r.get_center().x - bw / 2.0, 24.0, 1896.0 - bw), clampf(r.end.y - bh - 40.0, 24.0, 980.0 - bh), bw, bh)
 	bubble.position.y += (1.0 - _move.value) * 20.0
 	draw_style_box(UIKit.panel(Color(Color("fff6dc"), k), 16, Color(Color("2b1a0e"), k)), bubble)
 	var d := UIKit.font("display")
@@ -109,7 +115,8 @@ func _draw() -> void:
 	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, 130), str(steps[index][2]), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 	var dirs := {"below": Vector2(0, -1), "above": Vector2(0, 1), "right": Vector2(-1, 0), "left": Vector2(1, 0)}
 	var tips := {"below": Vector2(r.get_center().x, r.end.y + 6.0), "above": Vector2(r.get_center().x, r.position.y - 6.0), "right": Vector2(r.end.x + 6.0, r.get_center().y), "left": Vector2(r.position.x - 6.0, r.get_center().y)}
-	_draw_hand(tips[side], dirs[side], k)
+	if side != "inside":
+		_draw_hand(tips[side], dirs[side], k)
 
 ## A pointing hand (shop-tour.js HAND: a cream glove with a dark outline), its finger on `tip`, pointing along `dir`,
 ## bobbing toward the part.

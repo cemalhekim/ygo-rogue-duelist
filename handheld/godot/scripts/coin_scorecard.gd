@@ -112,8 +112,13 @@ func pages() -> int:
 
 func _update_legend() -> void:
 	var list: Array = [[["lb", "rb"], "Tab"]]
-	if pages() > 1:
-		list.append([["lt", "rt"], "Page"])
+	var paging: Array = []
+	if page > 0:
+		paging.append("lt")
+	if page < pages() - 1:
+		paging.append("rt")
+	if not paging.is_empty():
+		list.append([paging, "Page"])
 	list.append(["b", "Close"])
 	set_legend(list)
 
@@ -236,5 +241,6 @@ func pad_button(name: String) -> void:
 			if p >= 0 and p < pages():
 				page = p
 				Sfx.play("tick")
+				_update_legend()
 			return
 	super(name)

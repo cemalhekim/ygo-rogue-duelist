@@ -12,7 +12,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 	var y := box.position.y
 	var tex := Backend.texture(DuelLook.relic_art(key))
 	var art := Rect2(box.get_center().x - art_px / 2.0, y, art_px, art_px)
-	var sb := UIKit.panel(Color("102632"), 12, Color("ebce78", 0.6) if ShopRules.relic_kind(key) != "cursed" else Color("c06bd8", 0.7))
+	var sb := UIKit.panel(Color("102632"), 12, Color("8fb3c4", 0.6) if ShopRules.relic_kind(key) != "cursed" else Color("c06bd8", 0.7))
 	ci.draw_style_box(sb, art)
 	if tex:
 		ci.draw_texture_rect_region(tex, art.grow(-4), UIKit.cover(tex, art.size))

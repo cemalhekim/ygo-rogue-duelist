@@ -16,17 +16,7 @@ signal back
 signal secret_duel
 ## The reward slots' deck editor shortcut (web reward-deck): the deck editor, whose Back to rewards returns here.
 signal rewards_deck
-## A run that reached its end while here (the final boss's rewards): its next stage's screen takes over.
-signal ended
 
-const STOCK_X := 48.0
-const STOCK_W := 1150.0
-const SHELF_H := 250.0
-const SHELF_Y := [142.0, 432.0, 722.0]
-const RELIC_ROW := Rect2(1236, 590, 636, 250)
-const GAP := 22.0
-## Items per shelf page (more are paged with LT/RT).
-const CAP := {"featured": 5, "general": 6, "packs": 7, "relics": 3}
 ## The visit whose welcome was said (web shopVisitKey) and its picked items (web shopSelection, kept across renders).
 static var visit_key := ""
 static var picked: Array = []
@@ -42,6 +32,8 @@ var modals: Array = []
 var flow: ShopFlow
 var actions: ShopActions
 var busy := false
+## Opened from the title's Continue (web load-slot → go('shop')): waiting rewards first show the victory receipt.
+var resumed := false
 ## Set as the screen leaves: the flow's waiting steps are released and stop (no coroutine outlives the screen).
 var gone := false
 ## The pack theatre over the shop while one is open.
@@ -71,11 +63,8 @@ func _ready() -> void:
 	_layer = Control.new()
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_layer)
-	for e in [["tour", "?", 64.0], ["scorecard", "Coin scorecard", 196.0], ["relics", "Relics", 132.0], ["reroll", "REROLL", 202.0]]:
-		var x := 1236.0
-		for k in buttons.values():
-			x = maxf(x, k.position.x + k.size.x + 14.0)
-		var b := GameButton.make(e[1], Vector2(x, 870), Vector2(e[2], 72))
+	for e in ShopLayout.BUTTONS:
+		var b := GameButton.make(e[1], Vector2.ZERO, Vector2(e[2], 72))
 		b.font_size = 32
 		buttons[e[0]] = b
 		add_child(b)
@@ -84,6 +73,10 @@ func _ready() -> void:
 	fx = ShopFx.new()
 	add_child(fx)
 	toast_box = Toast.new()
+	# The free band left of the legend, under the shelves and every window: a toast never covers what is being read.
+	toast_box.center = Vector2(500, 1036)
+	toast_box.max_width = 900.0
+	toast_box.z_index = 55
 	add_child(toast_box)
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -113,6 +106,7 @@ func run() -> Dictionary:
 func build(entering: bool = false) -> void:
 	var r := run()
 	strip.setup(r)
+	_layout()
 	if r.get("cursed_offer") is Dictionary:
 		for it in items:
 			it.queue_free()
@@ -161,10 +155,10 @@ func build(entering: bool = false) -> void:
 	page = clampi(page, 0, pages() - 1)
 	for shelf in shelves:
 		var list: Array = shelves[shelf]
-		var cap: int = CAP[shelf]
+		var cap: int = ShopLayout.CAP[shelf]
 		var shown := list.slice(page * cap, (page + 1) * cap) if list.size() > cap else list
 		for k in shown.size():
-			var it := ShopItem.new().setup(int(shown[k]), stock[shown[k]], _slot(shelf, k, stock[shown[k]]))
+			var it := ShopItem.new().setup(int(shown[k]), stock[shown[k]], ShopLayout.slot(shelf, k, stock[shown[k]], ShopRules.relic_only(r)))
 			it.refresh(r, owned, int(shown[k]) in picked)
 			if entering:
 				get_tree().create_timer(0.04 + n * 0.035).timeout.connect(func(): if is_instance_valid(it): it.appear.target = 1.0)
@@ -183,28 +177,17 @@ func _set_shop_visible(on: bool) -> void:
 	for b in buttons.values():
 		b.visible = on
 
-## The product's box on its shelf (singles and packs on the left, relics under the counter).
-func _slot(shelf: String, k: int, x: Dictionary) -> Rect2:
-	if shelf == "relics":
-		var w := (RELIC_ROW.size.x - 2 * 18.0) / 3.0
-		return Rect2(RELIC_ROW.position.x + k * (w + 18.0), RELIC_ROW.position.y, w, RELIC_ROW.size.y)
-	var y: float = SHELF_Y[["featured", "general", "packs"].find(shelf)]
-	var art_h := SHELF_H - 12.0
-	var w := art_h / (420.0 / 288.0) + 12.0
-	if str(x.kind) == "pack":
-		w = art_h * 390.0 / 798.0 + 12.0
-	elif str(x.kind) == "deck":
-		w = art_h * 0.72 + 12.0
-	return Rect2(STOCK_X + k * (w + GAP), y, w, SHELF_H)
-
 func pages() -> int:
-	var r := run()
-	var most := 1
-	var stock := ShopRules.shop(r)
-	var counts := {"general": maxi(0, stock.filter(func(x): return str(x.kind) == "single").size() - 5), "packs": stock.filter(func(x): return str(x.kind) in ["pack", "deck"]).size(), "relics": stock.filter(func(x): return str(x.kind) == "artifact").size()}
-	for k in counts:
-		most = maxi(most, ceili(counts[k] / float(CAP[k])))
-	return most
+	return ShopLayout.pages(run())
+
+## Places the counter, the relic row's buttons and the reference buttons for this shop (relic-only: one column).
+func _layout() -> void:
+	var only := ShopRules.relic_only(run())
+	counter.layout(ShopLayout.counter_area(only))
+	var x := ShopLayout.buttons_x(only)
+	for e in ShopLayout.BUTTONS:
+		buttons[e[0]].position = Vector2(x, 870)
+		x += e[2] + 14.0
 
 ## Redraws the parts that follow the run without rebuilding the shelves (a pick, a lock, the wallet).
 func refresh() -> void:
@@ -242,7 +225,7 @@ func focusables() -> Array:
 	for it in items:
 		out.append({"kind": "item", "index": it.index, "rect": Rect2(it.position, it.size)})
 	if ShopRules.level(run()) != -1:
-		out.append({"kind": "keeper", "index": -1, "rect": ShopCounter.KEEPER})
+		out.append({"kind": "keeper", "index": -1, "rect": counter.keeper_rect})
 	for k in ["tour", "scorecard", "relics"]:
 		out.append({"kind": k, "index": -1, "rect": Rect2(buttons[k].position, buttons[k].size)})
 	if strip.preview:
@@ -309,18 +292,7 @@ func pad_dir(d: Vector2i) -> void:
 		rects.append(list[i].rect)
 		if list[i].kind == focus.kind and list[i].index == focus.index:
 			from = i
-	var to := FocusNav.nearest(rects, from, d)
-	# A wide part outside the cone (the VICTORIES strip above the shelves) is still reached by the nearest part that way.
-	if to < 0 and from >= 0:
-		var c: Vector2 = (rects[from] as Rect2).get_center()
-		var best := INF
-		for i in rects.size():
-			var r: Rect2 = rects[i]
-			var along := (r.get_center() - c).dot(Vector2(d))
-			var gap := (r.position.y - (rects[from] as Rect2).end.y) if d.y > 0 else ((rects[from] as Rect2).position.y - r.end.y) if d.y < 0 else along
-			if i != from and along > 0.0 and gap > 0.0 and r.get_center().distance_to(c) < best:
-				best = r.get_center().distance_to(c)
-				to = i
+	var to := FocusNav.toward(rects, from, d)
 	if to < 0:
 		return
 	focus = {"kind": list[to].kind, "index": list[to].index}

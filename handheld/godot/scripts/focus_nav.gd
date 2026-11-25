@@ -22,6 +22,23 @@ static func nearest(rects: Array, from: int, d: Vector2i) -> int:
 			best = i
 	return best
 
+## nearest(), and when the cone finds nothing the closest rect that lies wholly beyond the edge of `from` that way: a
+## wide part outside the cone (a strip above the shelves, a button row far below a slot) is still reached.
+static func toward(rects: Array, from: int, d: Vector2i) -> int:
+	var to := nearest(rects, from, d)
+	if to >= 0 or from < 0 or from >= rects.size():
+		return to
+	var src: Rect2 = rects[from]
+	var c := src.get_center()
+	var best := INF
+	for i in rects.size():
+		var r: Rect2 = rects[i]
+		var gap := r.position.y - src.end.y if d.y > 0 else (src.position.y - r.end.y if d.y < 0 else (r.position.x - src.end.x if d.x > 0 else src.position.x - r.end.x))
+		if i != from and gap > 0.0 and r.get_center().distance_to(c) < best:
+			best = r.get_center().distance_to(c)
+			to = i
+	return to
+
 ## The rect closest to `point` (a fallback landing spot when a direction finds nothing).
 static func closest(rects: Array, point: Vector2) -> int:
 	var best := -1

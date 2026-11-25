@@ -64,8 +64,9 @@ func _rewards_pending() -> bool:
 
 ## The shop between duels (web go('shop')): its victory rewards and choices first; Start goes to the route map (whose
 ## B / Back to shop returns here), Select to the deck editor, B to the title; the shopkeeper's secret starts its duel.
-func show_shop() -> ShopScreen:
+func show_shop(resumed: bool = false) -> ShopScreen:
 	var s := ShopScreen.new()
+	s.resumed = resumed
 	s.back.connect(show_title)
 	s.next_duel.connect(func(): show_route_map(show_shop))
 	s.edit_deck.connect(show_deck_editor)
@@ -162,7 +163,7 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	elif stage == "duel":
 		show_duel(true)
 	elif stage == "shop":
-		show_shop()
+		show_shop(true)
 	elif stage == "routes":  # Deliberate guard: solo runs never save this stage today; the web's go(stage) would map it.
 		show_route_map()
 	else:

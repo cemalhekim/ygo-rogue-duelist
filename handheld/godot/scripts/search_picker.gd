@@ -78,8 +78,13 @@ func _update_legend() -> void:
 		list.append(["x", "Inspect"])
 	if not chips().is_empty():
 		list.append([["lb", "rb"], "Filter"])
-	if pages() > 1:
-		list.append([["lt", "rt"], "Page"])
+	var paging: Array = []
+	if page > 0:
+		paging.append("lt")
+	if page < pages() - 1:
+		paging.append("rt")
+	if not paging.is_empty():
+		list.append([paging, "Page"])
 	if picked != null:
 		list.append(["start", confirm_label()])
 	set_legend(list)

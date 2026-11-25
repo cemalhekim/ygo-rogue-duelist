@@ -120,31 +120,30 @@ func pad_button(name: String) -> void:
 				Sfx.play("press")
 				await _send("cursed-skip", null)
 		"x":
+			# web relic-ledger: the Run relics window offers selling here too (the backend refuses it until a shadow
+			# relic is chosen, and the window shows its reason).
 			Sfx.play("open")
-			shop.push(RelicLedger.new(false))
+			var ledger := RelicLedger.new(true)
+			ledger.sold.connect(func(text: String): shop.toast(text))
+			shop.push(ledger)
 		"select":
 			if not DeckRules.fixed(ShopRules.run()):
 				Sfx.play("open")
 				shop.edit_deck.emit()
 
-## A shadow relic command; once the offer is answered the shop shows, with any fusion it made and the choices owed.
+## A shadow relic command; once the offer is answered the shop takes over (ShopFlow.after_shadow: the rebuild frees
+## this screen, so nothing runs here after it).
 func _send(action: String, value) -> void:
 	shop.busy = true
 	await Game.command(action, value, true)
-	if shop.gone:
+	if not is_instance_valid(shop) or shop.gone:
 		return
 	shop.busy = false
 	if not Game.last_ok:
-		shop.toast(Game.last_error if Game.last_error != "" else "The shadow relic could not be chosen.")
+		shop.toast(ShopFlow.error_text("The shadow relic could not be chosen."))
 		return
 	if ShopRules.run().get("cursed_offer") is Dictionary:
 		refresh()
 		shop._update_legend()
 		return
-	shop.build(true)
-	shop.busy = true
-	await shop.flow.settle()
-	if shop.gone:
-		return
-	shop.busy = false
-	shop.refresh()
+	shop.flow.after_shadow()

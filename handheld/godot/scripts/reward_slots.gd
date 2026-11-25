@@ -160,7 +160,8 @@ func _refresh() -> void:
 	confirm.disabled = not _can_confirm()
 	if shortcuts.has("all"):
 		shortcuts.all.disabled = _unrevealed().filter(func(i): return not _working.has(i)).is_empty()
-		shortcuts.all.visible = not _unrevealed().is_empty()
+		# web: Spin all hides once every slot has been revealed (a reroll's new reel does not bring it back).
+		shortcuts.all.visible = revealed.get(_duel, {}).size() < slots.size()
 	for k in shortcuts:
 		shortcuts[k].focused = sel is String and sel == k and not covered
 	var list: Array = []
@@ -173,7 +174,7 @@ func _refresh() -> void:
 			list.append(["x", "View Deck" if deck else "Inspect"])
 	elif sel is String and not shortcuts[sel].disabled:
 		list.append(["a", shortcuts[sel].text])
-	if shortcuts.has("all") and not shortcuts.all.disabled:
+	if shortcuts.has("all") and shortcuts.all.visible and not shortcuts.all.disabled:
 		list.append(["y", "Spin all"])
 	if sel is int and _can_reroll(sel):
 		list.append(["lb", "Reroll"])
@@ -292,16 +293,7 @@ func pad_dir(dv: Vector2i) -> void:
 	for i in list.size():
 		if typeof(list[i].id) == typeof(sel) and list[i].id == sel:
 			from = i
-	var to := FocusNav.nearest(rects, from, dv)
-	# Down from a slot far from the shortcuts (outside the cone): the nearest part below still takes the focus.
-	if to < 0 and dv.y != 0 and from >= 0:
-		var c: Vector2 = (rects[from] as Rect2).get_center()
-		var best := INF
-		for i in rects.size():
-			var dy: float = ((rects[i] as Rect2).get_center().y - c.y) * dv.y
-			if i != from and dy > 40.0 and (rects[i] as Rect2).get_center().distance_to(c) < best:
-				best = (rects[i] as Rect2).get_center().distance_to(c)
-				to = i
+	var to := FocusNav.toward(rects, from, dv)
 	if to >= 0:
 		sel = list[to].id
 		Sfx.play("tick")
@@ -340,7 +332,7 @@ func pad_button(name: String) -> void:
 				else:
 					inspect.emit(int(_prizes()[sel]))
 		"y":
-			if shortcuts.has("all") and not shortcuts.all.disabled:
+			if shortcuts.has("all") and shortcuts.all.visible and not shortcuts.all.disabled:
 				shortcuts.all.punch()
 				for i in _unrevealed():
 					_spin(i)

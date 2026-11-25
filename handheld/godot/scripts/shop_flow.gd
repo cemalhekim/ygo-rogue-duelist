@@ -12,42 +12,69 @@ var s: ShopScreen
 func _init(screen: ShopScreen) -> void:
 	s = screen
 
+## The shop has left (another screen, or quitting): a step that waited stops here.
+func _gone() -> bool:
+	return not is_instance_valid(s) or s.gone
+
+## The backend's refusal text, or `fallback` when it gave none.
+static func error_text(fallback: String) -> String:
+	return Game.last_error if Game.last_error != "" else fallback
+
 ## web go('shop'): the reward slots while a victory's rewards wait, then Absolute Random's free packs, the fusion
 ## reveals and the choices owed; the shopkeeper welcomes a new visit.
 func enter() -> void:
 	s.busy = true
 	s.refresh()
 	await rewards()
-	if s.gone:
+	if _gone():
 		return
 	await settle()
-	if s.gone:
+	if _gone():
+		return
+	s.busy = false
+	welcome()
+
+## web renderShop's last steps: the shopkeeper welcomes a new visit, and the tour shows by itself on this device's
+## first shop without a window open (shopTourAfterRender). Not while the shadow relic choice is shown.
+func welcome() -> void:
+	s.refresh()
+	if s.shadow:
 		return
 	var r := s.run()
 	var visit := JSON.stringify([r.get("started_at"), r.get("loop"), r.get("round")])
-	if visit != ShopScreen.visit_key and not s.shadow:
+	if visit != ShopScreen.visit_key:
 		ShopScreen.visit_key = visit
 		s.counter.say(ShopTalk.pick("empty" if ShopRules.relic_only(r) and ShopRules.level(r) == -1 else "welcome"))
-	s.busy = false
-	s.refresh()
-	# web shopTourAfterRender: the tour shows by itself on this device's first shop without a window open.
-	if not ShopTour.seen() and not s.shadow and s.modals.is_empty():
+	if not ShopTour.seen() and s.modals.is_empty():
 		s.push(ShopTour.new(s))
+
+## After a shadow relic was chosen (or the extra pick skipped): the shop shows, then any fusion the relic made, the
+## choices owed, the welcome and the tour (web: cursed-choose → render → renderShop). Runs here, not in the shadow
+## screen, which the rebuild frees.
+func after_shadow() -> void:
+	s.build(true)
+	s.busy = true
+	s._apply_focus()
+	await settle()
+	if _gone():
+		return
+	s.busy = false
+	welcome()
 
 ## After the rewards, a shadow relic or a purchase: free packs, fusion reveals, then the choices (web showFreePacks,
 ## queueFusionReveal, offerGoldenCards).
 func settle() -> void:
 	await free_packs()
-	if s.gone:
+	if _gone():
 		return
 	await fusions()
-	if s.gone:
+	if _gone():
 		return
 	await choices()
-	if s.gone:
+	if _gone():
 		return
 	await notices()
-	if s.gone:
+	if _gone():
 		return
 
 ## web showRewardSlots (Copycat accepts its card at once, outside a deck choice).
@@ -58,9 +85,19 @@ func rewards() -> void:
 		return
 	if bool(ShopRules.character(r).get("copycat", false)) and str(offer.get("kind", "")) != "deck":
 		await Game.command("reward-accept", null, true)
-		if s.gone:
+		if _gone():
 			return
+		if not Game.last_ok:
+			s.toast(error_text("The reward could not be taken."))
 		return
+	# Continue from the title (web load-slot → go('shop') → showVictoryReceipt): the receipt comes first.
+	if s.resumed:
+		s.resumed = false
+		var receipt := VictoryReceipt.new()
+		s.push(receipt)
+		await receipt.closed
+		if _gone():
+			return
 	var m := RewardSlots.new()
 	m.deck_editor.connect(func(): s.edit_deck_from_rewards())
 	m.relics.connect(func(): s.push(RelicLedger.new(false)))
@@ -69,7 +106,7 @@ func rewards() -> void:
 	m.view_deck.connect(func(d: Dictionary): s.push(DeckItemDialog.new(str(d.get("name", "Deck")) + (" - Tier %d" % int(d.tier) if d.get("tier") else ""), "", (d.get("main", []) as Array) + (d.get("extra", []) as Array))))
 	s.push(m)
 	await m.closed
-	if s.gone:
+	if _gone():
 		return
 	s.build()
 
@@ -80,10 +117,13 @@ func free_packs() -> void:
 	if packs.is_empty() or (r.get("reward_slots") is Dictionary and r.reward_slots.get("pending", false)):
 		return
 	await Game.command("free-packs-seen", null, true)
-	if s.gone:
+	if _gone():
+		return
+	if not Game.last_ok:
+		s.toast(error_text("The free packs could not be opened."))
 		return
 	await theatre(packs, null)
-	if s.gone:
+	if _gone():
 		return
 
 ## The pack theatre over the shop (web presentPacks): a Random Pack first shows the hat while its cards are drawn.
@@ -93,7 +133,7 @@ func theatre(packs: Array, owned) -> void:
 		var hat := HatLoader.new()
 		s.add_child(hat)
 		await hat.run(1.0)
-		if s.gone:
+		if _gone():
 			return
 	var t := PackTheatre.new(packs, owned)
 	s.theatre = t
@@ -104,7 +144,7 @@ func theatre(packs: Array, owned) -> void:
 	Pad.lock()
 	await t.done
 	s.theatre = null
-	if s.gone:
+	if _gone():
 		return
 	# The theatre has stepped past its last pack: it must not draw or process again before it is freed.
 	t.set_process(false)
@@ -133,7 +173,7 @@ func fusions() -> void:
 		s._update_legend()
 		Pad.lock()
 		await fx.finished
-		if s.gone:
+		if _gone():
 			return
 		s.reel = null
 		Pad.lock()
@@ -167,7 +207,7 @@ func choices() -> void:
 			m.connect("inspect", func(id: int): s.push(CardDialog.new(id)))
 		s.push(m)
 		await m.closed
-		if s.gone:
+		if _gone():
 			return
 		s.build()
 
@@ -177,7 +217,10 @@ func notices() -> void:
 	if not list is Array or list.is_empty():
 		return
 	await Game.command("notices", null, true)
-	if s.gone:
+	if _gone():
+		return
+	if not Game.last_ok:
+		s.toast(error_text("The achievement notices could not be read."))
 		return
 	for n in list:
 		s.toast_box.queue_text("Achievement complete: %s — %s" % [str(n.get("name", "")), str(n.get("reward", ""))])
