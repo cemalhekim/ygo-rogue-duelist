@@ -91,7 +91,7 @@ func draw_card(_time: float) -> void:
 		if not _textures.has(path):
 			_textures[path] = Backend.texture(path)
 		if _textures[path]:
-			card.draw_texture_rect(_textures[path], r, false)
+			PixelArt.rect(card, _textures[path], r)
 		var name := "%d. %s" % [pos + 1, str(Game.card(int(c.get("code", 0))).get("name", ""))]
 		UIKit.draw_block(card, tf, Rect2(r.position.x - 10, 150 + TILE.y + 8, r.size.x + 20, 50), name, 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if pos == sel and live():

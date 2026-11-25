@@ -148,7 +148,7 @@ func _draw() -> void:
 	sb.border_color = border
 	draw_style_box(sb, r)
 	var img := image_rect()
-	draw_texture_rect(_face if face_up else _back, img, false)
+	PixelArt.rect(self, _face if face_up else _back, img)
 	var name_box := Rect2(6, img.end.y + 2, size.x - 12, name_h - 4)
 	if face_up and name_h >= 20.0:
 		# The theatre sizes the name box so every name of the pack fits at 18 px or more (name_height()).

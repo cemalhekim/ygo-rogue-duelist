@@ -304,7 +304,7 @@ func _draw_pile(p: int, kind: String) -> void:
 			for k in [6.0, 3.0]:
 				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(0.05, 0.08, 0.1, 0.9))
 				draw_rect(Rect2(pic.position + Vector2(k, -k), pic.size), Color(1, 1, 1, 0.25), false, 1.0)
-		draw_texture_rect(tex, pic, false)
+		PixelArt.rect(self, tex, pic)
 	var f := UIKit.font("display")
 	var text := str(count)
 	var w2 := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x

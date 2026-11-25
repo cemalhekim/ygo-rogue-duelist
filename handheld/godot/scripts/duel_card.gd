@@ -187,7 +187,7 @@ func _draw() -> void:
 	if flip.value < 0.0 and _old != null:
 		tex = _old
 	if tex:
-		draw_texture_rect(tex, r, false)
+		PixelArt.rect(self, tex, r)
 	if excess:
 		# web .hand.fx-overflow > .fx-excess > img: a 2 px red outline just inside the card.
 		draw_rect(r.grow(-1.0), Color("ff4a4a"), false, 2.0)
@@ -202,13 +202,13 @@ func _draw() -> void:
 	if sword:
 		var sword_tex := Backend.texture("textures/attack.png")
 		if sword_tex:
-			draw_texture_rect(sword_tex, Rect2(Vector2(b.x / 2.0 - 38.0, -b.y / 2.0 + 2.0), Vector2(36, 36)), false)
+			PixelArt.rect(self, sword_tex, Rect2(Vector2(b.x / 2.0 - 38.0, -b.y / 2.0 + 2.0), Vector2(36, 36)))
 
 ## web .level-change: a star and the new Level at the top left.
 func _draw_level(at: Vector2) -> void:
 	var star := Backend.texture("assets/icons/level-star.png")
 	if star:
-		draw_texture_rect(star, Rect2(at, Vector2(20, 20)), false)
+		PixelArt.rect(self, star, Rect2(at, Vector2(20, 20)))
 	var f := UIKit.font("text")
 	var text := str(level_note)
 	draw_string_outline(f, at + Vector2(23, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.9))

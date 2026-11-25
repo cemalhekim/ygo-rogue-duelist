@@ -103,4 +103,4 @@ func _section(r: Rect2, title: String, cards: Array, p: int) -> void:
 		if tex == null:
 			tex = Backend.texture(DuelLook.back_for(p))
 		draw_rect(Rect2(cell.position + Vector2(0, 3), cell.size), Color(0, 0, 0, 0.45))
-		draw_texture_rect(tex, cell, false)
+		PixelArt.rect(self, tex, cell)

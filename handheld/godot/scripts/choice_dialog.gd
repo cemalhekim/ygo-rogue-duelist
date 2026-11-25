@@ -64,7 +64,7 @@ func draw_card(t: float) -> void:
 		var tex: Texture2D = _tex.get(options[i].get("icon", ""))
 		var text_box := r.grow(-8)
 		if tex:
-			card.draw_texture_rect(tex, UIKit.contain(tex, Rect2(r.position.x + 10, r.position.y + 10, r.size.x - 20, r.size.y - 56)), false)
+			PixelArt.rect(card, tex, UIKit.contain(tex, Rect2(r.position.x + 10, r.position.y + 10, r.size.x - 20, r.size.y - 56)))
 			text_box = Rect2(r.position.x + 6, r.end.y - 44, r.size.x - 12, 38)
 		UIKit.draw_block(card, d, text_box, str(options[i].label), 36, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if i == sel and not covered and not busy:

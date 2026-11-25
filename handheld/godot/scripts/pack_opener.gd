@@ -145,7 +145,7 @@ func _draw() -> void:
 	var drop := Vector2(0, _drop.value)
 	for uv in body_uv:
 		body.append(local.position + uv * local.size + drop)
-	draw_colored_polygon(body, Color(1, 1, 1, k * (1.0 - gone)), body_uv, art)
+	PixelArt.polygon(self, body, Color(1, 1, 1, k * (1.0 - gone)), body_uv, art)
 	# Top strip, ripped up and to the right with a twist.
 	var lift: Vector2 = _top.value
 	var off := clampf(lift.length() / 420.0, 0.0, 1.0)
@@ -158,7 +158,7 @@ func _draw() -> void:
 	for uv in top_uv:
 		var at := local.position + uv * local.size
 		top.append(pivot + rot * (at - pivot) + lift)
-	draw_colored_polygon(top, Color(1, 1, 1, k * (1.0 - off)), top_uv, art)
+	PixelArt.polygon(self, top, Color(1, 1, 1, k * (1.0 - off)), top_uv, art)
 	# The seam flash along the tear (web .pack-tear-seam).
 	if opening and _since < 0.6:
 		var flash := sin(clampf((_since - 0.2) / 0.32, 0.0, 1.0) * PI)

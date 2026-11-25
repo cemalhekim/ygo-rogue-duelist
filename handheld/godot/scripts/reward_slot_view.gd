@@ -121,7 +121,7 @@ func _draw() -> void:
 		"waiting":
 			var back := _tex("assets/card-back.jpg")
 			if back:
-				draw_texture_rect(back, cr, false)
+				PixelArt.rect(self, back, cr)
 			draw_rect(Rect2(cr.position.x, cr.get_center().y - 36, cr.size.x, 72), Color(0.02, 0.06, 0.09, 0.78))
 			UIKit.draw_outlined(self, UIKit.font("display"), "SPIN", cr.get_center().x, cr.get_center().y + 18, cr.size.x - 20, 52, Color("ffe08a"), 24)
 		"spinning":
@@ -129,7 +129,7 @@ func _draw() -> void:
 		"landed":
 			var face := _tex(image)
 			if face:
-				draw_texture_rect(face, UIKit.contain(face, cr) if portrait else cr, false)
+				PixelArt.rect(self, face, UIKit.contain(face, cr) if portrait else cr)
 			# web .performance-mode .reward-slot.ultra-reward .reward-card::before/::after: no light sweep.
 			if tier == "ultra" and not GameSettings.lite():
 				_draw_sweep(cr)

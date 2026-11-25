@@ -48,7 +48,7 @@ func _draw() -> void:
 	var art := art_rect()
 	draw_rect(art.grow(4), Color(0, 0, 0, 0.5))
 	if _art:
-		draw_texture_rect(_art, art, false)
+		PixelArt.rect(self, _art, art)
 	var x := art.end.x + GAP
 	var w := size.x - x
 	var y := 0.0
@@ -74,7 +74,7 @@ func _draw_fact(row: Array, icon: Texture2D, r: Rect2) -> void:
 	var tx := r.position.x
 	if icon:
 		var ir := Rect2(r.position + Vector2(0, (r.size.y - 36) / 2.0), Vector2(36, 36))
-		draw_texture_rect(icon, UIKit.contain(icon, ir), false)
+		PixelArt.rect(self, icon, UIKit.contain(icon, ir))
 		tx += 48
 	var text_font := UIKit.font("text")
 	draw_string(text_font, Vector2(tx, r.position.y + 20), str(row[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, SMALL)

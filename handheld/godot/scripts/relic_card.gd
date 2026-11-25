@@ -15,7 +15,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 	var sb := UIKit.panel(Color("102632"), 12, Color("8fb3c4", 0.6) if ShopRules.relic_kind(key) != "cursed" else Color("c06bd8", 0.7))
 	ci.draw_style_box(sb, art)
 	if tex:
-		ci.draw_texture_rect_region(tex, art.grow(-4), UIKit.cover(tex, art.size))
+		PixelArt.region(ci, tex, art.grow(-4), UIKit.cover(tex, art.size))
 	var count := int(opts.get("count", 1))
 	if count > 1:
 		var t := "×%d" % count
@@ -58,7 +58,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		var icon: Texture2D = Backend.texture(str(e.art)) if str(e.get("art", "")) != "" else null
 		var x := r.position.x + 8
 		if icon:
-			ci.draw_texture_rect_region(icon, Rect2(x, r.position.y + 5, 36, 36), UIKit.cover(icon, Vector2(36, 36)), Color(0.15, 0.15, 0.2) if e.get("hidden", false) else Color.WHITE)
+			PixelArt.region(ci, icon, Rect2(x, r.position.y + 5, 36, 36), UIKit.cover(icon, Vector2(36, 36)), Color(0.15, 0.15, 0.2) if e.get("hidden", false) else Color.WHITE)
 			x += 44.0
 		UIKit.draw_block(ci, f, Rect2(x, r.position.y + 2, r.end.x - x - 8, 42), str(e.text), 22, UIKit.MUTED if e.get("hidden", false) else UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 		ey += 54.0

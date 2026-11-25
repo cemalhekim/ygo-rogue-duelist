@@ -25,7 +25,7 @@ static func candidates(r: Dictionary) -> Array:
 func draw_header() -> void:
 	var tex := Backend.texture(DuelLook.relic_art("golden_sleeve"))
 	if tex:
-		card.draw_texture_rect(tex, UIKit.contain(tex, Rect2(card.size.x / 2.0 - 70, 84, 140, 120)), false)
+		PixelArt.rect(card, tex, UIKit.contain(tex, Rect2(card.size.x / 2.0 - 70, 84, 140, 120)))
 	var n := ShopRules.golden_pending(ShopRules.run())
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(60, 208, card.size.x - 120, 44), "Choose a permanent golden card. %d choice(s) remaining." % n, 30, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 

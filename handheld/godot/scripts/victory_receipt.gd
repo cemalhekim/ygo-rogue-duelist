@@ -54,7 +54,7 @@ func draw_card(_time: float) -> void:
 	card.draw_string(df, Vector2(left, y + 72), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80, Color("ffe08a"))
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
-		card.draw_texture_rect(coin, Rect2(left + tw + 12, y + 12, 64, 64), false)
+		PixelArt.rect(card, coin, Rect2(left + tw + 12, y + 12, 64, 64))
 	y += 92.0
 	var bests: Array = r.get("personal_bests") if r.get("personal_bests") is Array else []
 	if not bests.is_empty():

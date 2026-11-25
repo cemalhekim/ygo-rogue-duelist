@@ -73,7 +73,7 @@ func _draw_variant(box: Rect2) -> void:
 	_section(box, Color("c59cf0"))
 	var art := Backend.texture("assets/" + str(alt.get("background", "character-backgrounds/%d.jpg" % int(r.get("character", 0)))))
 	if art:
-		draw_texture_rect_region(art, box.grow(-3), UIKit.cover(art, box.size - Vector2(6, 6)), Color(1, 1, 1, 0.28))
+		PixelArt.region(self, art, box.grow(-3), UIKit.cover(art, box.size - Vector2(6, 6)), Color(1, 1, 1, 0.28))
 	var f := UIKit.font("display")
 	_text(UIKit.spaced("display", 2), "NEW VARIANT UNLOCKED", Rect2(box.position.x + 20, box.position.y + 14, box.size.x - 40, 30), 26, Color("e2cdfa"))
 	_text(f, str(alt.get("name", "")), Rect2(box.position.x + 20, box.position.y + 46, box.size.x - 40, 52), 48, UIKit.TEXT)
@@ -82,14 +82,14 @@ func _draw_variant(box: Rect2) -> void:
 		var c := Game.card_named(str(name))
 		var tex := Game.card_texture(int(c.get("id", 0))) if not c.is_empty() else null
 		if tex:
-			draw_texture_rect(tex, Rect2(x, box.position.y + 108, 100, 146), false)
+			PixelArt.rect(self, tex, Rect2(x, box.position.y + 108, 100, 146))
 			x += 112
 	var relic := str(alt.get("starting_relic", ""))
 	if Game.content.get("artifactInfo", {}).has(relic):
 		var icon := Backend.texture(DuelLook.relic_art(relic))
 		var ir := Rect2(box.position.x + 20, box.end.y - 60, 46, 46)
 		if icon:
-			draw_texture_rect_region(icon, ir, UIKit.cover(icon, ir.size))
+			PixelArt.region(self, icon, ir, UIKit.cover(icon, ir.size))
 		_text(UIKit.font("text"), "Starts with " + DuelLook.relic_name(relic), Rect2(ir.end.x + 12, ir.position.y, box.end.x - ir.end.x - 32, 46), 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _draw_sleeve(box: Rect2) -> void:
@@ -99,7 +99,7 @@ func _draw_sleeve(box: Rect2) -> void:
 	var tex := Backend.texture("assets/sleeves/%s.jpg" % slug)
 	var img := Rect2(box.position.x + 18, box.position.y + 14, 98, 142)
 	if tex:
-		draw_texture_rect(tex, img, false)
+		PixelArt.rect(self, tex, img)
 	var x := img.end.x + 18
 	var w := box.end.x - x - 18
 	_text(UIKit.spaced("display", 2), "CARD SLEEVE UNLOCKED", Rect2(x, box.position.y + 18, w, 30), 24, Color("8fd3f0"), HORIZONTAL_ALIGNMENT_LEFT)
@@ -132,7 +132,7 @@ func _draw_unlocks(box: Rect2) -> void:
 		var tex := Backend.texture("assets/" + str(a.get("image", "")))
 		var img := Rect2(t.position.x + 16, t.position.y, 96, 118)
 		if tex:
-			draw_texture_rect(tex, UIKit.contain(tex, img), false)
+			PixelArt.rect(self, tex, UIKit.contain(tex, img))
 		_text(UIKit.font("text"), DisplayNames.of(str(a.get("name", ""))), Rect2(t.position.x, img.end.y + 4, t.size.x, 54), 20, UIKit.TEXT)
 	if pages() > 1:
 		var f := UIKit.font("display")

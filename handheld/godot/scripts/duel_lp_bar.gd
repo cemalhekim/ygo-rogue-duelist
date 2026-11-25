@@ -178,9 +178,9 @@ func _figure(p: int, box: Rect2, sprite: Texture2D, old: Rect2, ay: float) -> vo
 	if tex:
 		var s := minf(box.size.x / tex.get_width(), box.size.y / tex.get_height())
 		var sz := tex.get_size() * s
-		draw_texture_rect(tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), false, tint)
+		PixelArt.rect(self, tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), tint)
 	elif sprite:
-		draw_texture_rect(sprite, UIKit.contain(sprite, old, ay), false, Color(1, 1, 1, 0.92 * tint.a))
+		PixelArt.rect(self, sprite, UIKit.contain(sprite, old, ay), Color(1, 1, 1, 0.92 * tint.a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame. The
@@ -195,11 +195,11 @@ func _face(p: int, slot: Rect2) -> void:
 	if p == turn_player:
 		_turn_glow(p, slot)
 	if f.framed:
-		draw_texture_rect_region(f.tex, slot, f.region)
+		PixelArt.region(self, f.tex, slot, f.region)
 		_rims(p, slot, true)
 		return
 	draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
-	draw_texture_rect_region(f.tex, slot.grow(-4), f.region)
+	PixelArt.region(self, f.tex, slot.grow(-4), f.region)
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(8)

@@ -148,7 +148,7 @@ func _draw() -> void:
 	var left := cx - (tw + 70.0) / 2.0
 	draw_string(df, Vector2(left, y + 66), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, Color("ffe08a"))
 	if coin:
-		draw_texture_rect(coin, Rect2(left + tw + 12, y + 10, 58, 58), false)
+		PixelArt.rect(self, coin, Rect2(left + tw + 12, y + 10, 58, 58))
 	y += 82.0
 	var bests: Array = data.get("bests", [])
 	if not bests.is_empty():

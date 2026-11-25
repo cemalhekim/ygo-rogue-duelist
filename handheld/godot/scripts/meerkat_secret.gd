@@ -41,4 +41,4 @@ func _draw() -> void:
 	# web: 50vw x 100vh, object-fit cover, sliding up from 105 % below.
 	var box := Vector2(960, 1080)
 	var x: float = 1920.0 * SPOTS[i]
-	draw_texture_rect_region(_tex, Rect2(x, 1080.0 * 1.05 * (1.0 - up), box.x, box.y), UIKit.cover(_tex, box))
+	PixelArt.region(self, _tex, Rect2(x, 1080.0 * 1.05 * (1.0 - up), box.x, box.y), UIKit.cover(_tex, box))

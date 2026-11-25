@@ -62,7 +62,7 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 	var h := W * 618.0 / 600.0
 	var box := Rect2(center_x - W / 2.0, top, W, h)
 	if tex:
-		ci.draw_texture_rect(tex, box, false)
+		PixelArt.rect(ci, tex, box)
 	# web .tw-arrow: pinned at 49.8 % / 47.8 % of the wheel, rotated clockwise from 12 o'clock.
 	var pivot := box.position + Vector2(W * 0.498, h * 0.478)
 	var s := W * 0.1148 / 28.0
@@ -88,7 +88,7 @@ func draw(ci: CanvasItem, center_x: float, top: float, landed: bool) -> void:
 		var cx := center_x + (-70.0 if is_heads else 70.0)
 		var size := 56.0 * k
 		if icon:
-			ci.draw_texture_rect(icon, UIKit.contain(icon, Rect2(cx - size / 2.0, y + (56.0 - size) / 2.0, size, size)), false, Color(1, 1, 1, a))
+			PixelArt.rect(ci, icon, UIKit.contain(icon, Rect2(cx - size / 2.0, y + (56.0 - size) / 2.0, size, size)), Color(1, 1, 1, a))
 		var label := "HEADS" if is_heads else "TAILS"
 		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		ci.draw_string(f, Vector2(cx - lw / 2.0, y + 56.0 + 34.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff0c2", a))

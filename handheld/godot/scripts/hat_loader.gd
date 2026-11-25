@@ -46,5 +46,5 @@ func _draw() -> void:
 		var shake := 0.0 if GameSettings.reduced_motion() else sin(_age * TAU * 2.0)
 		var lift := 0.0 if GameSettings.reduced_motion() else cos(_age * TAU * 2.0) * 4.0
 		draw_set_transform(c + Vector2(shake * 6.0, lift), deg_to_rad(shake * 5.0), Vector2.ONE)
-		draw_texture_rect(_hat, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1, 1, 1, a))
+		PixelArt.rect(self, _hat, Rect2(-w / 2.0, -h / 2.0, w, h), Color(1, 1, 1, a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

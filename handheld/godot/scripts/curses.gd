@@ -67,6 +67,8 @@ static func _tint(img: Image, t: Array) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
+	# The base icon is mipmapped (Backend.texture): tint the full size only, then make its mip levels again.
+	img.clear_mipmaps()
 	var a := cos(deg_to_rad(t[1]))
 	var b := sin(deg_to_rad(t[1]))
 	var h := Basis(Vector3(0.213 + 0.787 * a - 0.213 * b, 0.213 - 0.213 * a + 0.143 * b, 0.213 - 0.213 * a - 0.787 * b),
@@ -85,6 +87,7 @@ static func _tint(img: Image, t: Array) -> Texture2D:
 				v = Vector3.ONE - v
 			v = m * v
 			img.set_pixel(x, y, Color(clampf(v.x, 0.0, 1.0), clampf(v.y, 0.0, 1.0), clampf(v.z, 0.0, 1.0), c.a))
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 ## [{key, count}] in first-seen order.

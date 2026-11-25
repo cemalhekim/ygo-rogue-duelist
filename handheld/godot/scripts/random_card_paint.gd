@@ -3,7 +3,7 @@ extends Control
 ## The drawn part of a randomized card's picture (web drawRandomizedCard after the scan work, RandomCardFace._base):
 ## the rainbow frame round the art, the faint rainbow over the text box, the name (squeezed if long), the monster's
 ## type line, the text (shrunk until it fits its box), ATK/DEF, the "?" marker and the rainbow frame round the card.
-## Drawn once into RandomCardFace's SubViewport at the scan's size (288x420) and read back.
+## Drawn once into RandomCardFace's SubViewport at the scan's size (RandomCardFace.W x H) and read back.
 
 const W := RandomCardFace.W
 const H := RandomCardFace.H
@@ -34,7 +34,7 @@ func _draw() -> void:
 	var room := (RandomCardFace.NAME[2] - RandomCardFace.NAME[0]) * W - W * 0.03
 	var title := str(card.get("name", ""))
 	if not mon:
-		_squeezed(name_font, title, Vector2(nx, H * 0.0915), room, ns, Color(0, 0, 0, 0.55), 2)
+		_squeezed(name_font, title, Vector2(nx, H * 0.0915), room, ns, Color(0, 0, 0, 0.55), maxi(2, roundi(W / 144.0)))
 	_squeezed(name_font, title, Vector2(nx, H * 0.0915), room, ns, INK if mon else Color("fdfbf4"))
 	# Text box: a faint rainbow over it (user, 2026-11-18: the effect is randomized), the type line, then the text.
 	var box := _rect(RandomCardFace.TEXT if mon else RandomCardFace.TEXT_ST)

@@ -42,8 +42,8 @@ func setup(character_index: int, at: Vector2, sz: Vector2) -> PortraitTile:
 	_art.size = sz - Vector2(8, 8)
 	_art.clip_contents = true
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PixelArt.attach(_art, locked)
 	if locked:
-		_art.material = UIKit.grey_material()
 		_art.modulate = Color(1, 1, 1, 0.4)
 	add_child(_art)
 	_overlay = Control.new()

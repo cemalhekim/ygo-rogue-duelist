@@ -33,6 +33,7 @@ func _ready() -> void:
 	bg.size = Vector2(1920, 1080)
 	bg.modulate = Color(0.45, 0.55, 0.6)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PixelArt.attach(bg)
 	add_child(bg)
 	var playable: Array = Game.content.get("playable", [])
 	var rows := ceili(playable.size() / float(COLS))

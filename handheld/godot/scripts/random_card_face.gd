@@ -10,13 +10,15 @@ extends Node
 ## A card's texture exists from its first request and is filled in place when its picture is made (screens holding it
 ## redraw with the picture, no swap needed). Until then it is fully transparent: never the back face-up, never another
 ## card's art. Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
-## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The CPU part (blits
-## and fills) runs within a small time budget per frame; the text is drawn into a SubViewport and read back after that
-## frame. Pictures stay for the run (Game.sync_random clears them when the run changes); the scans read for composing
-## are let go once the queue is empty.
+## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The scan work
+## (decoding the 600x875 scans, blits and fills, ~7 ms a card) runs on a worker thread, one card at a time; the text
+## is drawn into a SubViewport and read back after that frame. Pictures stay for the run (Game.sync_random clears them
+## when the run changes); the scans read for composing are let go once the queue is empty.
 
-const W := 288
-const H := 420
+## Composed at the high-resolution scans' size (handheld/assets/cards-hd, 600x875), so a composed face is as sharp
+## as the scans beside it; a donor without an HD scan (a custom card) is scaled up to it.
+const W := 600
+const H := 875
 # Positions are fractions of the card (web randomized-card-art.js).
 const ART := [0.1148, 0.1822, 0.8803, 0.707]
 const NAME := [0.062, 0.043, 0.828, 0.1068]
@@ -27,8 +29,6 @@ const STAR_ROW := [0.07, 0.118, 0.93, 0.168]
 const TEXT := [0.072, 0.752, 0.928, 0.905]
 const TEXT_ST := [0.072, 0.752, 0.928, 0.94]
 const STATS := [0.42, 0.911, 0.924, 0.942]
-## CPU time per frame for composing (ms); at least one card is composed each frame while any wait.
-const BUDGET_MSEC := 6
 ## Frame and orb donor scans kept while a batch is composed (many cards share them); art donors are never kept.
 const DONOR_CACHE := 24
 ## Attempts at a card whose picture failed before it keeps its fallback.
@@ -44,6 +44,9 @@ var _in_flight := 0
 var _failures := {}
 var _placeholder: Image
 var _orb_mask: Image
+## The card whose scan work runs on the worker thread: {id, f, card, generation, task, base, scan}. While it runs, only
+## that thread touches _images and _orb_mask.
+var _job := {}
 
 static func path_of(id: int) -> String:
 	return "random-cards/%d.png" % id
@@ -56,7 +59,7 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 	if f == null:
 		f = {"tex": ImageTexture.create_from_image(_placeholder_image()), "sig": "", "done": false}
 		_faces[id] = f
-		Backend.register_texture(path_of(id), f.tex)
+		Backend.register_texture(path_of(id), Backend.card_canvas(f.tex))
 	if f.sig != sig and int(_failures.get(id, 0)) < RETRIES:
 		f.sig = sig
 		f.done = false
@@ -77,6 +80,7 @@ func is_ready(id: int) -> bool:
 
 ## Forgets every picture (a different run: its cards reuse the same ids, web clearRandomCards).
 func clear() -> void:
+	_wait_job()
 	for id in _faces:
 		Backend.forget_texture(path_of(id))
 	_faces.clear()
@@ -91,14 +95,26 @@ func _signature(card: Dictionary) -> String:
 		card.get("level"), card.get("attribute"), r.get("art_from"), r.get("type_line")]
 
 func _process(_delta: float) -> void:
+	if not _job.is_empty():
+		if not WorkerThreadPool.is_task_completed(_job.task):
+			return
+		_finish(_wait_job())
 	if _queue.is_empty():
 		if _in_flight == 0 and not _images.is_empty():
 			_images.clear()
 		return
-	var start := Time.get_ticks_msec()
-	_compose(_queue.pop_front())
-	while not _queue.is_empty() and Time.get_ticks_msec() - start < BUDGET_MSEC:
-		_compose(_queue.pop_front())
+	_start(_queue.pop_front())
+
+## The job on the worker thread, finished (waits for it); {} when none.
+func _wait_job() -> Dictionary:
+	var job := _job
+	_job = {}
+	if not job.is_empty():
+		WorkerThreadPool.wait_for_task_completion(job.task)
+	return job
+
+func _exit_tree() -> void:
+	_wait_job()
 
 ## A failed attempt: the next request tries again (up to RETRIES); one warning per card.
 func _failed(id: int, f: Dictionary, why: String) -> void:
@@ -109,7 +125,9 @@ func _failed(id: int, f: Dictionary, why: String) -> void:
 	if _failures[id] >= RETRIES:
 		f.done = true
 
-func _compose(id: int) -> void:
+## Starts a card: its scan work goes to the worker thread (Images only; the card data and the donor pool are read
+## here first).
+func _start(id: int) -> void:
 	var f = _faces.get(id)
 	if f == null:
 		return
@@ -117,12 +135,36 @@ func _compose(id: int) -> void:
 	if card.is_empty():
 		_failed(id, f, "no card data to draw")
 		return
-	var base := _base(card)
+	if _real.is_empty():
+		_real = Game.content.get("cards", []).filter(func(c): return float(c.id) < 100000000)
+	Game.scan_path(0)
+	var job := {"id": id, "f": f, "card": card, "generation": _generation, "base": null, "scan": null}
+	job.task = WorkerThreadPool.add_task(_work.bind(job), false, "randomized card face")
+	_job = job
+
+## Worker thread: the scan-built part, or (no donor frame) the art donor's scan as the fallback.
+func _work(job: Dictionary) -> void:
+	job.base = _base(job.card)
+	if job.base == null:
+		var scan := _image(int(job.card.randomized.get("art_from", 0)), false)
+		if scan:
+			scan = scan.duplicate()
+			scan.generate_mipmaps()
+		job.scan = scan
+
+## Main thread, the scan work done: the text is drawn over it in a SubViewport.
+func _finish(job: Dictionary) -> void:
+	var id: int = job.id
+	var f: Dictionary = job.f
+	# The run changed or the card was redone while this was being made: the picture belongs to a card that is gone.
+	if job.generation != _generation or _faces.get(id) != f:
+		return
+	var card: Dictionary = job.card
+	var base: Image = job.base
 	if base == null:
 		# No donor frame for this card (web: a failed drawing keeps the art donor's scan).
-		var scan := _image(int(card.randomized.get("art_from", 0)), false)
-		if scan:
-			f.tex.set_image(scan)
+		if job.scan:
+			f.tex.set_image(job.scan)
 		_failed(id, f, "no frame donor, showing its art donor's scan")
 		return
 	var vp := SubViewport.new()
@@ -151,13 +193,12 @@ func _read_back(vp: SubViewport, id: int, f: Dictionary, generation: int) -> voi
 		_failed(id, f, "the picture could not be read back")
 		return
 	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
 	f.tex.set_image(img)
 	f.done = true
 
-## The scan-built part: frame, painted-over name bar, orb, stars, art, cleared text box and stat line.
+## The scan-built part: frame, painted-over name bar, orb, stars, art, cleared text box and stat line (worker thread).
 func _base(card: Dictionary) -> Image:
-	if _real.is_empty():
-		_real = Game.content.get("cards", []).filter(func(c): return float(c.id) < 100000000)
 	var d := donors_for(card, _real)
 	if d.is_empty():
 		return null
@@ -189,7 +230,7 @@ func _base(card: Dictionary) -> Image:
 		roundi((ART[2] - ART[0] - 2 * inset) * aw), roundi((ART[3] - ART[1] - inset - inset_bottom) * ah))
 	var dst := Rect2i(roundi(ART[0] * W), roundi(ART[1] * H), roundi((ART[2] - ART[0]) * W), roundi((ART[3] - ART[1]) * H))
 	var cut := art.get_region(src)
-	cut.resize(dst.size.x, dst.size.y, Image.INTERPOLATE_CUBIC)
+	cut.resize(dst.size.x, dst.size.y, Image.INTERPOLATE_BILINEAR)
 	img.blit_rect(cut, Rect2i(Vector2i.ZERO, dst.size), dst.position)
 	_fill(img, TEXT if mon else TEXT_ST)
 	if mon:
@@ -242,7 +283,7 @@ func _image(id: int, keep: bool) -> Image:
 		return null
 	if _images.has(id):
 		return _images[id]
-	var file := Backend.asset("assets/cards/%d.jpg" % id)
+	var file := Backend.asset(Game.scan_path(id))
 	var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
 	if img:
 		img.convert(Image.FORMAT_RGB8)
@@ -257,9 +298,12 @@ func _image(id: int, keep: bool) -> Image:
 ## Paints a box with its own median colour (web fill), over the donor's printed name, stars, text or stats.
 static func _fill(img: Image, box: Array) -> void:
 	var rect := Rect2i(roundi(box[0] * W), roundi(box[1] * H), roundi((box[2] - box[0]) * W), roundi((box[3] - box[1]) * H))
-	var data := img.get_region(rect).get_data()
+	# The median of a quarter-size copy (as every 4th pixel of the 288-wide scans did): the same colour, far less work.
+	var small := img.get_region(rect)
+	small.resize(maxi(1, rect.size.x / 4), maxi(1, rect.size.y / 4), Image.INTERPOLATE_NEAREST)
+	var data := small.get_data()
 	var ch := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
-	for i in range(0, data.size() - 2, 12):
+	for i in range(0, data.size() - 2, 6):
 		for k in 3:
 			ch[k].append(data[i + k])
 	for k in 3:

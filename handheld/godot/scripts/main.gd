@@ -8,6 +8,8 @@ var _notices: Toast
 
 func _ready() -> void:
 	DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_HIDDEN)
+	# The pixel look's grid follows the stage when the window changes size.
+	get_tree().root.size_changed.connect(PixelArt.resized)
 	_notices = Toast.new()
 	# The foot band left of the legend (Toast.avoid), under every focusable control, pager and window of the screens;
 	# on the title above its status line. A screen whose own toasts use that band takes the notice into its own queue.

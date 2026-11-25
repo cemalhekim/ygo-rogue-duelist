@@ -32,7 +32,7 @@ static func identity(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k
 	_panel(ci, portrait, k)
 	var tex := Backend.texture("assets/" + str(d.sprite)) if d.sprite != "" else null
 	if tex:
-		ci.draw_texture_rect(tex, UIKit.contain(tex, portrait.grow(-10), 1.0), false, Color(1, 1, 1, k))
+		PixelArt.rect(ci, tex, UIKit.contain(tex, portrait.grow(-10), 1.0), Color(1, 1, 1, k))
 	var x := portrait.end.x + 24
 	var w := box.end.x - x
 	UIKit.draw_block(ci, display, Rect2(x, y + 10, w, 110), d.name, 50, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, false, 24)
@@ -81,7 +81,7 @@ static func _deck(ci: CanvasItem, deck: Dictionary, area: Rect2, k: float) -> vo
 					ci.draw_rect(r, Color(Color("0b1820"), k))
 					var tex := Game.card_texture(int(list[i]))
 					if tex:
-						ci.draw_texture_rect(tex, r, false, Color(1, 1, 1, k))
+						PixelArt.rect(ci, tex, r, Color(1, 1, 1, k))
 				y += ceili(list.size() / float(cols)) * (ch + g) + split - g
 			return
 
@@ -94,7 +94,7 @@ static func _defeat(ci: CanvasItem, o: Dictionary, r: Rect2, k: float) -> void:
 		var slot := Rect2(r.position.x + 22, r.position.y + 70, 170, 248)
 		var tex := Game.card_texture(int(o.card))
 		if tex:
-			ci.draw_texture_rect(tex, slot, false, Color(1, 1, 1, k))
+			PixelArt.rect(ci, tex, slot, Color(1, 1, 1, k))
 		tx = slot.end.x + 22
 	var tw := r.end.x - 22 - tx
 	var y := r.position.y + 72
@@ -137,7 +137,7 @@ static func _relics(ci: CanvasItem, relics: Array, curses: Array, area: Rect2, w
 		ci.draw_style_box(fill, r)
 		var tex := Backend.texture(DuelLook.relic_art(str(relics[i].key)))
 		if tex:
-			ci.draw_texture_rect_region(tex, r.grow(-3), UIKit.cover(tex, r.size - Vector2(6, 6)), Color(1, 1, 1, k))
+			PixelArt.region(ci, tex, r.grow(-3), UIKit.cover(tex, r.size - Vector2(6, 6)), Color(1, 1, 1, k))
 		var edge := StyleBoxFlat.new()
 		edge.draw_center = false
 		edge.set_corner_radius_all(6)
@@ -183,7 +183,7 @@ static func _curse_strip(ci: CanvasItem, curses: Array, area: Rect2, k: float) -
 		ci.draw_style_box(tile, r)
 		var tex := Backend.texture(Curses.icon(key))
 		if tex:
-			ci.draw_texture_rect(tex, r.grow(-s * 0.14), false, Color(1, 1, 1, k))
+			PixelArt.rect(ci, tex, r.grow(-s * 0.14), Color(1, 1, 1, k))
 		if int(curses[i].count) > 1:
 			_badge(ci, r.position + Vector2(s - 3, 3), 13.0, "×%d" % int(curses[i].count), Color(Color("ff8a92"), k), Color(Color("2a0710"), k))
 	return strip
@@ -210,7 +210,7 @@ static func record(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k: 
 			var face := Rect2(r.position.x + 14, r.position.y + 4, r.size.y - 8, r.size.y - 8)
 			var tex := Backend.texture("assets/" + str(e.sprite)) if str(e.sprite) != "" else null
 			if tex:
-				ci.draw_texture_rect(tex, UIKit.contain(tex, face), false, Color(1, 1, 1, k))
+				PixelArt.rect(ci, tex, UIKit.contain(tex, face), Color(1, 1, 1, k))
 		if not duel:
 			# web: the duel's number in place of a portrait not reached.
 			_line(ci, display, str(i + 1), r.position.x + 14, r.get_center().y + 10, r.size.y - 8, 28, Color(BOSS if boss else UIKit.MUTED, a), HORIZONTAL_ALIGNMENT_CENTER)

@@ -7,8 +7,8 @@ class_name SettingsRows
 ## Pause When Tabbed Out, Keyboard Shortcuts, Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats
 ## (touch, web, online, cloud). Every one of the web's visual effects (Effects tab) is drawn (DuelJuice and earlier).
 ##
-## A row: {kind: "slider"|"toggle"|"effect"|"device", key, title, desc, min, max, step, unit}. An "effect" row is on while its
-## key is not in effectsOff (web effect-options.js).
+## A row: {kind: "slider"|"toggle"|"effect"|"device"|"pixel", key, title, desc, min, max, step, unit}. An "effect" row is on
+## while its key is not in effectsOff (web effect-options.js). "pixel": the Pixel look, Off / Soft / Strong (PixelArt).
 
 const TABS := [
 	["Sound", ""],
@@ -66,6 +66,8 @@ static func rows(tab: int) -> Array:
 				_slider("fpsCap", "FPS Cap", "Lower uses less power.", 30, 120, 10, " FPS"),
 				_toggle("performanceMode", "Performance Mode", "Fewer decorative effects."),
 				_toggle("simpleBackgrounds", "Simple Backgrounds", "Uses less battery."),
+				# Handheld only (user, 2026-11-25): a device preference like Stack Duplicate Cards.
+				{"kind": "pixel", "key": PixelArt.KEY, "title": "Pixel look", "desc": "Pictures drawn as pixel art. Text stays sharp."},
 			]
 
 static func _slider(key: String, title: String, desc: String, lo: int, hi: int, step: int, unit: String) -> Dictionary:
@@ -86,12 +88,22 @@ static func read(row: Dictionary) -> Variant:
 			return GameSettings.effect_on(row.key)
 		"device":
 			return GameSettings.stacks()
+		"pixel":
+			return PixelArt.mode()
 		_:
 			return GameSettings.flag(row.key)
 
-## Changes the row by `dir` (-1 / +1 on a slider; a toggle flips) and applies it at once. True when it changed.
-static func change(row: Dictionary, dir: int) -> bool:
+## Changes the row by `dir` (-1 / +1 on a slider or the Pixel look; a toggle flips) and applies it at once. True when
+## it changed. `wrap`: the Pixel look goes round from Strong to Off (A).
+static func change(row: Dictionary, dir: int, wrap: bool = false) -> bool:
 	match row.kind:
+		"pixel":
+			var n := PixelArt.MODES.size()
+			var i: int = PixelArt.MODES.find(PixelArt.mode()) + dir
+			i = posmod(i, n) if wrap else clampi(i, 0, n - 1)
+			if PixelArt.MODES[i] == PixelArt.mode():
+				return false
+			PixelArt.set_mode(PixelArt.MODES[i])
 		"slider":
 			var now: int = read(row)
 			# A value off the step (a web slider moved by 1) snaps to the step in the pressed direction.

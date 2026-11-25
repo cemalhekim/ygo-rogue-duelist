@@ -51,7 +51,7 @@ func _draw() -> void:
 	else:
 		var tex := Backend.texture("textures/bg.png")
 		if tex:
-			draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
+			PixelArt.region(self, tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
 		if scene:
 			var still := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
 			if still:

@@ -164,7 +164,7 @@ func _draw() -> void:
 	var icon := Backend.texture("textures/chain.png")
 	var a := 0.45 if dim else 1.0
 	if icon:
-		draw_texture_rect(icon, UIKit.contain(icon, Rect2(BOX.position.x + 34, BOX.position.y + 10, 60, 46)), false, Color(1, 1, 1, a))
+		PixelArt.rect(self, icon, UIKit.contain(icon, Rect2(BOX.position.x + 34, BOX.position.y + 10, 60, 46)), Color(1, 1, 1, a))
 	var f := UIKit.font("display")
 	UIKit.draw_block(self, f, Rect2(BOX.position.x + 4, BOX.position.y + 58, BOX.size.x - 8, 24), "CHAIN", 22, Color(UIKit.MUTED, a), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(self, f, Rect2(BOX.position.x + 4, BOX.position.y + 80, BOX.size.x - 8, 34), word.to_upper(), 32, Color("8ff3ff") if lit else Color(UIKit.TEXT, 0.55 if dim else 1.0), HORIZONTAL_ALIGNMENT_CENTER, false, 18)

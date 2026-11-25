@@ -162,11 +162,22 @@ func duel_reset() -> Variant:
 func duel_get(path: String) -> Variant:
 	return await _request({"op": "duel.get", "path": path})
 
-## Absolute path of a game asset ("assets/cards/123.jpg" -> <repo>/android/web/assets/cards/123.jpg).
+## Absolute path of a game asset ("assets/cards/123.jpg" -> <repo>/android/web/assets/cards/123.jpg); a path under
+## "handheld/" is the handheld's own (the high-resolution card scans, handheld/assets/cards-hd).
 func asset(rel: String) -> String:
+	if rel.begins_with("handheld/"):
+		return repo.path_join(rel)
 	return repo.path_join("android/web").path_join(rel)
 
+## Every asset but the card scans, kept for the session (a bounded set), plus the textures made at runtime.
 var _textures := {}
+## Card scans are many and large (600x875 HD): the most recently used stay up to CARD_BUDGET bytes of texture memory
+## (least recently used dropped first). A dropped one a screen still holds is found again through its weak ref
+## instead of being loaded twice.
+const CARD_BUDGET := 150 * 1024 * 1024
+var _cards := {}
+var _card_bytes := 0
+var _dropped := {}
 
 ## A texture made at runtime (a tinted curse icon) served by texture() under its own path.
 func register_texture(rel: String, tex: Texture2D) -> void:
@@ -178,14 +189,66 @@ func forget_texture(rel: String) -> void:
 func has_texture(rel: String) -> bool:
 	return _textures.has(rel)
 
+## A loaded asset, mipmapped (PixelArt averages its blocks from the mip levels). A card scan comes as card_canvas():
+## it is drawn through its mip levels at every Pixel look setting (small on the board it stays clean), while the other
+## pictures keep their canvas item's filter (exactly as before with the Pixel look off).
 func texture(rel: String) -> Texture2D:
 	if _textures.has(rel):
 		return _textures[rel]
-	# A card without a picture (a token, a generated card) is no error: the caller shows a back instead.
-	var img := Image.load_from_file(asset(rel)) if FileAccess.file_exists(asset(rel)) else null
-	var tex: Texture2D = ImageTexture.create_from_image(img) if img else null
+	if rel.begins_with("assets/cards/") or rel.begins_with("handheld/assets/cards-hd/"):
+		return _card_texture(rel)
+	var tex := _load(rel)
 	_textures[rel] = tex
 	return tex
+
+func _load(rel: String) -> Texture2D:
+	# A card without a picture (a token, a generated card) is no error: the caller shows a back instead.
+	var img := Image.load_from_file(asset(rel)) if FileAccess.file_exists(asset(rel)) else null
+	if img == null:
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func _card_texture(rel: String) -> Texture2D:
+	if _cards.has(rel):
+		var hit: Texture2D = _cards[rel]
+		_cards.erase(rel)
+		_cards[rel] = hit
+		return hit
+	var held = _dropped[rel].get_ref() if _dropped.has(rel) else null
+	_dropped.erase(rel)
+	var tex: Texture2D = held if held is Texture2D else card_canvas(_load(rel))
+	_cards[rel] = tex
+	_card_bytes += texture_bytes(tex)
+	while _card_bytes > CARD_BUDGET and _cards.size() > 1:
+		var old: String = _cards.keys()[0]
+		var gone: Texture2D = _cards[old]
+		_cards.erase(old)
+		_card_bytes -= texture_bytes(gone)
+		if gone:
+			_dropped[old] = weakref(gone)
+	if _dropped.size() > 1024:
+		for k in _dropped.keys():
+			if _dropped[k].get_ref() == null:
+				_dropped.erase(k)
+	return tex
+
+## A card picture as drawn: its own filter through the mip levels, whatever the canvas item's filter.
+static func card_canvas(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var c := CanvasTexture.new()
+	c.diffuse_texture = tex
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return c
+
+## Texture memory of a mipmapped texture, an upper bound (4 bytes a pixel, plus a third for the mip levels).
+static func texture_bytes(tex: Texture2D) -> int:
+	return 0 if tex == null else int(tex.get_width() * tex.get_height() * 4 * 4 / 3.0)
+
+## The card cache's size: [cards kept, bytes].
+func card_cache() -> Array:
+	return [_cards.size(), _card_bytes]
 
 ## Clean shutdown: stopping the host closes its pipes, which ends the two reader threads; they are joined before the
 ## engine frees them (a thread destroyed while blocked in a read crashed the game on exit).

@@ -71,7 +71,7 @@ func _draw() -> void:
 	x += f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if icon:
 		var s := fs * 0.8
-		draw_texture_rect(icon, Rect2(x + 6.0, size.y * 0.5 - s / 2.0, s, s), false, Color(1, 1, 1, 0.6) if disabled else Color.WHITE)
+		PixelArt.rect(self, icon, Rect2(x + 6.0, size.y * 0.5 - s / 2.0, s, s), Color(1, 1, 1, 0.6) if disabled else Color.WHITE)
 		x += s + 12.0
 	draw_string(f, Vector2(x, base), suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	if focused:

@@ -62,7 +62,7 @@ func draw_card(t: float) -> void:
 			var tex := Backend.texture("assets/" + str(c.get("sprite", "")))
 			if tex:
 				var inner := p.grow(-6)
-				card.draw_texture_rect_region(tex, inner, UIKit.cover(tex, inner.size))
+				PixelArt.region(card, tex, inner, UIKit.cover(tex, inner.size))
 		var detail := "Empty"
 		if run is Dictionary:
 			detail = "Loop %d · Duel %d/9\n%s LP\nLast played: %s" % [num(run.get("loop")) + 1, mini(9, num(run.get("round")) + 1), _thousands(num(run.get("lp"))), _last_played(run.get("last_played_at"))]

@@ -22,7 +22,7 @@ var mark := 0:
 	set(v):
 		mark = v
 		if _art:
-			_art.material = UIKit.grey_material() if v == -1 else null
+			PixelArt.attach(_art, v == -1)
 			_art.modulate = Color(0.55, 0.55, 0.55) if v == -1 else Color.WHITE
 var focused := false:
 	set(v):
@@ -59,6 +59,7 @@ func setup(pool_index: int, id: int, at: Vector2, w: float) -> DeckTile:
 	_art.stretch_mode = TextureRect.STRETCH_SCALE
 	_art.size = size
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	PixelArt.attach(_art, mark == -1)
 	add_child(_art)
 	_over = Control.new()
 	_over.size = size

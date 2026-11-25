@@ -87,7 +87,7 @@ func _draw() -> void:
 		var dest := UIKit.contain(_tex, art)
 		# A sold item fades to grey (web grayscale + opacity .35); one you cannot pay dims (opacity .42).
 		var tint := Color(0.55, 0.58, 0.6, 0.35) if sold else (Color(1, 1, 1, 0.42) if not flags.get("afford", true) else Color.WHITE)
-		draw_texture_rect(_tex, dest, false, tint)
+		PixelArt.rect(self, _tex, dest, tint)
 		if flags.get("ultra", false):
 			_draw_shine(dest)
 	if str(item.get("kind", "")) == "artifact":
@@ -134,7 +134,7 @@ func _draw_price() -> void:
 	var ink := Color("cccccc") if sold or flags.get("locked", false) else (BAD if not flags.get("afford", true) else Color("ffdc75"))
 	draw_string(f, Vector2(box.position.x + 7, box.position.y + 29), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	if icon and _coin:
-		draw_texture_rect(_coin, Rect2(box.end.x - 32, box.position.y + 5, 26, 26), false)
+		PixelArt.rect(self, _coin, Rect2(box.end.x - 32, box.position.y + 5, 26, 26))
 
 ## Bottom left: the copies already owned ("×2"; gold-toned at the copy limit in the web, here white on cyan).
 func _draw_owned() -> void:

@@ -89,7 +89,7 @@ func _draw() -> void:
 		var center := r.position + Vector2(8 + THUMB_H / 2.0, r.size.y / 2.0)
 		draw_set_transform(center, PI / 2.0 if sideways else 0.0, Vector2.ONE)
 		if tex:
-			draw_texture_rect(tex, Rect2(-pic / 2.0, pic), false, Color(1, 1, 1, k))
+			PixelArt.rect(self, tex, Rect2(-pic / 2.0, pic), Color(1, 1, 1, k))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_string(tf, Vector2(r.position.x + THUMB_H + 20, r.get_center().y + 7), str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UIKit.TEXT, k))
 		if i == sel and live():

@@ -72,7 +72,7 @@ func _draw() -> void:
 			var tex: Texture2D = _tex.get(pieces[i])
 			var p := c + Vector2.from_angle(ang) * dist
 			if tex:
-				draw_texture_rect_region(tex, Rect2(p - Vector2(s, s) / 2.0, Vector2(s, s)), UIKit.cover(tex, Vector2(s, s)), Color(1, 1, 1, clampf(t * 4.0, 0.0, 1.0)))
+				PixelArt.region(self, tex, Rect2(p - Vector2(s, s) / 2.0, Vector2(s, s)), UIKit.cover(tex, Vector2(s, s)), Color(1, 1, 1, clampf(t * 4.0, 0.0, 1.0)))
 		var ft := clampf((_age - (_end - 0.12)) / 0.52, 0.0, 1.0)
 		if ft > 0.0:
 			draw_circle(c, 80.0 + ft * 300.0, Color(1, 1, 0.9, (1.0 - ft) * 0.9))
@@ -81,7 +81,7 @@ func _draw() -> void:
 	UIKit.draw_outlined(self, d, "RELIC FUSION", 960, 170, 900, 44, Color("d9a6ff"), 24)
 	var tex: Texture2D = _tex.get(result)
 	if tex:
-		draw_texture_rect_region(tex, Rect2(c.x - 150, 200, 300, 300), UIKit.cover(tex, Vector2(300, 300)), Color(1, 1, 1, fade))
+		PixelArt.region(self, tex, Rect2(c.x - 150, 200, 300, 300), UIKit.cover(tex, Vector2(300, 300)), Color(1, 1, 1, fade))
 	# An opaque band under the name and text: the shop behind never shows through the words.
 	draw_rect(Rect2(0, 520, 1920, 340), Color(Color("0b0718"), 0.97 * fade))
 	UIKit.draw_outlined(self, d, DuelLook.relic_name(result), 960, 580, 1400, 64, Color(Color("ffe08a"), fade), 28)

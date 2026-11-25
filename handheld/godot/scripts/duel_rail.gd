@@ -89,9 +89,9 @@ func _draw() -> void:
 		if tex:
 			var dim := Color(1, 1, 1, 0.45) if it.kind == "relic" and negated else Color.WHITE
 			if it.kind == "curse":
-				draw_texture_rect(tex, UIKit.contain(tex, r.grow(-r.size.x * 0.12)), false, dim)
+				PixelArt.rect(self, tex, UIKit.contain(tex, r.grow(-r.size.x * 0.12)), dim)
 			else:
-				draw_texture_rect_region(tex, r.grow(-2), UIKit.cover(tex, r.size), dim)
+				PixelArt.region(self, tex, r.grow(-2), UIKit.cover(tex, r.size), dim)
 		if int(it.count) > 1:
 			_badge("×%d" % int(it.count), r)
 

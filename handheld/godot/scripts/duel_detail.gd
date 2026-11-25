@@ -180,7 +180,7 @@ func _draw() -> void:
 	var art := _art_rect()
 	if _art:
 		draw_rect(Rect2(art.position + Vector2(0, 4), art.size), Color(0, 0, 0, 0.5))
-		draw_texture_rect(_art, art, false)
+		PixelArt.rect(self, _art, art)
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(_card.get("name", "")) if not _card.is_empty() else str(shown.get("title", ""))
@@ -207,7 +207,7 @@ func _draw() -> void:
 		for path in _genres:
 			var tex := Backend.texture(path)
 			if tex and x + 32 <= AREA.size.x - PAD:
-				draw_texture_rect(tex, Rect2(x, y + 2, 32, 32), false)
+				PixelArt.rect(self, tex, Rect2(x, y + 2, 32, 32))
 				x += 38.0
 		y += 40.0
 	var box := _text_rect()
@@ -231,7 +231,7 @@ func _info_art_rect() -> Rect2:
 func _draw_info() -> void:
 	var art := _info_art_rect()
 	if _art:
-		draw_texture_rect(_art, UIKit.contain(_art, art), false)
+		PixelArt.rect(self, _art, UIKit.contain(_art, art))
 	var y := art.end.y + 14.0
 	var name_font := UIKit.font("name")
 	var title := str(shown.get("title", ""))
@@ -263,9 +263,9 @@ func _draw_sources(at: Vector2, draw := true) -> int:
 			var icon := Rect2(x, y + 2, 36, 36)
 			if tex:
 				if src.get("contain", false):
-					draw_texture_rect(tex, UIKit.contain(tex, icon), false)
+					PixelArt.rect(self, tex, UIKit.contain(tex, icon))
 				else:
-					draw_texture_rect_region(tex, icon, UIKit.cover(tex, icon.size))
+					PixelArt.region(self, tex, icon, UIKit.cover(tex, icon.size))
 			if label != "":
 				draw_string(f, Vector2(x + 42, y + 27), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("8dff9c") if label.begins_with("+") else Color("ff8f8f"))
 		x += w + 10.0
@@ -276,7 +276,7 @@ func _draw_badges(r: Rect2) -> void:
 	for path in _icons:
 		var tex := Backend.texture(path)
 		if tex:
-			draw_texture_rect(tex, UIKit.contain(tex, Rect2(x, r.position.y + 2, 24, 24)), false)
+			PixelArt.rect(self, tex, UIKit.contain(tex, Rect2(x, r.position.y + 2, 24, 24)))
 			x += 28.0
 	var parts: Array = [str(_card.get("type", CardFacts.type_label(_card))), str(_card.get("race", ""))]
 	if str(_card.get("attribute", "")) != "":
@@ -305,7 +305,7 @@ func _draw_stats(at: Vector2) -> void:
 	var def := int(live.get("defense", _card.get("defense", 0))) if live.has("defense") else int(_card.get("defense", 0))
 	var star := Backend.texture("assets/icons/level-star.png")
 	if star:
-		draw_texture_rect(star, Rect2(at.x, at.y + 4, 26, 26), false)
+		PixelArt.rect(self, star, Rect2(at.x, at.y + 4, 26, 26))
 	var f := UIKit.font("display")
 	var text := "%d     ATK %s / DEF %s" % [level, "?" if atk < 0 else str(atk), "?" if def < 0 else str(def)]
 	var fs := UIKit.fit_line(f, text, AREA.size.x - 2 * PAD - 34, 32, 18)

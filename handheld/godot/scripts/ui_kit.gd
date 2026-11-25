@@ -168,7 +168,7 @@ static func draw_clipped(ci: CanvasItem, tex: Texture2D, dest: Rect2, clip: Rect
 	if shown.size.x <= 0.0 or shown.size.y <= 0.0:
 		return
 	var k := tex.get_size() / dest.size
-	ci.draw_texture_rect_region(tex, shown, Rect2((shown.position - dest.position) * k, shown.size * k), modulate)
+	PixelArt.region(ci, tex, shown, Rect2((shown.position - dest.position) * k, shown.size * k), modulate)
 
 ## Vertical fade from transparent to `color`, e.g. under a name written on a picture.
 static func draw_fade(ci: CanvasItem, rect: Rect2, color: Color) -> void:

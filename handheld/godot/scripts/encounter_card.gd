@@ -181,12 +181,12 @@ func _draw_hero(r: Dictionary) -> void:
 	var c := Game.character(opponent)
 	var bg := Backend.texture(RouteRules.background(opponent))
 	if bg:
-		draw_texture_rect_region(bg, _hero, UIKit.cover(bg, _hero.size))
+		PixelArt.region(self, bg, _hero, UIKit.cover(bg, _hero.size))
 	else:
 		draw_rect(_hero, Color("1b2a38"))
 	var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
 	if sprite:
-		draw_texture_rect(sprite, UIKit.contain(sprite, Rect2(_hero.position + Vector2(8, 8), _hero.size - Vector2(16, 40)), 1.0), false)
+		PixelArt.rect(self, sprite, UIKit.contain(sprite, Rect2(_hero.position + Vector2(8, 8), _hero.size - Vector2(16, 40)), 1.0))
 	UIKit.draw_fade(self, Rect2(_hero.position.x, _hero.end.y - 110, _hero.size.x, 110), Color(0.02, 0.05, 0.08, 0.9))
 	# One outlined line; a name too long for one line at 24 px ("Yami Bakura First LP switch Dama") takes two.
 	var d := UIKit.font("display")
@@ -246,7 +246,7 @@ func _draw_mystery(r: Dictionary) -> void:
 	var ink := Color(Color("ffe2a3") if cost.can else Color("c8b48a"), dim)
 	draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
 	if icon:
-		draw_texture_rect(icon, Rect2(x + lw, base - 27, 28, 28), false, Color(1, 1, 1, dim))
+		PixelArt.rect(self, icon, Rect2(x + lw, base - 27, 28, 28), Color(1, 1, 1, dim))
 	draw_string(f, Vector2(x + lw + iw, base), amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
 	var border := StyleBoxFlat.new()
 	border.draw_center = false
@@ -260,7 +260,7 @@ func _draw_boost() -> void:
 	var icon := Backend.texture(RouteRules.boost_icon(str(_reward.get("key", ""))))
 	var ib := Rect2(_boost.position + Vector2(6, 20), Vector2(48, 60))
 	if icon:
-		draw_texture_rect(icon, UIKit.contain(icon, ib), false)
+		PixelArt.rect(self, icon, UIKit.contain(icon, ib))
 	var tx := Rect2(_boost.position.x + 68, _boost.position.y, _boost.size.x - 72, _boost.size.y)
 	draw_string(UIKit.font("display"), Vector2(tx.position.x, tx.position.y + 28), "SHOP BOOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(tx.position.x, tx.position.y + 34, tx.size.x, tx.size.y - 36), str(_reward.get("label", "")), 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
@@ -271,7 +271,7 @@ func _draw_pack() -> void:
 	var tex := Backend.texture("assets/packs/%s.jpg" % pack_id())
 	var ib := Rect2(_pack.position + Vector2(8, 8), Vector2(62, _pack.size.y - 16))
 	if tex:
-		draw_texture_rect(tex, UIKit.contain(tex, ib), false)
+		PixelArt.rect(self, tex, UIKit.contain(tex, ib))
 	var x := ib.end.x + 14
 	var w := _pack.end.x - x - 10
 	draw_string(UIKit.font("display"), Vector2(x, _pack.position.y + 32), "GUARANTEED PACK", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UIKit.MUTED)
@@ -286,7 +286,7 @@ func _draw_curse(k: int) -> void:
 	draw_style_box(UIKit.panel(Color("49192bd9"), 8, Color("dc879a")), rect)
 	var icon := Backend.texture(Curses.icon(str(s.key)))
 	if icon:
-		draw_texture_rect(icon, rect.grow(-9), false)
+		PixelArt.rect(self, icon, rect.grow(-9))
 	if int(s.count) > 1:
 		var t := "×%d" % int(s.count)
 		var f := UIKit.font("display")

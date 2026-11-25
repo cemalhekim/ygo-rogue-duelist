@@ -92,9 +92,9 @@ func draw_card(t: float) -> void:
 		var tex := Backend.texture(Curses.icon(str(e.key)) if e.curse else DuelLook.relic_art(str(e.key)))
 		if tex:
 			if e.curse:
-				card.draw_texture_rect(tex, UIKit.contain(tex, box.grow(-16)), false)
+				PixelArt.rect(card, tex, UIKit.contain(tex, box.grow(-16)))
 			else:
-				card.draw_texture_rect_region(tex, box.grow(-4), UIKit.cover(tex, box.size))
+				PixelArt.region(card, tex, box.grow(-4), UIKit.cover(tex, box.size))
 		if int(e.count) > 1:
 			var c := "×%d" % int(e.count)
 			var w := f.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 10.0
@@ -114,7 +114,7 @@ func draw_card(t: float) -> void:
 		var tex := Backend.texture(Curses.icon(str(e2.key)))
 		var art := Rect2(inner.get_center().x - 90, inner.position.y, 180, 180)
 		if tex:
-			card.draw_texture_rect(tex, UIKit.contain(tex, art), false)
+			PixelArt.rect(card, tex, UIKit.contain(tex, art))
 		UIKit.draw_outlined(card, d, Curses.name(str(e2.key)), inner.get_center().x, art.end.y + 50, inner.size.x, 40, UIKit.TEXT, 22)
 		UIKit.draw_block(card, d, Rect2(inner.position.x, art.end.y + 60, inner.size.x, 30), "PERMANENT CURSE", 26, Color("ff9a9a"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		UIKit.draw_block(card, f, Rect2(inner.position.x, art.end.y + 100, inner.size.x, inner.end.y - art.end.y - 100), Curses.description(str(e2.key), level), 28, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true, 18)

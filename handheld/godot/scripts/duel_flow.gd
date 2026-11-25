@@ -27,10 +27,14 @@ func _init(owner: DuelScreen) -> void:
 	screen = owner
 	session = owner.session
 
-## The duel has started or resumed: the opening cues are the entrance's (dropped), then the loop runs.
+## The duel has started or resumed: the opening cues are the entrance's (dropped), then the loop runs. On a resume
+## they include every cue of the replayed answers, the fusion-summon cues the host's ensureFusionCue queued for them
+## too (web: engine.visuals = [] after the replay), so no cut-in of a past summon plays.
 func begin() -> void:
 	started = true
-	await Backend.duel("takeCues")
+	var dropped = await Backend.duel("takeCues")
+	if dropped is Array:
+		print("duel: %d opening cue(s) dropped (%d fusion-summon)" % [dropped.size(), dropped.filter(func(c): return c is Dictionary and str(c.get("kind", "")) == "fusion-summon").size()])
 	await _run(false)
 
 ## Your answer (an action, a phase, a prompt choice). False when the engine refused it (the prompt stays yours).

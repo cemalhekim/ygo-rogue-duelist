@@ -49,7 +49,7 @@ func _card(tex: Texture2D, at: Vector2, w: float, a: float, squash: float = 1.0,
 	_sb.shadow_color = Color(131 / 255.0, 237 / 255.0, 1.0, 0.8 * a) if glow else Color(0, 0, 0, 0.7 * a)
 	_sb.shadow_size = 38 if glow else 22
 	draw_style_box(_sb, r)
-	draw_texture_rect(tex, r, false, Color(1, 1, 1, a))
+	PixelArt.rect(self, tex, r, Color(1, 1, 1, a))
 	draw_rect(r, Color(EDGE, a), false, 2.0)
 
 func _draw() -> void:

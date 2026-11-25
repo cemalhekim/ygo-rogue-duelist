@@ -55,7 +55,7 @@ func _draw_tools() -> void:
 		draw_string(d, Vector2(x - cw, base + 2), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("ffe08a"))
 		var icon := Backend.texture("assets/ui/coins.png")
 		if icon:
-			draw_texture_rect(icon, Rect2(x - cw - 52, 40, 44, 44), false)
+			PixelArt.rect(self, icon, Rect2(x - cw - 52, 40, 44, 44))
 		x -= cw + 52.0 + 36.0
 	var lp := RouteRules.thousands(int(run.get("lp", 0)))
 	var lw := d.get_string_size(" LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
@@ -79,7 +79,7 @@ func _draw_economy() -> void:
 	draw_style_box(UIKit.panel(Color("1f2030e8"), 12, Color(Color("efca79"), 0.35)), wallet)
 	var icon := Backend.texture("assets/ui/coins.png")
 	if icon:
-		draw_texture_rect(icon, Rect2(wallet.position.x + 14, wallet.position.y + 12, 48, 48), false)
+		PixelArt.rect(self, icon, Rect2(wallet.position.x + 14, wallet.position.y + 12, 48, 48))
 	var d := UIKit.font("display")
 	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 30), "YOUR COINS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
 	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 64), RouteRules.coin_label(run.get("gold", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color("ffe08a"))

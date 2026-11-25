@@ -108,7 +108,7 @@ func _draw() -> void:
 		var glow := Rect2(box.position.x - box.size.x * 0.04, box.position.y + box.size.y * 0.38, box.size.x * 1.08, box.size.y * 0.66)
 		draw_texture_rect(_glow(blue), glow, false)
 		if tex:
-			draw_texture_rect(tex, box, false)
+			PixelArt.rect(self, tex, box)
 
 static var _glows := {}
 

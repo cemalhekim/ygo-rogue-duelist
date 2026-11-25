@@ -65,7 +65,7 @@ func _draw() -> void:
 		var dest := UIKit.contain(_keeper, keeper_rect, 1.0)
 		var c := Vector2(dest.get_center().x, dest.end.y)
 		dest = Rect2(c - Vector2(dest.size.x * k / 2.0, dest.size.y * (2.0 - k)), Vector2(dest.size.x * k, dest.size.y * (2.0 - k)))
-		draw_texture_rect(_keeper, dest, false)
+		PixelArt.rect(self, _keeper, dest)
 	_draw_balance()
 	_draw_button(buy_rect, "buy", buy_on, "rb")
 	if edit_on:
@@ -89,7 +89,7 @@ func _draw_balance() -> void:
 	draw_style_box(UIKit.panel(Color("10232cdd"), 10, Color(0, 0, 0, 0)), box)
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
-		draw_texture_rect(coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46), false)
+		PixelArt.rect(self, coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46))
 	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color("ffe185"))
 
 func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
@@ -112,7 +112,7 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 36.0
 		var x := box.get_center().x - pw / 2.0
 		if currency:
-			draw_texture_rect(currency, Rect2(x, box.position.y + 64, 30, 30), false, Color(1, 1, 1, 1.0 if on else 0.5))
+			PixelArt.rect(self, currency, Rect2(x, box.position.y + 64, 30, 30), Color(1, 1, 1, 1.0 if on else 0.5))
 		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ink)
 	if on and glyphs:
 		# Edit deck sits under the keeper: its glyph goes on its left side, clear of the keeper's focus frame.

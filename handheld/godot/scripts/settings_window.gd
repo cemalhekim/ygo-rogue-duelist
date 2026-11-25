@@ -157,6 +157,8 @@ func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 	var value = SettingsRows.read(row)
 	if row.kind == "slider":
 		_draw_slider(row, int(value), control)
+	elif row.kind == "pixel":
+		_draw_choice(str(value), control)
 	else:
 		_draw_switch(row.key, bool(value), Rect2(control.end.x - 112, control.get_center().y - 28, 112, 56))
 	if focused:
@@ -179,6 +181,23 @@ func _draw_switch(key: String, on: bool, r: Rect2) -> void:
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 	card.draw_string(f, Vector2(r.position.x - 24 - w, r.get_center().y + 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT if on else UIKit.MUTED)
 
+## The Pixel look's three settings side by side, the chosen one lit teal (as the switch when on).
+func _draw_choice(value: String, r: Rect2) -> void:
+	var f := UIKit.font("display")
+	var n := PixelArt.MODES.size()
+	var w := (r.size.x - 12.0 * (n - 1)) / n
+	for i in n:
+		var m: String = PixelArt.MODES[i]
+		var on := m == value
+		var cell := Rect2(r.position.x + i * (w + 12.0), r.get_center().y - 28, w, 56)
+		var pill := UIKit.panel(Color("1d9a7f") if on else Color("2a3338"), 28, Color("72deb1") if on else Color(1, 1, 1, 0.18))
+		pill.shadow_size = 0
+		card.draw_style_box(pill, cell)
+		var label: String = PixelArt.LABELS[m]
+		var fs := UIKit.fit_line(f, label, w - 20, 30, 18)
+		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		card.draw_string(f, Vector2(cell.get_center().x - lw / 2.0, cell.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT if on else UIKit.MUTED)
+
 ## A slider (web input[type=range] + output): the track, its filled part, the knob and the value with its unit.
 func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
 	var f := UIKit.font("display")
@@ -198,9 +217,9 @@ func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	card.draw_string(f, Vector2(r.end.x - w, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
-func _change(dir: int) -> void:
+func _change(dir: int, wrap: bool = false) -> void:
 	var row := _row()
-	if row.is_empty() or not SettingsRows.change(row, dir):
+	if row.is_empty() or not SettingsRows.change(row, dir, wrap):
 		return
 	Sfx.play("tick")
 	Pad.rumble(0.15, 0.0, 0.04)
@@ -218,7 +237,7 @@ func pad_dir(d: Vector2i) -> void:
 			_legend()
 	elif d.x != 0:
 		var row := _row()
-		if row.get("kind", "") == "slider":
+		if row.get("kind", "") in ["slider", "pixel"]:
 			_change(d.x)
 		elif not row.is_empty() and bool(SettingsRows.read(row)) != (d.x > 0):
 			_change(d.x)
@@ -229,7 +248,7 @@ func pad_button(name: String) -> void:
 	match name:
 		"a":
 			if _row().get("kind", "") != "slider":
-				_change(1)
+				_change(1, true)
 		"lb", "rb":
 			tab = (tab + (1 if name == "rb" else -1) + SettingsRows.TABS.size()) % SettingsRows.TABS.size()
 			last_tab = tab

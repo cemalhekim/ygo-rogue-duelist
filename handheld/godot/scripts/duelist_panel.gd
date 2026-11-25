@@ -149,7 +149,7 @@ func _draw_hero() -> void:
 	var bg_path: String = data.get("background", "character-backgrounds/%d.jpg" % index)
 	var bg := Backend.texture("assets/" + bg_path)
 	if bg:
-		draw_texture_rect_region(bg, inner, UIKit.cover(bg, inner.size))
+		PixelArt.region(self, bg, inner, UIKit.cover(bg, inner.size))
 	var sprite := Backend.texture("assets/" + str(data.get("sprite", "")))
 	if sprite:
 		var k: float = _enter.value
@@ -176,7 +176,7 @@ func _draw_packs(r: Rect2) -> void:
 		var caption := "Borrowed deck" if data.get("copycat", false) else ("Victory deck choices" if data.get("engine_deck", false) else "4 random packs")
 		var back := Backend.texture("assets/card-back.jpg")
 		if back:
-			draw_texture_rect(back, UIKit.contain(back, Rect2(r.position, r.size - Vector2(0, 40))), false)
+			PixelArt.rect(self, back, UIKit.contain(back, Rect2(r.position, r.size - Vector2(0, 40))))
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(r.position.x, r.end.y - 36, r.size.x, 36), caption, 22, UIKit.TEXT)
 		return
 	var h := r.size.y - 14
@@ -195,7 +195,7 @@ func _draw_packs(r: Rect2) -> void:
 		var dest := Rect2(-w / 2.0, -h, w, h)
 		draw_rect(dest.grow(3), Color(0, 0, 0, 0.45))
 		if tex:
-			draw_texture_rect(tex, dest, false)
+			PixelArt.rect(self, tex, dest)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## The duelist's signature cards (web .signature-cards).
@@ -210,7 +210,7 @@ func _draw_cards(r: Rect2) -> void:
 		var dest := Rect2(x, r.position.y + (r.size.y - h) / 2.0, w, h)
 		draw_rect(dest.grow(3), Color(0, 0, 0, 0.45))
 		if tex:
-			draw_texture_rect(tex, dest, false)
+			PixelArt.rect(self, tex, dest)
 		x += w + gap
 
 func _draw_relic() -> void:
@@ -218,7 +218,7 @@ func _draw_relic() -> void:
 	draw_style_box(UIKit.panel(Color(0.04, 0.12, 0.16, 0.85), 14, Color(1, 1, 1, 0.08)), r)
 	var art := Rect2(r.position + Vector2(12, (r.size.y - 120) / 2.0), Vector2(120, 120))
 	if relic_art:
-		draw_texture_rect(relic_art, UIKit.contain(relic_art, art), false)
+		PixelArt.rect(self, relic_art, UIKit.contain(relic_art, art))
 	var tx := art.end.x + 16
 	var f := UIKit.font("name")
 	var ns := UIKit.fit_line(f, relic_name, r.end.x - tx - 14, 30, 18)

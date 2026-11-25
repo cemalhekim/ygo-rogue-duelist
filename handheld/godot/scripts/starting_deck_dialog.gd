@@ -17,7 +17,7 @@ func _init(deck_id: String) -> void:
 func draw_card(_time: float) -> void:
 	var w := card.size.x
 	if art:
-		card.draw_texture_rect(art, UIKit.contain(art, Rect2(w / 2.0 - 180, 104, 360, 400)), false)
+		PixelArt.rect(card, art, UIKit.contain(art, Rect2(w / 2.0 - 180, 104, 360, 400)))
 	var nf := UIKit.font("name")
 	var title := str(deck.get("name", ""))
 	var ns := UIKit.fit_line(nf, title, w - 80, 40, 24)

@@ -11,6 +11,9 @@ extends Node
 ##                       the saves are the probe's own YGO_SAVES directory); a JSON value ({…}, […], a number) is sent
 ##                       parsed, whole numbers as integers
 ##   settings:<key>=<json>  changes a setting as the Settings window does and saves it (cmd "settings")
+##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
+##   texmem              prints the texture memory in use and the card cache's size
+##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
 ##   modal:<ClassName>   waits (up to 20 s) until the active screen's top dialog is of that class; fails like until:
 ##   hold:<button> / release:<button>   presses / lets go of a button without waiting (hold LT to peek)
 ##   duel:ready / duel:wait  waits until you hold a prompt the screen shows (the CPU's turns play by themselves)
@@ -96,6 +99,27 @@ func _ready() -> void:
 			var kv := step.substr(9).split("=", true, 1)
 			GameSettings.put(kv[0], _value(kv[1]))
 			await GameSettings.save({})
+		elif step.begins_with("pixel:"):
+			PixelArt.set_mode(step.substr(6), get_tree())
+		elif step.begins_with("fps:"):
+			# Frame time with no cap and no vsync (the Pixel look's cost: compare the same screen per mode).
+			var cap := Engine.max_fps
+			var vsync := DisplayServer.window_get_vsync_mode()
+			Engine.max_fps = 0
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			await get_tree().create_timer(0.5).timeout
+			var f0 := Engine.get_frames_drawn()
+			var t0 := Time.get_ticks_usec()
+			await get_tree().create_timer(float(step.substr(4))).timeout
+			var frames := Engine.get_frames_drawn() - f0
+			print("probe: %d frames, %.3f ms per frame (pixel look %s)" % [frames, (Time.get_ticks_usec() - t0) / 1000.0 / maxi(frames, 1), PixelArt.mode()])
+			Engine.max_fps = cap
+			DisplayServer.window_set_vsync_mode(vsync)
+		elif step == "texmem":
+			var cache: Array = Backend.card_cache()
+			print("probe: texture memory %.1f MB (video memory %.1f MB), card cache %d textures %.1f MB" % [
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+				Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, cache[0], cache[1] / 1048576.0])
 		elif step.begins_with("shop:focus="):
 			# Debug: the shop's focus on a part ("tour", "scorecard", "relics", "keeper", "strip", "item:<stock index>").
 			var f := step.substr(11).split(":")

@@ -53,6 +53,6 @@ func _draw() -> void:
 		var t := clampf(c.s.value, 0.0, 1.0)
 		var p: Vector2 = (c.from as Vector2).lerp(c.to, t) - Vector2(0, sin(t * PI) * float(c.lift))
 		if _tex:
-			draw_texture_rect(_tex, Rect2(p - Vector2(18, 18), Vector2(36, 36)), false, Color(1, 1, 1, 1.0 - t * 0.3))
+			PixelArt.rect(self, _tex, Rect2(p - Vector2(18, 18), Vector2(36, 36)), Color(1, 1, 1, 1.0 - t * 0.3))
 	if _flash > 0.0:
 		draw_circle(_flash_at, 30.0 + (1.0 - _flash) * 40.0, Color(1.0, 0.88, 0.45, 0.35 * _flash))

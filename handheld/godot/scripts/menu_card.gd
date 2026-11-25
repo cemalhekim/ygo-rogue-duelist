@@ -54,7 +54,7 @@ func _draw() -> void:
 	var art_rect := Rect2(28, 88, SIZE.x - 56, SIZE.x - 56)
 	draw_rect(art_rect.grow(4), Color(0, 0, 0, 0.5))
 	if art:
-		draw_texture_rect_region(art, art_rect, UIKit.cover(art, art_rect.size))
+		PixelArt.region(self, art, art_rect, UIKit.cover(art, art_rect.size))
 	# Description box.
 	var box := Rect2(28, art_rect.end.y + 16, SIZE.x - 56, SIZE.y - art_rect.end.y - 34)
 	draw_style_box(UIKit.panel(Color("efe6cf"), 6, Color(0, 0, 0, 0.25)), box)

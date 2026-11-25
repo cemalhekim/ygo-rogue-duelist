@@ -150,7 +150,7 @@ func draw_card(_t: float) -> void:
 		var box := Rect2(40 + i * (sw + 20.0), 90, sw, 100)
 		card.draw_style_box(UIKit.panel(Color("10303a") if stats[i][2] else UIKit.PANEL, 12, GOT if stats[i][2] else Color(1, 1, 1, 0.1)), box)
 		if coin:
-			card.draw_texture_rect(coin, Rect2(box.position.x + 20, box.position.y + 14, 40, 40), false)
+			PixelArt.rect(card, coin, Rect2(box.position.x + 20, box.position.y + 14, 40, 40))
 		card.draw_string(d, Vector2(box.position.x + 70, box.position.y + 50), stats[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("ffe08a"))
 		UIKit.draw_block(card, f, Rect2(box.position.x + 20, box.position.y + 58, box.size.x - 40, 36), stats[i][1], 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	var rule := "Every milestone pays once per duel, and its tiers stack." + (" Earned in your last duel." if count > 0 else "")

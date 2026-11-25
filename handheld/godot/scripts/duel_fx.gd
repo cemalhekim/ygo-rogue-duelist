@@ -104,13 +104,14 @@ func _draw() -> void:
 		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 ## The banner wipes open from its middle (its text shows once the band is wide enough to hold it), then band and
-## text fade out together over the last 0.2 s, so no empty band is ever left on screen.
+## text fade out together at the very end (the last fifth of its life, 0.2 s at most), so no empty band is ever left
+## on screen and a short move caption's band stays opaque under its text (the phase pills never show through).
 func _draw_banner() -> void:
 	var life: float = _banner.life
 	var age: float = _banner.age
 	var k := clampf(age / 0.12, 0.0, 1.0)
 	var open := 1.0 - pow(1.0 - k, 3.0)
-	var fade := clampf((life - age) / 0.2, 0.0, 1.0)
+	var fade := clampf((life - age) / clampf(life * 0.2, 0.01, 0.2), 0.0, 1.0)
 	var f := UIKit.font("display")
 	var turn: bool = _banner.turn
 	var fs := 72 if turn else 36
@@ -148,7 +149,7 @@ func _draw_chain() -> void:
 	var tex: Texture2D = chain.get("tex")
 	var pic := Rect2(r.position + Vector2(14, 10), Vector2(100.0 / DuelCard.RATIO, 100))
 	if tex:
-		draw_texture_rect(tex, pic, false, Color(1, 1, 1, k))
+		PixelArt.rect(self, tex, pic, Color(1, 1, 1, k))
 	var x := pic.end.x + 18
 	var room := r.end.x - x - 16
 	var f := UIKit.font("display")

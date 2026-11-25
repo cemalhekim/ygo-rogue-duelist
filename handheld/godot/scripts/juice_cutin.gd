@@ -63,7 +63,7 @@ func _draw() -> void:
 		var ts := _art.get_size()
 		var src := Rect2(ts.x * (1.0 - 1.0 / 1.32) / 2.0, ts.y * 0.367 * (1.0 - 1.0 / 2.5), ts.x / 1.32, ts.y / 2.5)
 		draw_style_box(_frame(a), art.grow(2.0))
-		draw_texture_rect_region(_art, art, src, Color(1, 1, 1, a))
+		PixelArt.region(self, _art, art, src, Color(1, 1, 1, a))
 	var la: float = JuiceFx.keys(t, [[0.0, 0.0], [0.25, 0.0], [0.36, 1.0], [0.8, 1.0], [1.0, 0.0]])
 	if la > 0.0:
 		var f := UIKit.font("display")

@@ -37,6 +37,7 @@ func _ready() -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.position = Vector2(960 - 300, 24)
 	logo.size = Vector2(600, 190)
+	PixelArt.attach(logo)
 	add_child(logo)
 	close_button = GameButton.make("✕", Vector2(1812, 28), Vector2(80, 80))
 	add_child(close_button)

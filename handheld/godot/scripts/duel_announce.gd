@@ -159,7 +159,7 @@ func draw_card(_time: float) -> void:
 				_textures[e.icon] = Backend.texture(str(e.icon))
 			var tex: Texture2D = _textures[e.icon]
 			if tex:
-				card.draw_texture_rect(tex, UIKit.contain(tex, Rect2(r.position + Vector2(r.size.x / 2.0 - 42, 12), Vector2(84, 84))), false)
+				PixelArt.rect(card, tex, UIKit.contain(tex, Rect2(r.position + Vector2(r.size.x / 2.0 - 42, 12), Vector2(84, 84))))
 			UIKit.draw_block(card, tf, Rect2(r.position.x + 6, r.end.y - 48, r.size.x - 12, 42), str(e.label), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		else:
 			UIKit.draw_block(card, UIKit.font("display"), r.grow(-12), str(e.label), 40, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

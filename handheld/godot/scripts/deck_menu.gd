@@ -144,7 +144,7 @@ func draw_card(t: float) -> void:
 		card.draw_style_box(sb, r)
 		var inner := r.grow(-14)
 		if cell[2]:
-			card.draw_texture_rect(cell[2], UIKit.contain(cell[2], inner), false)
+			PixelArt.rect(card, cell[2], UIKit.contain(cell[2], inner))
 		elif cell[3] == "star":
 			DeckTile.draw_mark_symbol(card, r.get_center(), 16.0, 1, Color("ffd46c"))
 		else:

@@ -116,7 +116,19 @@ func card_image(id: int) -> String:
 	var c := card(id)
 	if c.get("randomized") is Dictionary and c.get("data") is Dictionary:
 		return faces().face_path(id, c)
-	return "assets/cards/%d.jpg" % id
+	return scan_path(id)
+
+## A card's own scan: the high-resolution one (handheld/assets/cards-hd, 600x875) when it has one, else the game's
+## 288x420 scan (custom cards, tokens).
+func scan_path(id: int) -> String:
+	if _hd.is_empty():
+		_hd = {0: true}
+		for f in DirAccess.get_files_at(Backend.repo.path_join("handheld/assets/cards-hd")):
+			if f.ends_with(".jpg"):
+				_hd[int(f.get_basename())] = true
+	return "handheld/assets/cards-hd/%d.jpg" % id if id > 0 and _hd.has(id) else "assets/cards/%d.jpg" % id
+
+var _hd := {}
 
 ## The card's picture as a texture (card_image through Backend.texture); null when the card has none.
 func card_texture(id: int) -> Texture2D:
