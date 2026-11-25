@@ -203,16 +203,13 @@ func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
 	var f := UIKit.font("display")
 	var label := "%d%s" % [v, row.unit]
 	var lw := 120.0
-	var track := Rect2(r.position.x, r.get_center().y - 7, r.size.x - lw - 24, 14)
+	var track := PixelDraw.snap_rect(Rect2(r.position.x, r.get_center().y - 9, r.size.x - lw - 24, 18))
 	var k := clampf(float(v - row.min) / float(maxi(1, row.max - row.min)), 0.0, 1.0)
-	var bar := UIKit.panel(Color("2a3338"), 7, Color(1, 1, 1, 0.12))
-	bar.shadow_size = 0
-	card.draw_style_box(bar, track)
-	if k > 0.0:
-		var fill := UIKit.panel(Color("1d9a7f"), 7, Color(0, 0, 0, 0))
-		fill.shadow_size = 0
-		card.draw_style_box(fill, Rect2(track.position, Vector2(maxf(14.0, track.size.x * k), track.size.y)))
-	PixelDraw.disc(card, Vector2(track.position.x + track.size.x * k, track.get_center().y), 17, Color.WHITE)
+	# A pixel bar (trough, flat fill with a highlight row) and a square block knob with a keyline and a hard shadow.
+	PixelDraw.bar(card, track, k, Color("1d9a7f"))
+	var knob := Rect2(track.position.x + track.size.x * k - 15, track.get_center().y - 18, 30, 36)
+	PixelDraw.panel(card, knob, Color.WHITE, UIKit.KEYLINE, 1, UIKit.PX, UIKit.SHADOW)
+	card.draw_rect(PixelDraw.snap_rect(Rect2(knob.get_center().x - 1.5, knob.position.y + 9, 3, 18)), Color("9fb4bf"))
 	var fs := UIKit.fit_line(f, label, lw, 34, 18)
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	card.draw_string(f, Vector2(r.end.x - w, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

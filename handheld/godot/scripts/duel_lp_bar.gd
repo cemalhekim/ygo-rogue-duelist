@@ -140,7 +140,7 @@ func _draw() -> void:
 	sb.border_color = Color("aed1e0")
 	draw_style_box(sb, turn_r)
 	var f := UIKit.font("display")
-	_centered(f, "TURN", turn_r.get_center().x, 24, 22, UIKit.TEXT)
+	_centered(UIKit.font("text"), "TURN", turn_r.get_center().x, 22, UIKit.T_S, UIKit.TEXT)
 	_centered(f, str(_turn), turn_r.get_center().x, 58, 38, UIKit.TEXT)
 	var own_x := own_r.end.x - 10.0
 	var enemy_x := enemy_r.position.x + 10.0
@@ -251,8 +251,9 @@ func _chip(x: float, left: int, right_edge: bool) -> float:
 
 ## `reserve`: room kept free at the turn counter's side for Final Countdown chips.
 func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_text: String, enemy: bool, reserve: float) -> void:
-	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bottom, bottom]))
-	draw_rect(Rect2(r.position.x, r.end.y - 4, r.size.x, 4), border)
+	# The half's gradient as four flat bands, a 1-block bottom edge.
+	PixelDraw.bands(self, r, top, bottom, 4)
+	draw_rect(PixelDraw.snap_rect(Rect2(r.position.x, r.end.y - UIKit.PX, r.size.x, UIKit.PX)), border)
 	var big := UIKit.font("display")
 	var lp_w := big.get_string_size(lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x
 	var tf := UIKit.font("name")
@@ -270,8 +271,7 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	var ink := Color("ff6b6b") if critical[p] else UIKit.TEXT
 	if pulse > 1.0:
 		ink = ink.lerp(Color.WHITE, (pulse - 1.0) / 0.13 * 0.5)
-	draw_string(big, Vector2(lp_x + 2, 53), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("263516"))
-	draw_string(big, Vector2(lp_x, 51), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, ink)
+	UIKit.shadow_string(self, big, Vector2(lp_x, 51), lp_text, 54, ink)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	draw_string(tf, Vector2(name_x, 43), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 

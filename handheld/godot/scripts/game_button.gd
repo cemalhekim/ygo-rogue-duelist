@@ -61,8 +61,14 @@ func _draw() -> void:
 	PixelDraw.panel(self, r, face, UIKit.KEYLINE, 2)
 	PixelDraw.ring(self, r.grow(-UIKit.PX), UIKit.PX, 1, edge)
 	draw_rect(Rect2(r.position + Vector2(3 * UIKit.PX, 2 * UIKit.PX), Vector2(r.size.x - 6 * UIKit.PX, UIKit.PX)), Color(1, 1, 1, 0.12))
-	var f := UIKit.font("display")
 	var ink := UIKit.MUTED if disabled else UIKit.TEXT
+	if text == "✕":
+		# The close cross as a pixel icon (no font carries ✕ on the pixel grid).
+		PixelGlyphs.icon(self, "cross", r.get_center(), ink, 2.0 * UIKit.PX)
+		if focused:
+			UIKit.draw_focus(self, r, 16, _t)
+		return
+	var f := UIKit.font("display")
 	var fs := UIKit.size(f, font_size if font_size > 0 else size.y * 0.62)
 	while fs > UIKit.D_S and _label_w(f, fs) > size.x - 28:
 		fs -= UIKit.em(f)
