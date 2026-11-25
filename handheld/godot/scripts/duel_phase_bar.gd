@@ -82,7 +82,7 @@ func _draw() -> void:
 	if sel < 0:
 		return
 	var r := DuelBoard.phase_rect(sel)
-	UIKit.draw_focus(self, r.grow(4.0), 8.0, _t)
+	UIKit.draw_focus(self, r, 8.0, _t)
 	# The caption sits in the bar's own row, beside it (right, else left), so it covers no zone or stat label.
 	var text: String = "End turn?" if armed else str(labels[sel])
 	var f := UIKit.font("display")

@@ -56,7 +56,7 @@ func _ready() -> void:
 	opener = PackOpener.new()
 	opener.torn.connect(_on_torn)
 	add_child(opener)
-	open_all = GameButton.make("", Vector2(960 - 190, opener.strip_rect().end.y + 26), Vector2(380, 68))
+	open_all = GameButton.make("", Vector2(960 - 190, opener.strip_rect().end.y + 40), Vector2(380, 68))
 	open_all.font_size = 34
 	add_child(open_all)
 	_cards = Control.new()
@@ -65,7 +65,7 @@ func _ready() -> void:
 	close_button = GameButton.make("Close", Vector2(1690, 34), Vector2(190, 70))
 	close_button.font_size = 36
 	add_child(close_button)
-	action = GameButton.make("", Vector2(1560, 916), Vector2(320, 72))
+	action = GameButton.make("", Vector2(1560, 906), Vector2(320, 72))
 	action.font_size = 38
 	add_child(action)
 	fx = PackBurst.new()

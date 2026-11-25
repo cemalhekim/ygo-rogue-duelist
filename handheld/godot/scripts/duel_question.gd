@@ -312,7 +312,9 @@ func _draw() -> void:
 		var top: float = b.get_center().y - lh * fit[1].size() / 2.0 + tf.get_ascent(UIKit.T_S)
 		UIKit.draw_lines(self, tf, Vector2(b.position.x + 10.0, roundf(top)), fit, b.size.x - 20.0, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel and live():
-			UIKit.draw_focus(self, b, 8.0, _t)
+			# Drawn 8 px inside the button's top and bottom, so the frame (UIKit.FOCUS_REACH) stays clear of the stat
+			# labels of the monster row above the strip.
+			UIKit.draw_focus(self, b.grow_individual(0, -8, 0, -8), 8.0, _t)
 	if pages() > 1:
 		var text := "%d/%d" % [_page() + 1, pages()]
 		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x

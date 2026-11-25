@@ -189,7 +189,7 @@ func _layout() -> void:
 	counter.layout(ShopLayout.counter_area(only))
 	var x := ShopLayout.buttons_x(only)
 	for e in ShopLayout.BUTTONS:
-		buttons[e[0]].position = Vector2(x, 870)
+		buttons[e[0]].position = Vector2(x, ShopLayout.BUTTONS_Y)
 		x += e[2] + 14.0
 
 ## Redraws the parts that follow the run without rebuilding the shelves (a pick, a lock, the wallet).
@@ -269,7 +269,7 @@ func _apply_focus() -> void:
 	# A covered shop shows no pad glyphs (a window, the theatre, a moment or a busy step has the pad).
 	counter.glyphs = on
 	var rb: GameButton = buttons.reroll
-	fx.prompts = [["lb", Rect2(rb.position.x - 16, rb.position.y - 20, 52, 52)]] if on and rb.visible and not rb.disabled else []
+	fx.prompts = [["lb", Rect2(rb.position.x - 4, rb.position.y - 46, 44, 44)]] if on and rb.visible and not rb.disabled else []
 	_update_legend()
 
 func _process(dt: float) -> void:

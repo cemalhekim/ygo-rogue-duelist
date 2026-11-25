@@ -136,15 +136,19 @@ static func panel(color: Color = PANEL, radius: int = 16, border: Color = EDGE) 
 
 ## The focus frame (one look for every focusable thing): a thick gold block ring with a dark keyline on both sides,
 ## gold corner brackets, breathing in two steps of one block (still under Reduce Motion). Drawn on top by its caller.
+## How far the focus frame reaches beyond its item at most (brackets and keyline, breathing included).
+const FOCUS_REACH := 5 * PX
+
 static func draw_focus(ci: CanvasItem, rect: Rect2, _radius: float, t: float) -> void:
 	var b := 0.0 if GameSettings.still() else (PX if fmod(t * 1.5, 1.0) < 0.5 else 0.0)
 	# Rings from the inside out: dark keyline (1 block, on the item's edge), gold (2 blocks), dark keyline (1 block);
-	# gold corner brackets one block beyond. About as far out as the old smooth frame (18 px, 21 breathing).
+	# gold corner brackets standing one block out of the gold ring, keylined. Reach: FOCUS_REACH (12 px, 15 breathing)
+	# beyond the item, so layouts keep that much clear of headings, labels and neighbours.
 	var r := PixelDraw.snap_rect(rect).grow(2 * PX + b)
 	PixelDraw.ring(ci, r.grow(PX), PX, 2, KEYLINE)
 	PixelDraw.ring(ci, r, 2 * PX, 1, FOCUS)
 	PixelDraw.ring(ci, r.grow(-2 * PX), PX, 0, Color(KEYLINE, 0.85))
-	var o := r.grow(2 * PX)
+	var o := r.grow(PX)
 	var arm := minf(6 * PX, PixelDraw.snap(minf(o.size.x, o.size.y) * 0.3))
 	for corner in 4:
 		var x := o.position.x if corner % 2 == 0 else o.end.x - arm

@@ -27,19 +27,19 @@ func _draw() -> void:
 		var favs := stock.filter(func(x): return str(x.kind) == "pack" and not x.get("sold", false) and PackFacts.favourite(str(x.id))).size()
 		var heads := [ShopRules.featured_label(r), "General stock", "Booster packs"]
 		for k in 3:
-			_heading(heads[k], Vector2(ShopLayout.STOCK_X, ShopLayout.SHELF_Y[k] - 10))
+			_heading(heads[k], Vector2(ShopLayout.STOCK_X, ShopLayout.SHELF_Y[k] - ShopLayout.HEAD_ABOVE))
 		if favs > 0:
 			var hw := d.get_string_size("Booster packs", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-			draw_string(UIKit.font("text"), Vector2(ShopLayout.STOCK_X + hw + 24, ShopLayout.SHELF_Y[2] - 14), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.BOOST)
+			draw_string(UIKit.font("text"), Vector2(ShopLayout.STOCK_X + hw + 24, ShopLayout.SHELF_Y[2] - ShopLayout.HEAD_ABOVE - 4), "★ Favourites in stock: %d" % favs, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.BOOST)
 	elif DeckRules.fixed(r):
 		_draw_bounty(Rect2(48, 590, 320, 250), r)
 	if ShopRules.level(r) != -1:
 		var label := "Relics" + (" — relics only" if ShopRules.relic_only(r) else "")
-		_heading(label, Vector2(ShopLayout.relic_row(ShopRules.relic_only(r)).position.x, ShopLayout.relic_row(ShopRules.relic_only(r)).position.y - 12))
+		_heading(label, Vector2(ShopLayout.relic_row(ShopRules.relic_only(r)).position.x, ShopLayout.relic_row(ShopRules.relic_only(r)).position.y - ShopLayout.HEAD_ABOVE - 2))
 	if s.pages() > 1:
 		var text := "Page %d/%d" % [s.page + 1, s.pages()]
 		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
-		draw_string(d, Vector2(ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw, ShopLayout.SHELF_Y[0] - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
+		draw_string(d, Vector2(ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw, ShopLayout.SHELF_Y[0] - ShopLayout.HEAD_ABOVE - 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 
 ## The header's LP readout (right of the strip).
 func lp_rect() -> Rect2:

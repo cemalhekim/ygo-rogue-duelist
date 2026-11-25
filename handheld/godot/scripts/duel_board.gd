@@ -64,7 +64,8 @@ static func pile_rect(p: int, kind: String) -> Rect2:
 static func phase_rect(i: int) -> Rect2:
 	var bar := Rect2(cell(3, 3).position, Vector2(cell(7, 3).end.x - cell(3, 3).position.x, PHASE_ROW_H))
 	var w := (bar.size.x - 5 * 6.0) / 6.0
-	return Rect2(bar.position.x + i * (w + 6.0), bar.position.y + 4, w, PHASE_ROW_H - 8)
+	# Inset 8 px in its row so the focus frame (UIKit.FOCUS_REACH) stays clear of the stat labels above.
+	return Rect2(bar.position.x + i * (w + 6.0), bar.position.y + 8, w, PHASE_ROW_H - 16)
 
 ## Builds, updates and removes the field's card nodes from the session's snapshot. `entering`: new cards appear in
 ## place (the screen's entrance) instead of popping in.

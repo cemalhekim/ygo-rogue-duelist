@@ -5,9 +5,13 @@ class_name ShopLayout
 
 const STOCK_X := 48.0
 const STOCK_W := 1150.0
-## Shelf height and tops: the gap above each heading leaves room for a focused card's lift and frame.
-const SHELF_H := 230.0
-const SHELF_Y := [142.0, 432.0, 722.0]
+## Shelf height and tops: each heading's baseline sits HEAD_ABOVE over its shelf, so a focused item's frame
+## (UIKit.FOCUS_REACH) stays clear of the heading's letters.
+const SHELF_H := 218.0
+const SHELF_Y := [154.0, 444.0, 734.0]
+const HEAD_ABOVE := 22.0
+## The reference buttons' top (their LB prompt sits in the gap over REROLL, clear of the relic row).
+const BUTTONS_Y := 884.0
 const GAP := 22.0
 ## Items per shelf page (more are paged with LT/RT).
 const CAP := {"featured": 5, "general": 6, "packs": 7, "relics": 3}
@@ -18,7 +22,7 @@ static func counter_area(relic_only: bool) -> Rect2:
 	return Rect2(48, 112, 1824, 420) if relic_only else Rect2(1236, 112, 636, 420)
 
 static func relic_row(relic_only: bool) -> Rect2:
-	return Rect2(390, 590, 1140, 250) if relic_only else Rect2(1236, 590, 636, 250)
+	return Rect2(390, 602, 1140, 238) if relic_only else Rect2(1236, 602, 636, 238)
 
 ## The left edge of the reference button row (centred under a relic-only shop's relics).
 static func buttons_x(relic_only: bool) -> float:

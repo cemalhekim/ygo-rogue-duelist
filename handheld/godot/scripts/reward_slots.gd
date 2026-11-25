@@ -47,11 +47,11 @@ func _init() -> void:
 	var w := minf(420.0, (area.size.x - (n - 1) * 24.0) / maxi(1, n))
 	var x := area.position.x + (area.size.x - (n * w + (n - 1) * 24.0)) / 2.0
 	for i in n:
-		var v := RewardSlotView.new().setup(i, Rect2(x + i * (w + 24.0), area.position.y, w, area.size.y - 80), deck)
+		var v := RewardSlotView.new().setup(i, Rect2(x + i * (w + 24.0), area.position.y, w, area.size.y - 90), deck)
 		v.landed.connect(_on_landed)
 		slots.append(v)
 		card.add_child(v)
-		var b := GameButton.make("Reroll", Vector2(v.position.x + 20, v.position.y + v.size.y + 12), Vector2(w - 40, 60))
+		var b := GameButton.make("Reroll", Vector2(v.position.x + 20, v.position.y + v.size.y + 22), Vector2(w - 40, 60))
 		b.icon = Backend.texture("assets/ui/coins.png")
 		b.suffix = str(PRICE)
 		b.font_size = 30
