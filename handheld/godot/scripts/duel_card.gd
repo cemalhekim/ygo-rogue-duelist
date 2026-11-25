@@ -39,7 +39,7 @@ var excess := false:
 var sway := 0.0
 var sway_at := Vector2.ZERO
 const POWER := [Color.WHITE, Color("9fffcf"), Color("ff9de2"), Color("ff6a6a"), Color("9fdcff"), Color("e6f7ff")]
-## The card has a legal action now (web .zone.selectable rim: a pale web-gold (a non-gold role here, Task 8F) glow).
+## The card has a legal action now (web .zone.selectable rim: a pale highlight-coloured (gold on the web) glow).
 var glow := false:
 	set(v):
 		if v != glow:
@@ -242,7 +242,7 @@ func _draw_stats(box: Rect2) -> void:
 	x += f.get_string_size(atk, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(f, Vector2(x, base_y), sep + def, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
-## web .card-counter: a web-gold (a non-gold role here, Task 8F)-bordered chip.
+## web .card-counter: a highlight-coloured (gold on the web)-bordered chip.
 func _draw_chip(text: String, at: Vector2) -> float:
 	var f := UIKit.font("text")
 	var fs := UIKit.T_S

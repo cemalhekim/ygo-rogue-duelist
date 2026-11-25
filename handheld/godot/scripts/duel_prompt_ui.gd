@@ -98,7 +98,7 @@ func show_effect() -> void:
 	if int(info.get("effect", 0)) > 0:
 		screen.detail.show_card({"code": int(info.effect), "live": {}})
 
-## The prompt strip: what the engine asks (line one, web-gold (a non-gold role here, Task 8F)) and how far you are (line two).
+## The prompt strip: what the engine asks (line one, highlight-coloured (gold on the web)) and how far you are (line two).
 func draw_strip(text: String, status: String = "") -> void:
 	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")

@@ -123,7 +123,7 @@ func draw_header() -> void:
 	if term >= 0:
 		_draw_chip(tf)
 
-## web .pack-term-filter: "Showing only <term>  n / m" and ✕ in a web-gold (a non-gold role here, Task 8F) pill, with the Y prompt that clears it.
+## web .pack-term-filter: "Showing only <term>  n / m" and ✕ in a highlight-coloured (gold on the web) pill, with the Y prompt that clears it.
 func _draw_chip(tf: Font) -> void:
 	var lead := "Showing only "
 	var value := str(_terms[term].value)

@@ -3,7 +3,7 @@ extends Control
 ## One card of the deck editor (web .cardbtn in .draft-scroll): the picture, ATK / DEF over its foot on monsters
 ## (.deck-card-stats), "NEW" on cards from the last packs (.new-card-marker), the Golden Sleeve star, the card's mark
 ## top left (card-marks.js markTile: ☆ none, ★ Yes, ✕ No; a No card is greyed and dimmed) and the in-deck highlight
-## (web-gold (a non-gold role here, Task 8F) border and glow, .cardbtn.selected). Its place springs to wherever the layout puts it.
+## (highlight-coloured (gold on the web) border and glow, .cardbtn.selected). Its place springs to wherever the layout puts it.
 
 const RATIO := 420.0 / 288.0
 ## web .card-mark / .card-mark.yes / .card-mark.no: [fill, border and symbol].
@@ -165,7 +165,7 @@ func _draw_pips(r: Rect2) -> void:
 	if more != "":
 		_over.draw_string(UIKit.font("text"), Vector2(x + n * (d + gap) + 1.0, y + 7), more, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color.WHITE)
 
-## The round mark button top left (web .card-mark): ☆ outline star, ★ web-gold (a non-gold role here, Task 8F) star, ✕ red cross.
+## The round mark button top left (web .card-mark): ☆ outline star, ★ highlight-coloured (gold on the web) star, ✕ red cross.
 func _draw_mark() -> void:
 	var c := Vector2(17, 17)
 	var colors: Array = MARK_COLORS[mark]

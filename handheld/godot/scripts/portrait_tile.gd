@@ -1,7 +1,7 @@
 class_name PortraitTile
 extends Control
 ## One duelist of the character select roster (web .portrait): the sprite on a background coloured by the highest
-## challenge level completed, the name on a bar at the bottom, greyed when locked, web-gold (a non-gold role here, Task 8F) when LVL 5 is completed and a
+## challenge level completed, the name on a bar at the bottom, greyed when locked, highlight-coloured (gold on the web) when LVL 5 is completed and a
 ## star for a relicless clear. Grows on focus with a spring.
 
 var index := 0

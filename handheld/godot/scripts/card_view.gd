@@ -11,7 +11,7 @@ const GAP := 36.0
 const ROW_H := 66.0
 
 var card_id := 0
-## The web-gold (a non-gold role here, Task 8F) name over the facts; a host that already names the card (CardDialog's title) turns it off, as the web
+## The highlight-coloured (gold on the web) name over the facts; a host that already names the card (CardDialog's title) turns it off, as the web
 ## hides .inspect-card-name in its short landscape layout.
 var show_name := true
 var card: Dictionary = {}

@@ -2,7 +2,7 @@ class_name PackChrome
 extends Control
 ## The pack theatre's frame (web .pack-theatre with its header and footer): the violet radial backdrop, the small
 ## letter-spaced line ("BOOSTER 1 / 4", "ALL 3 PACKS") over the heading (the pack name, "All your pulls"), and the
-## footer's progress line, web-gold (a non-gold role here, Task 8F) once every card is shown.
+## footer's progress line, highlight-coloured (gold on the web) once every card is shown.
 
 var small := ""
 var heading := ""
