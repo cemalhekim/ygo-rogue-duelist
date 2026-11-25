@@ -97,11 +97,20 @@ func _page() -> int:
 ## choices share the rest, each as wide as its label, as many to a page as fit. A label that does not fit two lines
 ## there gets a page of its own across the whole strip (the text block steps aside), its button as tall as its
 ## measured lines, so no label ever spills out of its button.
+var _wrapped := PackedStringArray()
+var _extra := 0.0
+
 func _layout() -> void:
 	var tf := UIKit.font("text")
 	var df := UIKit.font("display")
 	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
 	_text_w = clampf(need + 8.0, 220.0, STRIP.size.x * 0.42)
+	# Pixel text never shrinks below 22: a heading and text too long for two lines take more lines, the band growing
+	# upward over the field by one 24 px line each (it is opaque, so nothing under it shows through).
+	_wrapped = PackedStringArray()
+	if _line2 != "" and tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x > _text_w:
+		_wrapped = UIKit.wrap_lines(tf, _line1 + ": " + _line2, _text_w, UIKit.T_S)
+	_extra = maxf(0.0, (_wrapped.size() - 2) * 24.0)
 	var x0 := STRIP.position.x + PAD / 2.0 + _text_w + GAP
 	var room := STRIP.end.x - x0 - 64.0
 	var page: Array = []
@@ -266,12 +275,12 @@ func _draw() -> void:
 	var k := clampf(_shown.value * 1.4, 0.0, 1.0)
 	var shown: Array = _pages[_page()] if not _pages.is_empty() else []
 	var wide: bool = shown.size() == 1 and _wide.has(shown[0])
-	var band := STRIP
+	var band := STRIP.grow_individual(0, _extra, 0, 0)
 	if wide:
 		# A label of its own page: the band grows round its button when it needs more than two lines.
 		var b0: Rect2 = _rects[shown[0]]
 		band = band.merge(b0.grow(5))
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(1.0, 0.84, 0.3, 0.75 * k)), band)
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(UIKit.CURRENT_EDGE, 0.75 * k)), band)
 	var tf := UIKit.font("text")
 	var tx := STRIP.position.x + PAD / 2.0
 	if wide:
@@ -279,9 +288,10 @@ func _draw() -> void:
 	elif _line2 == "":
 		var fs := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
 		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.NAME, k))
-	elif tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > _text_w:
-		# Too long for one line: heading and text share both lines, wrapped.
-		UIKit.draw_block(self, tf, Rect2(tx, STRIP.position.y + 3, _text_w, STRIP.size.y - 6), _line1 + ": " + _line2, 20, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	elif not _wrapped.is_empty():
+		# Too long for one line: heading and text share the lines, wrapped (24 px apart).
+		for i in _wrapped.size():
+			draw_string(tf, Vector2(tx, STRIP.position.y - _extra + 24.0 + i * 24.0), _wrapped[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color(UIKit.TEXT, k))
 	else:
 		var fs1 := UIKit.fit_line(tf, _line1, _text_w, 20, 18)
 		draw_string(tf, Vector2(tx, STRIP.position.y + 24), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color(UIKit.NAME, k))

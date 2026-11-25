@@ -142,11 +142,13 @@ static func panel(color: Color = PANEL, radius: int = 16, border: Color = EDGE) 
 ## gold corner brackets, breathing in two steps of one block (still under Reduce Motion). Drawn on top by its caller.
 static func draw_focus(ci: CanvasItem, rect: Rect2, _radius: float, t: float) -> void:
 	var b := 0.0 if GameSettings.still() else (PX if fmod(t * 1.5, 1.0) < 0.5 else 0.0)
-	var r := PixelDraw.snap_rect(rect).grow(3 * PX + b)
+	# Rings from the inside out: dark keyline (1 block, on the item's edge), gold (2 blocks), dark keyline (1 block);
+	# gold corner brackets one block beyond. About as far out as the old smooth frame (18 px, 21 breathing).
+	var r := PixelDraw.snap_rect(rect).grow(2 * PX + b)
 	PixelDraw.ring(ci, r.grow(PX), PX, 2, KEYLINE)
 	PixelDraw.ring(ci, r, 2 * PX, 1, FOCUS)
 	PixelDraw.ring(ci, r.grow(-2 * PX), PX, 0, Color(KEYLINE, 0.85))
-	var o := r.grow(3 * PX)
+	var o := r.grow(2 * PX)
 	var arm := minf(6 * PX, PixelDraw.snap(minf(o.size.x, o.size.y) * 0.3))
 	for corner in 4:
 		var x := o.position.x if corner % 2 == 0 else o.end.x - arm
@@ -225,6 +227,22 @@ static func fit_face(f: Font, text: String, width: float, start: int, smallest: 
 		var t := font("text")
 		return [t, fit_line(t, text, width, T_M, smallest)]
 	return [f, fs]
+
+## `text` broken into lines no wider than `width` at size `fs` (greedy, at spaces; a word wider than the line keeps a
+## line of its own). Callers cache the result: it measures every word.
+static func wrap_lines(f: Font, text: String, width: float, fs: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var probe := word if line == "" else line + " " + word
+		if line != "" and f.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+			out.append(line)
+			line = word
+		else:
+			line = probe
+	if line != "":
+		out.append(line)
+	return out
 
 ## The stage px of one font pixel at size `fs` (2 or 3 and multiples; 1 for other fonts).
 static func font_px(f: Font, fs: int) -> float:

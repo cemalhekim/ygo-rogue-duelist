@@ -74,7 +74,7 @@ func _draw() -> void:
 	if hr.size != Vector2.ZERO:
 		draw_rim(hr)
 	var k := clampf(_shown.value * 1.4, 0.0, 1.0)
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(1.0, 0.84, 0.3, 0.75 * k)), STRIP)
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(UIKit.CURRENT_EDGE, 0.75 * k)), STRIP)
 	var tf := UIKit.font("text")
 	draw_string(tf, Vector2(STRIP.position.x + 16, STRIP.get_center().y + 8), "Choose position", HORIZONTAL_ALIGNMENT_LEFT, 230, 22, Color(UIKit.NAME, k))
 	for i in options.size():

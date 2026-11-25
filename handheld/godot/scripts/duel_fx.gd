@@ -145,7 +145,7 @@ func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)
 	var r := Rect2(FIELD_CENTER.x - 300, 160.0 - (1.0 - k) * 30.0, 600, 120)
 	modulate.a = 1.0
-	draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.92 * k), 14, Color(1.0, 0.84, 0.3, 0.7 * k)), r)
+	draw_style_box(UIKit.panel(Color(0.03, 0.08, 0.11, 0.92 * k), 14, Color(UIKit.CURRENT_EDGE, 0.7 * k)), r)
 	var tex: Texture2D = chain.get("tex")
 	var pic := Rect2(r.position + Vector2(14, 10), Vector2(100.0 / DuelCard.RATIO, 100))
 	if tex:
@@ -157,7 +157,7 @@ func _draw_chain() -> void:
 	var head := "⛓ Chain %d" % int(chain.link)
 	# web juice.js chainLink (Chain Effects): each link's badge is bigger (+18 % a link, up to the sixth).
 	var hs := mini(36, int(24 * (1.0 + 0.18 * mini(int(chain.link) - 1, 5)))) if GameSettings.effect_on("chain") else 24
-	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(1.0, 0.84, 0.3, k))
+	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(UIKit.CURRENT_EDGE, k))
 	var name := str(chain.text)
 	var fs := UIKit.fit_line(f, name, room, 34, 18)
 	draw_string(f, Vector2(x, r.position.y + 72), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, k))

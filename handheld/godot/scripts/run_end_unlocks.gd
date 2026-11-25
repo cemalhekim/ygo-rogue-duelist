@@ -131,7 +131,9 @@ func _draw_unlocks(box: Rect2) -> void:
 		var t := Rect2(box.position.x + 12 + (i % cols) * (TILE.x + gap), box.position.y + 64 + (i / cols) * (TILE.y + 12), TILE.x, TILE.y)
 		var tex := Backend.texture("assets/" + str(a.get("image", "")))
 		var img := Rect2(t.position.x + 16, t.position.y, 96, 118)
-		if tex:
+		# An unlocked duelist's Duel Links figure (head and shoulders), else its sprite as before.
+		var who := {"name": str(a.get("name", "")), "sprite": str(a.get("image", ""))}
+		if not DuelistArt.draw(self, who, img, "head") and tex:
 			PixelArt.rect(self, tex, UIKit.contain(tex, img))
 		_text(UIKit.font("text"), DisplayNames.of(str(a.get("name", ""))), Rect2(t.position.x, img.end.y + 4, t.size.x, 54), 20, UIKit.TEXT)
 	if pages() > 1:

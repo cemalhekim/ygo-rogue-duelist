@@ -51,7 +51,7 @@ func _draw() -> void:
 	if dim:
 		super()
 	else:
-		draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
+		draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 
 ## True while this window holds the pad and may show its focus.
 func live() -> bool:
@@ -100,7 +100,7 @@ func show_effect() -> void:
 
 ## The prompt strip: what the engine asks (line one, gold) and how far you are (line two).
 func draw_strip(text: String, status: String = "") -> void:
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	if status == "":
 		UIKit.draw_block(self, tf, STRIP.grow(-8), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

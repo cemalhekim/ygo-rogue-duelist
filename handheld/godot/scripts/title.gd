@@ -114,6 +114,10 @@ var _dialog: Modal
 ## A dialog over the title (Resume a saved run): it takes the pad and the legend until it closes.
 func open_dialog(m: Modal) -> void:
 	_dialog = m
+	# The title under a dialog is a covered layer: no live focus frame on its card or close button.
+	for c in cards:
+		c.front = false
+	close_button.focused = false
 	m.closed.connect(_on_dialog_closed.bind(m))
 	m.legend_changed.connect(func(): legend.set_entries(m.legend_entries))
 	add_child(m)
@@ -125,6 +129,7 @@ func _on_dialog_closed(m: Modal) -> void:
 	if _dialog == m:
 		_dialog = null
 		legend.set_entries(LEGEND)
+		_layout()
 
 func pad_dir(d: Vector2i) -> void:
 	if _dialog:

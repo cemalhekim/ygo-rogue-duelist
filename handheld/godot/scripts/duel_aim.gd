@@ -147,7 +147,7 @@ func _draw() -> void:
 		title = "Attack directly?" if mode != "target" else "Choose the attack target"
 	# The arrow crosses the strip between the mat's columns 3 and 7, so the strip's words keep to its two ends: the
 	# request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
-	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(1.0, 0.84, 0.3, 0.75)), STRIP)
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 266, STRIP.position.y + 3, 256, STRIP.size.y - 6), _status(t), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

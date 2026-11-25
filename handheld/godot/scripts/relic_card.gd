@@ -35,9 +35,14 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 		UIKit.draw_block(ci, d, Rect2(box.position.x, y, box.size.x, 30), price, 28, UIKit.COIN, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 32.0
 	var extras := _extras(key, opts.get("owned"))
+	# Each line under the text is as tall as its wrapped lines need (pixel text keeps its 22 px, 24 px apart).
 	var extra_h := 0.0
+	var extra_lines: Array = []
 	for e in extras:
-		extra_h += 54.0
+		var tw := box.size.x - 16.0 - (44.0 if str(e.get("art", "")) != "" else 0.0)
+		var lines := UIKit.wrap_lines(f, str(e.text), tw, UIKit.T_S)
+		extra_lines.append(lines)
+		extra_h += 22.0 + 24.0 * lines.size() + 8.0
 	var text_box := Rect2(box.position.x, y + 4, box.size.x, box.end.y - y - 4 - extra_h)
 	var text := DuelLook.relic_text(key)
 	if ShopRules.relic_kind(key) == "cursed":
@@ -52,16 +57,19 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 	else:
 		UIKit.draw_block(ci, f, text_box, text, 28, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, true, 18)
 	var ey := box.end.y - extra_h
-	for e in extras:
-		var r := Rect2(box.position.x, ey + 4, box.size.x, 46)
+	for n in extras.size():
+		var e: Dictionary = extras[n]
+		var lines: PackedStringArray = extra_lines[n]
+		var r := Rect2(box.position.x, ey + 4, box.size.x, 22.0 + 24.0 * lines.size())
 		ci.draw_style_box(UIKit.panel(Color("0b1c26"), 8, Color(1, 1, 1, 0.1)), r)
 		var icon: Texture2D = Backend.texture(str(e.art)) if str(e.get("art", "")) != "" else null
 		var x := r.position.x + 8
 		if icon:
 			PixelArt.region(ci, icon, Rect2(x, r.position.y + 5, 36, 36), UIKit.cover(icon, Vector2(36, 36)), Color(0.15, 0.15, 0.2) if e.get("hidden", false) else Color.WHITE)
 			x += 44.0
-		UIKit.draw_block(ci, f, Rect2(x, r.position.y + 2, r.end.x - x - 8, 42), str(e.text), 22, UIKit.MUTED if e.get("hidden", false) else UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
-		ey += 54.0
+		for i in lines.size():
+			ci.draw_string(f, Vector2(x, r.position.y + 28.0 + 24.0 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED if e.get("hidden", false) else UIKit.TEXT)
+		ey += r.size.y + 8.0
 
 ## experience-ui.js cursedParts: the relic's two parts, else its text split at ", but " or between sentences.
 static func cursed_parts(key: String, text: String) -> Array:
