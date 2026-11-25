@@ -42,6 +42,13 @@ official Python embeddable package (`--python`, pinned default 3.14.10), both do
 only copies what changed and drops files the previous manifest listed that left the build; it refuses a non-empty
 `--out` folder that holds no manifest of this build. `--skip-export` keeps the staged `.exe`.
 
+Font licences: the game's pixel fonts (`godot/fonts/Jersey10HH.ttf`, `PixelifySansHH.ttf`, modified SIL OFL 1.1
+fonts) must travel with their licence texts. The export preset's include filter (`fonts/*-OFL.txt`) puts
+`Jersey10-OFL.txt` and `PixelifySans-OFL.txt` into the .pck; `build_windows.py` should also copy them next to the exe,
+as `licenses\fonts\<name>` (in the helper `sources` map, before `helpers = sorted(sources)`):
+`for lic in sorted((REPO / 'handheld/godot/fonts').glob('*-OFL.txt')): sources[f'licenses/fonts/{lic.name}'] = lic`.
+The fonts are rebuilt deterministically by `godot/fonts/src/patch_fonts.py` (see its header).
+
 Installed layout on the Ally:
 
 ```
