@@ -58,7 +58,7 @@ static func deck_and_relics(ci: CanvasItem, d: Dictionary, box: Rect2, accent: C
 		_defeat(ci, d.outcome, top, k)
 	var rel := Rect2(box.position.x, top.end.y + 20, box.size.x, box.end.y - 50 - top.end.y - 20)
 	_panel(ci, rel, k)
-	_relics(ci, d.relics, rel.grow(-18), k)
+	_relics(ci, d.relics, d.get("curses", []), rel.grow(-18), d.won, k)
 
 static func _deck(ci: CanvasItem, deck: Dictionary, area: Rect2, k: float) -> void:
 	var main: Array = deck.get("main", [])
@@ -108,7 +108,10 @@ static func _defeat(ci: CanvasItem, o: Dictionary, r: Rect2, k: float) -> void:
 		_line(ci, UIKit.spaced("display", 1), "DAMAGE", tx, y + 78, tw, 24, Color(UIKit.MUTED, k))
 	_line(ci, text, o.detail, r.position.x + 16, r.end.y - 22, r.size.x - 32, 24, Color(UIKit.MUTED, k), HORIZONTAL_ALIGNMENT_CENTER)
 
-static func _relics(ci: CanvasItem, relics: Array, area: Rect2, k: float) -> void:
+## web relicGrid + drawRelics + curseStrip: the relics as rounded squares (a shadow relic with the red edge), the
+## curses of the final duel in a strip at the panel's foot.
+static func _relics(ci: CanvasItem, relics: Array, curses: Array, area: Rect2, won: bool, k: float) -> void:
+	area.size.y -= _curse_strip(ci, curses, area, k)
 	var n := relics.size()
 	if n == 0:
 		_line(ci, UIKit.font("text"), "No relics this run", area.position.x, area.get_center().y + 10, area.size.x, 28, Color(UIKit.MUTED, k), HORIZONTAL_ALIGNMENT_CENTER)
@@ -128,17 +131,62 @@ static func _relics(ci: CanvasItem, relics: Array, area: Rect2, k: float) -> voi
 		var in_row := n - row * cols if row == rows - 1 else cols
 		var ox := area.position.x + (area.size.x - (in_row * s + (in_row - 1) * g)) / 2.0
 		var r := Rect2(ox + (i - row * cols) * (s + g), area.position.y + (area.size.y - (rows * s + (rows - 1) * g)) / 2.0 + row * (s + g), s, s)
+		var cursed: bool = relics[i].get("cursed", false)
+		var fill := UIKit.panel(Color(Color("0b1820"), k), 6, Color(0, 0, 0, 0))
+		fill.shadow_size = 0
+		ci.draw_style_box(fill, r)
 		var tex := Backend.texture(DuelLook.relic_art(str(relics[i].key)))
-		ci.draw_circle(r.get_center(), s / 2.0, Color(Color("06121a"), k))
 		if tex:
-			ci.draw_texture_rect_region(tex, r.grow(-3), UIKit.cover(tex, r.size), Color(1, 1, 1, k))
+			ci.draw_texture_rect_region(tex, r.grow(-3), UIKit.cover(tex, r.size - Vector2(6, 6)), Color(1, 1, 1, k))
+		var edge := StyleBoxFlat.new()
+		edge.draw_center = false
+		edge.set_corner_radius_all(6)
+		edge.set_border_width_all(3 if cursed else 2)
+		edge.border_color = Color(Color("ff4d5a") if cursed else (RunCard.WIN if won else Color("628994")), k)
+		edge.anti_aliasing = true
+		if cursed:
+			edge.shadow_color = Color(1.0, 0.24, 0.29, 0.55 * k)
+			edge.shadow_size = 8
+		ci.draw_style_box(edge, r)
 		if int(relics[i].count) > 1:
-			var c := r.end - Vector2(12, 12)
-			ci.draw_circle(c, 15, Color(UIKit.TEXT, k))
-			var f := UIKit.font("display")
-			var label := "×%d" % int(relics[i].count)
-			var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-			ci.draw_string(f, Vector2(c.x - w / 2.0, c.y + 7), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Color("06121a"), k))
+			_badge(ci, r.position + Vector2(s - 4, 4), 15.0, "×%d" % int(relics[i].count), Color(RunCard.WIN if won else Color("e8f3f1"), k), Color(Color("06121a"), k))
+
+static func _badge(ci: CanvasItem, c: Vector2, radius: float, text: String, fill: Color, ink: Color) -> void:
+	ci.draw_circle(c, radius, fill)
+	var f := UIKit.font("display")
+	var fs := 20 if radius >= 14 else 18
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(f, Vector2(c.x - w / 2.0, c.y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+## web curseStrip: a line, then one tile per curse (rows when they do not fit one), "×n" on stacked ones. Returns the
+## height it takes from the bottom of `area`.
+static func _curse_strip(ci: CanvasItem, curses: Array, area: Rect2, k: float) -> float:
+	var n := curses.size()
+	if n == 0:
+		return 0.0
+	var g := 10.0
+	var room := area.size.x - 32.0
+	var s := maxf(26.0, minf(46.0, (room - (n - 1) * g) / n))
+	var cols := maxi(1, mini(n, int((room + g) / (s + g))))
+	var rows := ceili(n / float(cols))
+	var strip := rows * s + (rows - 1) * g + 30.0
+	var top := area.end.y - strip
+	ci.draw_line(Vector2(area.position.x + 12, top), Vector2(area.end.x - 12, top), Color(1.0, 0.43, 0.47, 0.35 * k), 1.5)
+	for i in n:
+		var row := i / cols
+		var in_row := n - row * cols if row == rows - 1 else cols
+		var ox := area.position.x + (area.size.x - (in_row * s + (in_row - 1) * g)) / 2.0
+		var r := Rect2(ox + (i - row * cols) * (s + g), top + 14 + row * (s + g), s, s)
+		var key := str(curses[i].key)
+		var tile := UIKit.panel(Color(0.29, 0.1, 0.17, 0.85 * k), 7, Color(Color({"enemy_power": "ffd06c", "drain": "af8fff"}.get(key, "dc879a")), k))
+		tile.shadow_size = 0
+		ci.draw_style_box(tile, r)
+		var tex := Backend.texture(Curses.icon(key))
+		if tex:
+			ci.draw_texture_rect(tex, r.grow(-s * 0.14), false, Color(1, 1, 1, k))
+		if int(curses[i].count) > 1:
+			_badge(ci, r.position + Vector2(s - 3, 3), 13.0, "×%d" % int(curses[i].count), Color(Color("ff8a92"), k), Color(Color("2a0710"), k))
+	return strip
 
 ## Page 3: the duel record of the loop (nine rows: portrait, opponent, Win / Loss · LP · Boss) and the footer.
 static func record(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k: float) -> void:

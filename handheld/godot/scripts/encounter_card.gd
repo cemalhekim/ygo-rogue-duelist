@@ -190,7 +190,7 @@ func _draw_hero(r: Dictionary) -> void:
 	UIKit.draw_fade(self, Rect2(_hero.position.x, _hero.end.y - 110, _hero.size.x, 110), Color(0.02, 0.05, 0.08, 0.9))
 	# One outlined line; a name too long for one line at 24 px ("Yami Bakura First LP switch Dama") takes two.
 	var d := UIKit.font("display")
-	var title := str(c.get("name", ""))
+	var title := DisplayNames.of(str(c.get("name", "")))
 	if d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x <= _hero.size.x - 30:
 		UIKit.draw_outlined(self, d, title, _hero.get_center().x, _hero.end.y - 18, _hero.size.x - 30, 56 if boss else 46, Color.WHITE, 24)
 	else:

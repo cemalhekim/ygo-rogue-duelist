@@ -15,6 +15,8 @@ var in_deck := false
 var fresh := false
 var golden := false
 var stats := ""
+## Stack Duplicate Cards: the copies this tile stands for (1: no stack).
+var copies := 1
 ## The card's mark: 1 Yes, -1 No, 0 none.
 var mark := 0:
 	set(v):
@@ -132,8 +134,32 @@ func _draw_over() -> void:
 	if golden:
 		draw_mark_symbol(_over, Vector2(size.x - 16, foot - 8), 9.0, 1, UIKit.GOLD)
 	_draw_mark()
+	if copies > 1:
+		_draw_pips(r)
 	if focused:
 		UIKit.draw_focus(_over, r, 6, _t)
+
+## web .stack-pips: one pip per copy (lit in the Deck: teal, never gold), up to ten, "+n" past them; the count of the
+## stack at the top right.
+func _draw_pips(r: Rect2) -> void:
+	# The count on a dark pill, top right (clear of the mark, top left).
+	var f := UIKit.font("display")
+	var label := "×%d" % copies
+	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var pill := Rect2(r.end.x - lw - 18, 4, lw + 14, 28)
+	var sb := UIKit.panel(Color(0.02, 0.07, 0.1, 0.92), 14, Color("72deb1") if in_deck else Color("cfe0e6"))
+	sb.shadow_size = 0
+	_over.draw_style_box(sb, pill)
+	_over.draw_string(f, Vector2(pill.position.x + 7, pill.position.y + 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	# One pip per copy (up to ten) on a dark band above the stats (web .stack-pips).
+	var n := mini(copies, 10)
+	var d := 10.0
+	var w := n * d + (n - 1) * 4.0
+	var y := r.end.y - (72.0 if stats != "" else 44.0)
+	var x := r.get_center().x - w / 2.0
+	_over.draw_rect(Rect2(x - 6, y - 9, w + 12, 18), Color(0, 0, 0, 0.7))
+	for k in n:
+		_over.draw_circle(Vector2(x + k * (d + 4.0) + d / 2.0, y), d / 2.0, Color("72deb1") if in_deck else Color("cfe0e6"))
 
 ## The round mark button top left (web .card-mark): ☆ outline star, ★ gold star, ✕ red cross.
 func _draw_mark() -> void:

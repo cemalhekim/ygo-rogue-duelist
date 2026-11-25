@@ -16,6 +16,8 @@ var tile_w := 104.0
 ## The text shown when the pane has no card (web splitDeckMarkup's empty line).
 var empty_text := ""
 var items: Array = []
+## Stack Duplicate Cards: copies per shown representative (pool index → n); empty when stacks are off.
+var copies := {}
 var page := 0
 var tiles := {}
 ## The card area under the heading: it clips the tiles, so a page turn never draws over the panel edge or the other
@@ -50,9 +52,14 @@ func pages() -> int:
 ## New contents. The page is kept when it still exists (a card added or removed), else the last page is shown.
 ## `arrivals`: pool indices whose card is flying in from the other pane (the editor draws that flight); their tiles
 ## wait until it lands.
-func set_items(list: Array, reset_page: bool = false, arrivals: Array = []) -> void:
+func set_items(list: Array, reset_page: bool = false, arrivals: Array = [], stacks: Dictionary = {}) -> void:
 	items = list
+	copies = stacks
 	count = list.size()
+	if not stacks.is_empty():
+		count = 0
+		for i in list:
+			count += int(stacks.get(i, 1))
 	page = 0 if reset_page else clampi(page, 0, pages() - 1)
 	_layout(0, arrivals)
 
@@ -132,6 +139,7 @@ func _layout(slide: int = 0, arrivals: Array = []) -> void:
 		var def := DeckRules.stat(r, i, "defense")
 		t.stats = "%s / %s" % ["?" if int(c.get("atk", 0)) < 0 else str(atk), "?" if int(c.get("defense", 0)) < 0 else str(def)] if DeckRules.type_bits(c) & 1 else ""
 		t.mark = DeckRules.mark(r, int(p[i]))
+		t.copies = int(copies.get(i, 1))
 		t.focused = k == focus and active
 	queue_redraw()
 

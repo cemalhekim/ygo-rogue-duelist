@@ -30,11 +30,15 @@ func _init() -> void:
 func _rows() -> Array:
 	return SettingsRows.rows(tab)
 
+## Rows per page: six, five under a tab's intro line.
+func _per_page() -> int:
+	return PER_PAGE - (1 if SettingsRows.TABS[tab][1] != "" else 0)
+
 func pages() -> int:
-	return maxi(1, ceili(_rows().size() / float(PER_PAGE)))
+	return maxi(1, ceili(_rows().size() / float(_per_page())))
 
 func _page_rows() -> Array:
-	return _rows().slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)
+	return _rows().slice(page * _per_page(), page * _per_page() + _per_page())
 
 func _row() -> Dictionary:
 	var list := _page_rows()
@@ -81,7 +85,7 @@ func _saved(ok: bool) -> void:
 func close() -> void:
 	if _save_in > 0.0:
 		_save_in = -1.0
-		GameSettings.save({})
+		GameSettings.save({}, true)
 	super()
 
 func _tab_rect(i: int) -> Rect2:
@@ -126,7 +130,13 @@ func draw_card(t: float) -> void:
 	if pages() > 1:
 		var label := "page %d / %d" % [page + 1, pages()]
 		var w := display.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		card.draw_string(display, Vector2(card.size.x - 60 - w, card.size.y - 64), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.MUTED)
+		# Top right, on the title line: the rows fill the pane down to its foot.
+		var x := card.size.x - 60 - w
+		card.draw_string(display, Vector2(x, 58), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.MUTED)
+		if page > 0:
+			UIKit.draw_prompt(card, "lt", Rect2(x - 52, 30, 40, 34))
+		if page < pages() - 1:
+			UIKit.draw_prompt(card, "rt", Rect2(x + w + 12, 30, 40, 34))
 
 func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 	card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if focused else UIKit.PANEL, 16, Color(1, 1, 1, 0.08)), r)

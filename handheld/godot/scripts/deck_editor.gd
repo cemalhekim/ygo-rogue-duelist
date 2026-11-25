@@ -90,11 +90,19 @@ func _refresh(reset: bool = false, arrivals: Array = []) -> void:
 	var r := DeckRules.run()
 	var list := DeckRules.order_marked(r, tab, sort, filters)
 	var sides := DeckRules.split(r, list)
-	deck_pane.set_items(sides[0], reset, arrivals)
+	# Stack Duplicate Cards (web deck-stacks.js, split view): each pane collapses its own copies into one tile; A on a
+	# Deck stack takes one copy out, A on a Collection stack puts one in.
+	var stacks := [{}, {}]
+	if GameSettings.stacks():
+		for k in 2:
+			var g := DeckRules.stacked(r, sides[k])
+			sides[k] = g[0]
+			stacks[k] = g[1]
+	deck_pane.set_items(sides[0], reset, arrivals, stacks[0])
 	coll_pane.empty_text = "No Extra Deck cards to add." if tab == "Extra" else "Every card is in your deck."
 	if tab == "Extra" and list.is_empty():
 		coll_pane.empty_text = "No Extra Deck cards yet. Fusion Monsters you get will appear here."
-	coll_pane.set_items(sides[1], reset, arrivals)
+	coll_pane.set_items(sides[1], reset, arrivals, stacks[1])
 	var counts := DeckRules.counts(r)
 	var minimum := DeckRules.minimum(r)
 	header.counts = counts
@@ -377,6 +385,9 @@ func _push(m: Modal) -> void:
 
 func _pop(m: Modal) -> void:
 	modals.erase(m)
+	# Stack Duplicate Cards may have changed in Settings: the panes are laid out again at once.
+	if m is SettingsWindow:
+		_refresh(false)
 	if not modals.is_empty():
 		modals[-1].covered = false
 	if modals.is_empty():

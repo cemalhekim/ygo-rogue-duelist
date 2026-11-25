@@ -70,7 +70,7 @@ static func notices(s: RunEnd) -> void:
 	if _gone(s) or not Game.last_ok:
 		return
 	for n in list:
-		s.toast("Achievement complete: %s — %s" % [str(n.get("name", "")), str(n.get("reward", ""))])
+		s.toast("Achievement complete: %s — %s" % [DisplayNames.of(str(n.get("name", ""))), str(n.get("reward", ""))])
 
 static func act(s: RunEnd, action: String) -> void:
 	match action:

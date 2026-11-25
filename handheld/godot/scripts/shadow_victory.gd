@@ -34,7 +34,7 @@ func _draw() -> void:
 	var a := clampf(_t / 0.4, 0.0, 1.0) * clampf((_life - _t) / 0.35, 0.0, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.0, 0.06, 0.82 * a))
 	var c := Vector2(960, 500)
-	if not Spring.reduced:
+	if not GameSettings.still():
 		# Four slow beams turning behind the banner (web .ultra-beam).
 		for i in 4:
 			var ang := _t * 0.35 + i * PI / 2.0

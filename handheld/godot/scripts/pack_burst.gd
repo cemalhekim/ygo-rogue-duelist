@@ -13,6 +13,9 @@ func _init() -> void:
 	z_index = 20
 
 func burst(at: Vector2, rare: bool = false) -> void:
+	# Decorative only: none in Performance Mode or with Reduce Motion.
+	if GameSettings.still():
+		return
 	_bursts.append({"at": at, "t": 0.0, "rare": rare})
 
 func clear() -> void:

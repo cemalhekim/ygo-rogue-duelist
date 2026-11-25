@@ -172,14 +172,18 @@ func pad_button(name: String) -> void:
 func _ask_quit() -> void:
 	Sfx.play("back")
 	var sure := ConfirmDialog.new("Quit game?", "Your progress is saved on this device.", "Quit game")
+	# An irreversible choice takes a deliberate step (as Surrender): Cancel sits first and holds the focus.
+	sure.cancel_first()
 	sure.confirmed.connect(_quit)
 	open_dialog(sure)
 
 func _quit() -> void:
 	if _dialog:
 		_dialog.busy = true
-	await get_tree().create_timer(0.15).timeout
-	Backend.shutdown()
+	# The players let go of their streams first and the audio server gets a mix to free them (a stream still held at
+	# exit leaks), then the host stops and the game quits.
 	Sfx.release()
 	Music.release()
+	await get_tree().create_timer(0.12).timeout
+	Backend.shutdown()
 	get_tree().quit()

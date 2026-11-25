@@ -27,7 +27,7 @@ func draw_card(_time: float) -> void:
 		card.draw_texture_rect(sprite, UIKit.contain(sprite, Rect2(hero.position + Vector2(20, 10), Vector2(300, hero.size.y - 20)), 1.0), false)
 	card.draw_rect(Rect2(hero.position.x + 340, hero.position.y, hero.size.x - 340, hero.size.y), Color(0.02, 0.05, 0.08, 0.6))
 	card.draw_string(UIKit.font("display"), Vector2(hero.position.x + 360, hero.position.y + 120), "Duel %d" % int(boss.duel), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.MUTED)
-	UIKit.draw_outlined(card, UIKit.font("display"), str(c.get("name", "")), hero.position.x + 360 + (hero.size.x - 380) / 2.0, hero.position.y + 190, hero.size.x - 380, 64, Color.WHITE, 28)
+	UIKit.draw_outlined(card, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), hero.position.x + 360 + (hero.size.x - 380) / 2.0, hero.position.y + 190, hero.size.x - 380, 64, Color.WHITE, 28)
 	var y := hero.end.y + 24.0
 	var tf := UIKit.font("text")
 	var stacks := Curses.stacks(boss.curses)

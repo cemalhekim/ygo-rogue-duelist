@@ -33,7 +33,7 @@ func _process(dt: float) -> void:
 	for s in [pos, scl, tilt, fade]:
 		s.step(dt)
 	position = pos.value - SIZE / 2
-	var breathe := 0.012 * sin(_t * 2.2) if front and not Spring.reduced else 0.0
+	var breathe := 0.012 * sin(_t * 2.2) if front and not GameSettings.still() else 0.0
 	scale = Vector2.ONE * (scl.value + breathe)
 	rotation = tilt.value
 	modulate.a = clampf(fade.value, 0.0, 1.0)

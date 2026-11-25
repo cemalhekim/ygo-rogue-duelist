@@ -134,11 +134,11 @@ func _draw_windows(a: float) -> void:
 		draw_style_box(UIKit.panel(Color(Color("0d1a24"), a), 18, Color(Color("efca79") if _landed else Color("6d719a"), a)), r)
 		var c := Game.character(int(_faces[i]))
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
-		var shake := 0.0 if _landed else sin(_t * 70.0) * 40.0
+		var shake := 0.0 if _landed or Spring.reduced else sin(_t * 70.0) * 40.0
 		if sprite:
 			var dest := UIKit.contain(sprite, Rect2(r.position + Vector2(20, 20 + shake), r.size - Vector2(40, 110)), 1.0)
 			UIKit.draw_clipped(self, sprite, dest, r.grow(-8), Color(1, 1, 1, a))
-		UIKit.draw_outlined(self, UIKit.font("display"), str(c.get("name", "")), r.get_center().x, r.end.y - 30, w - 30, 46, Color(Color.WHITE, a), 22)
+		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), r.get_center().x, r.end.y - 30, w - 30, 46, Color(Color.WHITE, a), 22)
 		if _landed and collectors.get(int(_faces[i]), false):
 			draw_string(UIKit.font("display"), Vector2(r.end.x - 60, r.position.y + 44), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Color("ff8fc0"), a))
 
@@ -152,7 +152,7 @@ func _draw_final(a: float) -> void:
 		var box := Rect2(960 - 300 * k, 270 - 40 * (k - 1.0), 600 * k, 620 * k)
 		draw_texture_rect(sprite, UIKit.contain(sprite, box, 1.0), false, Color(lit, lit, lit, a))
 	if _landed:
-		UIKit.draw_outlined(self, UIKit.font("display"), str(c.get("name", "")), 960, 960, 1200, 84, Color(Color.WHITE, a * clampf((_t - 2.1) * 3.0, 0.0, 1.0)), 30)
+		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), 960, 960, 1200, 84, Color(Color.WHITE, a * clampf((_t - 2.1) * 3.0, 0.0, 1.0)), 30)
 
 func _draw_versus(a: float, d: Font) -> void:
 	# The player's side slides in from the left at once; the opponent's arrives at 0.85 s, brightened, from the right.
@@ -174,7 +174,7 @@ func _side(ids: Array, r: Rect2, life: int, a: float, bright: float, faces: Dict
 		var box := Rect2(r.position.x + i * w, r.position.y, w, r.size.y - 170)
 		if sprite:
 			draw_texture_rect(sprite, UIKit.contain(sprite, box, 1.0), false, Color(bright, bright, bright, a))
-		UIKit.draw_outlined(self, UIKit.font("display"), str(c.get("name", "")), box.get_center().x, box.end.y + 50, w - 20, 54, Color(Color.WHITE, a), 24)
+		UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), box.get_center().x, box.end.y + 50, w - 20, 54, Color(Color.WHITE, a), 24)
 		if collectors.get(int(ids[i]), false):
 			draw_string(UIKit.font("display"), Vector2(box.end.x - 70, box.position.y + 40), "UC", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Color("ff8fc0"), a))
 	var d := UIKit.font("display")

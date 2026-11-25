@@ -10,7 +10,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	# Reduce Motion stills the drifting light.
-	if not Spring.reduced:
+	# Reduce Motion and Performance Mode (web .performance-mode .particle) still the drifting light.
+	if not GameSettings.still():
 		_t += dt
 		queue_redraw()
 

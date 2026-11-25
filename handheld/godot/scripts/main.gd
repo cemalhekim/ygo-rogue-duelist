@@ -3,8 +3,18 @@ extends Control
 
 var current: Control
 
+## Messages for whichever screen shows (Game.notice): above every screen, at the top of the stage.
+var _notices: Toast
+
 func _ready() -> void:
 	DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_HIDDEN)
+	_notices = Toast.new()
+	# Above the foot of the stage (the title status line, the screens' own toasts) and left of the legend (Toast.avoid).
+	_notices.center = Vector2(760, 960)
+	_notices.max_width = 1000.0
+	_notices.z_index = 90
+	add_child(_notices)
+	Game.notice.connect(_notices.queue_text)
 	show_title()
 
 func show_title() -> void:
@@ -145,6 +155,7 @@ func _swap(next: Control) -> void:
 	# Before the screen starts: a window it opens at once (the rewards) plays its own music over the screen's.
 	Music.play(Music.for_screen(next))
 	add_child(next)
+	_notices.avoid = next.get("legend") if next.get("legend") is Legend else null
 	Pad.screen = next
 	Pad.lock()
 

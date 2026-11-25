@@ -79,7 +79,7 @@ func _draw_overlay() -> void:
 	var bar := Rect2(4, size.y - 46, size.x - 8, 42)
 	UIKit.draw_fade(_overlay, bar, Color(0.016, 0.063, 0.086, 0.85))
 	var f := UIKit.font("display")
-	UIKit.draw_outlined(_overlay, f, title, size.x / 2.0, size.y - 12, size.x - 14, 30, Color("b9bfc2") if locked else UIKit.TEXT, 18)
+	UIKit.draw_outlined(_overlay, f, DisplayNames.of(title), size.x / 2.0, size.y - 12, size.x - 14, 30, Color("b9bfc2") if locked else UIKit.TEXT, 18)
 	if completed >= 5 and not locked:
 		# Completed: a soft gold inner glow (web golden-complete).
 		var glow := 0.55 + 0.2 * sin(_t * 1.75)

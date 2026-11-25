@@ -46,8 +46,8 @@ func _init() -> void:
 func refresh(instant: bool = false) -> void:
 	var own := DuelLook.own()
 	var opp := DuelLook.opponent()
-	_own_name = str(own.get("name", ""))
-	_enemy_name = DuelLook.opponent_name()
+	_own_name = DisplayNames.of(str(own.get("name", "")))
+	_enemy_name = DisplayNames.of(DuelLook.opponent_name())
 	_own_sprite = Backend.texture("assets/" + str(own.get("sprite", ""))) if own.get("sprite") else null
 	_enemy_sprite = Backend.texture("assets/" + str(opp.get("sprite", ""))) if opp.get("sprite") else null
 	_faces = [DuelLook.face(own), DuelLook.face(opp)]

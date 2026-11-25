@@ -178,7 +178,7 @@ func _status(t: Dictionary) -> String:
 	if mode == "direct":
 		return "Attack your opponent's LP directly"
 	if t.kind == "direct":
-		return "Direct attack on %s" % DuelLook.opponent_name()
+		return "Direct attack on %s" % DisplayNames.of(DuelLook.opponent_name())
 	var c := screen.session.at(int(t.card.get("controller", 1)), DuelSession.MZONE, int(t.card.get("sequence", 0)))
 	if not DuelSession.face_up(c):
 		return "Target: a Set monster"

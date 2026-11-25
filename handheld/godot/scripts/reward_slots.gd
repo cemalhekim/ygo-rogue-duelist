@@ -216,8 +216,9 @@ func _on_landed(i: int) -> void:
 		Sfx.play("pack-rare")
 		Sfx.play("rare-shimmer")
 		Pad.rumble(0.7, 0.6, 0.3)
-		var shine := RewardShine.new()
-		add_child(shine)
+		# web .performance-mode: the ultra screen's beams and confetti are not drawn.
+		if not GameSettings.lite():
+			add_child(RewardShine.new())
 	else:
 		Sfx.play("sound/coin-pickup.wav", -10.0)
 		Pad.rumble(0.3, 0.2, 0.08)

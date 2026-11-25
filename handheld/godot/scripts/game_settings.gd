@@ -8,8 +8,11 @@ const DEFAULTS := {
 	"master": 100, "music": 40, "sound": 30, "voice": 30, "menu": 30,
 	"reduceMotion": false, "performanceMode": false, "simpleBackgrounds": false, "fpsCap": 120,
 	"skipPackAnimations": false, "spinEffects": true, "explainActions": true, "autoPlacement": true,
-	"autoPickSingle": true, "manualResponseWindow": 200, "effectsOff": [],
+	"autoPickSingle": true, "manualResponseWindow": 200, "effectsOff": [], "fasterAnimations": false,
+	"japaneseNames": false,
 }
+## The Response Window on a pad never closes in under a second (controller ruling, duel_flow): the setting starts there.
+const PAD_RESPONSE_MIN := 1000
 
 static func all() -> Dictionary:
 	return Game.state.get("settings") if Game.state.get("settings") is Dictionary else {}
@@ -31,6 +34,15 @@ static func reduced_motion() -> bool:
 ## web vector-backgrounds.js: Simple Backgrounds or Performance Mode draw the plain backdrop.
 static func simple_backgrounds() -> bool:
 	return flag("simpleBackgrounds") or flag("performanceMode")
+
+## web .performance-mode / juice.js prefs().lite: Performance Mode drops the decorative extras (rays, particles, beams,
+## confetti, glows, coin flights, shines); what carries information stays.
+static func lite() -> bool:
+	return flag("performanceMode")
+
+## Decorative motion that only plays while neither Reduce Motion nor Performance Mode is on.
+static func still() -> bool:
+	return lite() or reduced_motion()
 
 ## web spinOff() || reduced motion: the boss and reward reels stop without spinning.
 static func spin_off() -> bool:
@@ -61,23 +73,62 @@ static func put(key: String, v: Variant) -> void:
 	Game.state.settings[key] = v
 	if key == "autoPlacement":
 		Game.state.settings["autoPlacementSet"] = true
+	_edits += 1
+	_local = Game.state.settings.duplicate(true)
 	apply()
+
+## Local edits stay authoritative: a reply to a save sent before the latest edit (the reply carries the values that
+## were sent) does not overwrite that edit; the edit's own save follows.
+static var _edits := 0
+static var _local := {}
 
 ## Saves the settings with `changes` merged in (web: state.settings.key = v; command('settings', state.settings)), and
 ## applies them. Auto-Placement records that the player chose it (web autoPlacementSet). True when saved.
-static func save(changes: Dictionary) -> bool:
+## `report`: a failure is told on any screen (Game.notice), for a save whose window has closed.
+static func save(changes: Dictionary, report: bool = false) -> bool:
 	var merged := all().duplicate(true)
 	merged.merge(changes, true)
 	if changes.has("autoPlacement"):
 		merged["autoPlacementSet"] = true
 	Game.state["settings"] = merged
 	apply()
+	var at := _edits
 	await Game.command("settings", merged, true)
+	var ok := Game.last_ok
+	if _edits != at:
+		Game.state["settings"] = _local.duplicate(true)
 	apply()
-	return Game.last_ok
+	if not ok and report:
+		Game.notice.emit("The settings could not be saved: " + (Game.last_error if Game.last_error != "" else "no reply"))
+	return ok
 
 ## save(), then `done(ok)` unless its object is gone by then (a window closed meanwhile).
 static func save_then(changes: Dictionary, done: Callable) -> void:
 	var ok := await save(changes)
 	if done.is_valid():
 		done.call(ok)
+
+## Device preferences the web keeps in localStorage (Stack Duplicate Cards: "ygo-deck-stacks"), kept beside the saves
+## (YGO_SAVES) in handheld-device.json under the web's keys.
+static var _device = null
+
+static func _device_path() -> String:
+	return OS.get_environment("YGO_SAVES").path_join("handheld-device.json")
+
+static func device(key: String, fallback: Variant) -> Variant:
+	if _device == null:
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(_device_path())) if FileAccess.file_exists(_device_path()) else null
+		_device = parsed if parsed is Dictionary else {}
+	return _device.get(key, fallback)
+
+static func set_device(key: String, v: Variant) -> void:
+	device(key, null)
+	_device[key] = v
+	var f := FileAccess.open(_device_path(), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_device))
+		f.close()
+
+## web stacksOn(): localStorage "ygo-deck-stacks" === "1".
+static func stacks() -> bool:
+	return str(device("ygo-deck-stacks", "0")) == "1"

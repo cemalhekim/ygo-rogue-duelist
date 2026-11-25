@@ -231,4 +231,4 @@ func notices() -> void:
 		s.toast(error_text("The achievement notices could not be read."))
 		return
 	for n in list:
-		s.toast_box.queue_text("Achievement complete: %s — %s" % [str(n.get("name", "")), str(n.get("reward", ""))])
+		s.toast_box.queue_text("Achievement complete: %s — %s" % [DisplayNames.of(str(n.get("name", ""))), str(n.get("reward", ""))])

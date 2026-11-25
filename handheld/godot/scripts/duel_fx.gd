@@ -32,7 +32,12 @@ func float_lp(p: int, amount: int) -> void:
 	var lane := _floats.filter(func(x): return x.p == p).size() % 3
 	# The opponent's amounts rise below the chain panel (it ends at y 280), yours above your hand.
 	var at := Vector2(FIELD_CENTER.x - 120 + lane * 120, 400.0 if p == 1 else 690.0)
-	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0})
+	# web juice.js scaleNumber (Hit & Heal Effects): the amount grows with its size; with the effect off it stays plain.
+	var k := 1.0
+	if GameSettings.effect_on("impact") and amount != 0:
+		var steps := log(absf(amount) / 250.0) / log(2.0)
+		k = clampf(0.75 + 0.25 * steps, 0.75, 1.8) if amount > 0 else clampf(0.75 + 0.32 * steps, 0.75, 2.3)
+	_floats.append({"p": p, "text": ("+" if amount > 0 else "") + str(amount), "at": at, "heal": amount > 0, "age": 0.0, "size": int(56 * k)})
 
 ## web .attack-beam: a streak from the attacker to its target for the attack's window.
 func beam(from: Vector2, to: Vector2, life: float) -> void:
@@ -70,6 +75,9 @@ func _process(dt: float) -> void:
 			_beam = {}
 	if _chain_in.value < 0.01 and _chain_in.target == 0.0:
 		chain = {}
+	# web juice.js chainLink (Chain Effects): from link 2 the field darkens toward violet, deeper with each link.
+	var link := int(chain.get("link", 0)) if not chain.is_empty() else 0
+	DuelBackdrop.chain_tint = minf(0.85, (link - 1) * 0.22) * clampf(_chain_in.value, 0.0, 1.0) if link >= 2 and GameSettings.effect_on("chain") else 0.0
 	queue_redraw()
 
 func _draw() -> void:
@@ -90,9 +98,10 @@ func _draw() -> void:
 		var at: Vector2 = x.at - Vector2(0, 60.0 * k)
 		var col := Color("8dff9c") if x.heal else Color("ff6b5b")
 		col.a = 1.0 - k * k
-		var w := f.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
-		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, 8, Color(0, 0, 0, col.a * 0.9))
-		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64, col)
+		var fs: int = x.get("size", 56)
+		var w := f.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0, 0, 0, col.a * 0.9))
+		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 ## The banner wipes open from its middle and closes back, always opaque: nothing under it (the phase row) ever shows
 ## through its text, and the text shows only while the band is wide enough to hold it.
@@ -120,7 +129,7 @@ func _draw_banner() -> void:
 	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
 	if open < 0.97:
 		return
-	if turn:
+	if turn and not GameSettings.still():
 		var sweep := fmod(age / maxf(life, 0.01), 1.0)
 		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12))
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
@@ -141,7 +150,9 @@ func _draw_chain() -> void:
 	var f := UIKit.font("display")
 	var tf := UIKit.font("text")
 	var head := "⛓ Chain %d" % int(chain.link)
-	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, 24, Color(1.0, 0.84, 0.3, k))
+	# web juice.js chainLink (Chain Effects): each link's badge is bigger (+18 % a link, up to the sixth).
+	var hs := mini(36, int(24 * (1.0 + 0.18 * mini(int(chain.link) - 1, 5)))) if GameSettings.effect_on("chain") else 24
+	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(1.0, 0.84, 0.3, k))
 	var name := str(chain.text)
 	var fs := UIKit.fit_line(f, name, room, 34, 18)
 	draw_string(f, Vector2(x, r.position.y + 72), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.TEXT, k))

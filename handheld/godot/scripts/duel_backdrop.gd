@@ -14,10 +14,13 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 var _simple := false
+## The chain's field tint (0..0.85), set by DuelFx; drawn over the backdrop, under the board.
+static var chain_tint := 0.0
+var _tint_drawn := 0.0
 
 ## Redrawn the moment the setting changes (the Settings window applies it before saving).
 func _process(_dt: float) -> void:
-	if GameSettings.simple_backgrounds() != _simple:
+	if GameSettings.simple_backgrounds() != _simple or absf(chain_tint - _tint_drawn) > 0.01:
 		queue_redraw()
 
 func show_scene() -> void:
@@ -42,19 +45,21 @@ static func plain() -> GradientTexture2D:
 
 func _draw() -> void:
 	_simple = GameSettings.simple_backgrounds()
+	_tint_drawn = chain_tint
 	if _simple:
 		draw_texture_rect(plain(), Rect2(-260, -150, 2440, 1380), false)
-		UIKit.draw_fade(self, Rect2(460, 780, 1460, 300), Color("06121ed9"))
-		return
-	var tex := Backend.texture("textures/bg.png")
-	if tex:
-		draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
-	if scene:
-		var still := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
-		if still:
-			var c := Vector2(1190, 462)
-			var side := 2.0 * maxf(maxf(c.x - 460.0, 1920.0 - c.x), maxf(c.y, 1080.0 - c.y))
-			UIKit.draw_clipped(self, still, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), Rect2(460, 0, 1460, 1080))
-	UIKit.draw_fade(self, Rect2(0, 0, 1920, 1080), Color("031017aa"))
-	draw_rect(Rect2(0, 0, 1920, 1080), Color("04171988"))
+	else:
+		var tex := Backend.texture("textures/bg.png")
+		if tex:
+			draw_texture_rect_region(tex, Rect2(0, 0, 1920, 1080), UIKit.cover(tex, Vector2(1920, 1080)))
+		if scene:
+			var still := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
+			if still:
+				var c := Vector2(1190, 462)
+				var side := 2.0 * maxf(maxf(c.x - 460.0, 1920.0 - c.x), maxf(c.y, 1080.0 - c.y))
+				UIKit.draw_clipped(self, still, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), Rect2(460, 0, 1460, 1080))
+		UIKit.draw_fade(self, Rect2(0, 0, 1920, 1080), Color("031017aa"))
+		draw_rect(Rect2(0, 0, 1920, 1080), Color("04171988"))
+	if _tint_drawn > 0.0:
+		draw_rect(Rect2(460, 0, 1460, 1080), Color(0.12, 0.03, 0.2, _tint_drawn))
 	UIKit.draw_fade(self, Rect2(460, 780, 1460, 300), Color("06121ed9"))

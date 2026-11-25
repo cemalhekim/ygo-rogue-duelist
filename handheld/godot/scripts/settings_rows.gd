@@ -1,13 +1,12 @@
 class_name SettingsRows
 ## The Settings window's tabs and rows (web renderSettings / duelSettingsMarkup: soundSettings, effectSettings,
-## gameplaySettings, displaySettings + duelBackgroundSetting), with the web's names, descriptions, ranges and units —
-## only the rows that do something in this client. Left out (web-, touch- or device-only, or not built here): Text
-## Size, UI Scale, Deck Card Size, Split Deck Editor, Language, Screen Orientation, Original Japanese Names, Duel Look,
-## Compatibility Mode, Preload Game Assets, Stack Duplicate Cards, Pause When Tabbed Out, Faster Animations, Controller
-## Button Guide, Keyboard Shortcuts, the visual effects this client does not draw, and the Devices & App, Replays &
-## Stats and About and Tutorial tabs.
+## gameplaySettings, displaySettings + duelBackgroundSetting), with the web's names, descriptions, ranges, units, keys
+## and defaults — every row whose effect this client draws or applies. Left out (touch, web, online, cloud or device-
+## only): Text Size, UI Scale, Deck Card Size, Split Deck Editor, Language, Screen Orientation, Duel Look, Compatibility
+## Mode, Preload Game Assets, Pause When Tabbed Out, Controller Button Guide, Keyboard Shortcuts, the visual effects the
+## Godot duel does not draw, and the Devices & App, Replays & Stats and About and Tutorial tabs (see the Task 8 report).
 ##
-## A row: {kind: "slider"|"toggle"|"effect", key, title, desc, min, max, step, unit}. An "effect" row is on while its
+## A row: {kind: "slider"|"toggle"|"effect"|"device", key, title, desc, min, max, step, unit}. An "effect" row is on while its
 ## key is not in effectsOff (web effect-options.js).
 
 const TABS := [
@@ -28,19 +27,30 @@ static func rows(tab: int) -> Array:
 				_slider("menu", "Menu Sounds", "", 0, 100, 5, "%"),
 			]
 		1:
-			return [{"kind": "effect", "key": "vibration", "title": "Vibration", "desc": "On big hits and chain prompts."}]
+			return [
+				_effect("impact", "Hit & Heal Effects", "Flashes, sparkles and big damage numbers."),
+				_effect("chain", "Chain Effects", "Chain badges and a darker field."),
+				_effect("coins", "Coin & Shop Effects", "Coin bursts and shop reels."),
+				_effect("coinText", "Coin Reward Pop-ups", "The \"+15 Tribute Summon\" texts."),
+				_effect("vibration", "Vibration", "On big hits and chain prompts."),
+			]
 		2:
 			return [
+				{"kind": "device", "key": "ygo-deck-stacks", "title": "Stack Duplicate Cards", "desc": "Copies of a card show as one card in the deck editor."},
+				_toggle("fasterAnimations", "Faster Animations", "Only your own actions."),
 				_toggle("skipPackAnimations", "Skip Pack Animations", "Opened packs go straight to the summary of your pulls."),
 				_toggle("spinEffects", "Spin/Slots Effects", "Boss and reward slot reels spin before they stop."),
 				_toggle("explainActions", "Explain Unavailable Actions", "Greyed-out Activate buttons tell you why."),
 				_toggle("autoPlacement", "Auto-Placement", "Picks the zone for your cards."),
 				_toggle("autoPickSingle", "Auto-Pick Single Choices", "When a prompt has only one possible card, it is picked for you."),
-				_slider("manualResponseWindow", "Response Window", "Time to chain on the opponent’s turn.", 0, 2000, 50, " ms"),
+				# On a pad the window is at least one second (controller ruling): the slider starts there; a shorter saved
+				# value (the web's default 200) shows as 1000.
+				_slider("manualResponseWindow", "Response Window", "Time to chain on the opponent’s turn. At least one second on a controller.", GameSettings.PAD_RESPONSE_MIN, 2000, 50, " ms"),
 			]
 		_:
 			return [
 				_toggle("reduceMotion", "Reduce Motion", ""),
+				_toggle("japaneseNames", "Original Japanese Names", "Duelists use their original Japanese names. Card names stay the same."),
 				_slider("fpsCap", "FPS Cap", "Lower uses less power.", 30, 120, 10, " FPS"),
 				_toggle("performanceMode", "Performance Mode", "Fewer decorative effects."),
 				_toggle("simpleBackgrounds", "Simple Backgrounds", "Uses less battery."),
@@ -48,6 +58,9 @@ static func rows(tab: int) -> Array:
 
 static func _slider(key: String, title: String, desc: String, lo: int, hi: int, step: int, unit: String) -> Dictionary:
 	return {"kind": "slider", "key": key, "title": title, "desc": desc, "min": lo, "max": hi, "step": step, "unit": unit}
+
+static func _effect(key: String, title: String, desc: String) -> Dictionary:
+	return {"kind": "effect", "key": key, "title": title, "desc": desc}
 
 static func _toggle(key: String, title: String, desc: String) -> Dictionary:
 	return {"kind": "toggle", "key": key, "title": title, "desc": desc}
@@ -59,6 +72,8 @@ static func read(row: Dictionary) -> Variant:
 			return clampi(GameSettings.number(row.key), row.min, row.max)
 		"effect":
 			return GameSettings.effect_on(row.key)
+		"device":
+			return GameSettings.stacks()
 		_:
 			return GameSettings.flag(row.key)
 
@@ -74,6 +89,9 @@ static func change(row: Dictionary, dir: int) -> bool:
 			if next == now:
 				return false
 			GameSettings.put(row.key, next)
+		"device":
+			# web setStacks: a device preference, not part of the saved settings.
+			GameSettings.set_device(row.key, "0" if GameSettings.stacks() else "1")
 		"effect":
 			var off: Array = (GameSettings.value("effectsOff") as Array).duplicate() if GameSettings.value("effectsOff") is Array else []
 			if row.key in off:

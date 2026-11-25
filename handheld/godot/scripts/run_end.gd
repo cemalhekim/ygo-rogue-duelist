@@ -66,7 +66,8 @@ func _ready() -> void:
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	legend.z_index = 60
+	# Above the full-screen moments (z 70): the live "A Skip" stays fully lit over the celebration and the cut-in.
+	legend.z_index = 75
 	add_child(legend)
 	toast_box.avoid = legend
 	build()
@@ -143,9 +144,14 @@ func _update_legend() -> void:
 		list = [["a", "Skip"]]
 	elif not busy:
 		list.append(["a", "Choose"])
-		if unlocks and unlocks.pages() > 1:
-			list.append([["lb", "rb"], "Unlocks"])
-		list.append([["lt", "rt"], "Summary"])
+		# Only the directions that turn a page (the web's arrows show only toward a page that exists).
+		if unlocks:
+			var ub: Array = (["lb"] if unlocks.page > 0 else []) + (["rb"] if unlocks.page < unlocks.pages() - 1 else [])
+			if not ub.is_empty():
+				list.append([ub, "Unlocks"])
+		if run_card:
+			var cb: Array = (["lt"] if run_card.page > 0 else []) + (["rt"] if run_card.page < RunCard.PAGES - 1 else [])
+			list.append([cb, "Summary"])
 		list.append(["select", "Settings"])
 		list.append(["b", "Menu"])
 	if list != _legend_now:
@@ -162,14 +168,32 @@ func _process(dt: float) -> void:
 	_layer.position.y = (1.0 - clampf(_in.value, 0.0, 1.2)) * 40.0
 	_layer.queue_redraw()
 
+static var _glows := {}
+
+static func _glow(victory: bool) -> GradientTexture2D:
+	if not _glows.has(victory):
+		var g := Gradient.new()
+		var c := Color(0.1, 0.45, 0.38, 0.24) if victory else Color(0.5, 0.05, 0.08, 0.28)
+		g.set_color(0, c)
+		g.set_color(1, Color(c, 0.0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 256
+		t.height = 256
+		_glows[victory] = t
+	return _glows[victory]
+
 func _draw_layer() -> void:
-	var tint := Color(0.1, 0.45, 0.38, 0.22) if won else Color(0.5, 0.05, 0.08, 0.26)
-	_layer.draw_circle(Vector2(960, 540), 900, tint)
+	# web vortex-victory / vortex-defeat: a tint that fades out toward the edges (no hard rim).
+	_layer.draw_texture_rect(_glow(won), Rect2(-200, -300, 2320, 1680), false)
 	var f := UIKit.font("display")
 	var title := "Run complete" if won else "Game over"
 	_layer.draw_string(f, Vector2(48, 92), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, UIKit.TEXT)
 	var r := run()
-	var name := str(Game.character(int(r.get("character", -1))).get("name", ""))
+	var name := DisplayNames.of(str(Game.character(int(r.get("character", -1))).get("name", "")))
 	var text := UIKit.font("text")
 	# The right column's lines (web .run-end-next): the duelist over the next-level button, the gallery note, the loop.
 	if next_level != null and not buttons.is_empty():
@@ -245,10 +269,12 @@ func pad_button(name: String) -> void:
 			if run_card.turn(1 if name == "rt" else -1):
 				Sfx.play("tick")
 				Pad.rumble(0.15, 0.0, 0.04)
+				_update_legend()
 		"lb", "rb":
 			if unlocks.turn(1 if name == "rb" else -1):
 				Sfx.play("tick")
 				Pad.rumble(0.15, 0.0, 0.04)
+				_update_legend()
 		"select":
 			Sfx.play("open")
 			push(SettingsWindow.new())

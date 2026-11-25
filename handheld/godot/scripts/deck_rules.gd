@@ -235,6 +235,23 @@ static func order_marked(r: Dictionary, tab: String, sort: String, filters: Dict
 		(no if mark(r, int(p[i])) == -1 else keep).append(i)
 	return keep + no
 
+## deck-stacks.js groupStacks for one pane of the split view: copies of a card (a misprinted copy keeps its own tile)
+## collapse into the first of them in `list` order. Returns [representatives, {representative: copies}].
+static func stacked(r: Dictionary, list: Array) -> Array:
+	var p := pool(r)
+	var mods = r.get("card_mods")
+	var groups := {}
+	var reps: Array = []
+	var copies := {}
+	for i in list:
+		var key := "%s#%d" % [str(p[int(i)]), int(i)] if mods is Dictionary and mods.has(str(i)) else str(p[int(i)])
+		if not groups.has(key):
+			groups[key] = int(i)
+			reps.append(int(i))
+			copies[int(i)] = 0
+		copies[groups[key]] += 1
+	return [reps, copies]
+
 ## splitDeckPanes(): [deck side, collection side] of an order.
 static func split(r: Dictionary, list: Array) -> Array:
 	var in_deck := {}

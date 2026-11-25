@@ -39,7 +39,7 @@ func finish(who: int) -> void:
 		return
 	winner = who
 	# The run moves on once the result is recorded (its opponent is the next one then): the names are taken now.
-	_names = [str(DuelLook.own().get("name", "You")), DuelLook.opponent_name()]
+	_names = [DisplayNames.of(str(DuelLook.own().get("name", "You"))), DisplayNames.of(DuelLook.opponent_name())]
 	visible = true
 	stage = "defeat" if who != 0 else "won"
 	_shown.target = 1.0
@@ -85,6 +85,9 @@ func _record() -> void:
 		result_text = "The duel result could not be recorded: " + Game.last_error
 		_show("failed", {"failed": result_text})
 		return
+	# web completeDuel: track('defeat') as soon as the loss is recorded.
+	if winner != 0:
+		Music.play("defeat")
 	await Backend.duel("destroy")
 	var secret := str(session.run().get("secret_challenge", "")) not in ["", "<null>"]
 	_route = "title" if secret else "next"
@@ -100,6 +103,9 @@ func _show(to: String, extra: Dictionary) -> void:
 	var lp: Array = session.snap.get("lp", [0, 0])
 	var data := {"won": winner == 0, "reason": DuelResult.reason_text(winner, session.snap.get("finished")), "turn": session.display_turn(), "lp": [int(lp[0]) if lp.size() > 0 else 0, int(lp[1]) if lp.size() > 1 else 0], "names": _names}
 	data.merge(extra, true)
+	# The coin reward pop-ups play behind a won duel's result window (web showVictoryReceipt → rewardText).
+	if to == "result" and data.get("won", false) and RewardPopups.wanted() and session.run().get("last_rewards") is Dictionary:
+		add_child(RewardPopups.new(session.run().last_rewards))
 	result = DuelResult.new(data)
 	add_child(result)
 	Sfx.play("open")

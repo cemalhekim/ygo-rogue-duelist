@@ -66,7 +66,7 @@ func show_duelist(character_index: int, chosen_variant: int) -> void:
 		b.text = "Standard" if i == 0 else str(base.get("alternate", {}).get("name", "")) if has_alternate else ""
 		b.active = i == variant
 		b.disabled = i == 1 and not alternate_open
-	var unlock := Game.unlock_text(index)
+	var unlock := DisplayNames.of(Game.unlock_text(index))
 	start_button.text = (unlock if unlock != "" else "LOCKED") if locked else "START RUN"
 	start_button.disabled = locked
 
@@ -157,7 +157,7 @@ func _draw_hero() -> void:
 		# Clipped to the hero picture: during the entrance the box sits up to 40 px to the right.
 		UIKit.draw_clipped(self, sprite, UIKit.contain(sprite, box, 1.0), inner, Color(1, 1, 1, clampf(k, 0.0, 1.0)))
 	UIKit.draw_fade(self, Rect2(inner.position.x, inner.end.y - 90, inner.size.x, 90), Color(0.016, 0.063, 0.086, 0.9))
-	UIKit.draw_outlined(self, UIKit.font("display"), str(data.get("name", "")), r.get_center().x, r.end.y - 18, r.size.x - 40, 58, UIKit.TEXT, 24)
+	UIKit.draw_outlined(self, UIKit.font("display"), DisplayNames.of(str(data.get("name", ""))), r.get_center().x, r.end.y - 18, r.size.x - 40, 58, UIKit.TEXT, 24)
 	# Challenge level badge (web .level-badge), coloured by level.
 	var badge := Rect2(r.end.x - 86, r.position.y + 10, 76, 76)
 	var lc := UIKit.level_colors(level, _t)

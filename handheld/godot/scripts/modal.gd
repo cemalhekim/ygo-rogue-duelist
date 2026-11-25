@@ -69,7 +69,8 @@ func _process(dt: float) -> void:
 			queue_free()
 			return
 	var k := clampf(_shown.value, 0.0, 1.2)
-	card.scale = Vector2.ONE * lerpf(0.86, 1.0, k)
+	# web .performance-mode #modal {--modal-in-scale:none}: a window only fades in Performance Mode.
+	card.scale = Vector2.ONE * (1.0 if GameSettings.lite() else lerpf(0.86, 1.0, k))
 	card.modulate.a = clampf(_shown.value * 1.4, 0.0, 1.0)
 	queue_redraw()
 	card.queue_redraw()

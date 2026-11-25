@@ -25,6 +25,8 @@ var session: DuelSession
 ## Cards in the air right now (the probe's "in flight" frames).
 var flying := 0
 var playing := false
+## web playDuelCues quick: Faster Animations and the cues of your own action play at the quicker pace.
+var quick := false
 
 func _init(owner: DuelScreen) -> void:
 	screen = owner
@@ -37,7 +39,7 @@ func _init(owner: DuelScreen) -> void:
 static func phase_name(phase: int) -> String:
 	return "BATTLE PHASE" if phase >= 8 and phase < 256 else PHASE_NAMES.get(phase, "DUEL")
 
-## web cueWindow (quick off): the CPU pace of a cue, in seconds.
+## web cueWindow: the CPU pace of a cue, in seconds; `quick` caps it (70 ms, an attack 180 ms) before the 1.2 x.
 func window(cue: Dictionary) -> float:
 	var kind := str(cue.get("kind", ""))
 	var cpu := 300.0
@@ -47,6 +49,8 @@ func window(cue: Dictionary) -> float:
 		cpu = 120.0
 	elif kind == "draw":
 		cpu = 35.0
+	if quick:
+		cpu = minf(cpu, 180.0 if kind == "attack" else 70.0)
 	var extra := (120.0 if session.finished() and kind == "attack" else 0.0) + (350.0 if cue.get("cpuBattleEntry", false) else 0.0)
 	return (extra + 1.2 * cpu) / 1000.0
 
@@ -57,6 +61,7 @@ func _wait(seconds: float) -> void:
 ## Plays the cues in order. `player_action`: they follow your own answer (phase banners show then, as on the web).
 func play(cues: Array, player_action: bool) -> void:
 	playing = true
+	quick = player_action and GameSettings.flag("fasterAnimations")
 	for cue in cues:
 		if not cue is Dictionary or not is_instance_valid(screen):
 			continue
@@ -109,6 +114,7 @@ func play(cues: Array, player_action: bool) -> void:
 			_:
 				pass
 	playing = false
+	quick = false
 
 ## The player a cue is about (the card's controller, else the cue's player; -1 when neither).
 static func player_of(cue: Dictionary) -> int:
@@ -152,7 +158,8 @@ func _move(cue: Dictionary) -> void:
 	node.pos.velocity += Vector2(0, -260)
 	node.z_index = 10
 	flying += 1
-	var flight := DRAW_FLIGHT if draw else MOVE_FLIGHT
+	# web duelFlight: a draw 35 ms, a move 260 ms, 100 ms at the quick pace.
+	var flight := DRAW_FLIGHT if draw else (0.1 if quick else MOVE_FLIGHT)
 	# web: the caption shows when the cue lasts 200 ms or more (every move; a draw is quicker).
 	if maxf(window(cue), flight) >= 0.2:
 		var caption := "Destroyed" if removal == "destroy" else "Tributed" if removal == "tribute" else "Card moved to " + str(MOVE_TO.get(tloc, "another zone"))

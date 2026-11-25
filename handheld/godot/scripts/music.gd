@@ -52,7 +52,8 @@ func for_screen(screen: Node) -> String:
 	if screen is RouteMap:
 		return "boss" if boss_round else "draft"
 	if screen is DeckEditor:
-		return "draft"
+		# web rewardMusic: the deck editor opened from the reward slots keeps the pack music.
+		return "packs" if r.get("reward_slots") is Dictionary and r.reward_slots.get("pending", false) else "draft"
 	if screen is ShopScreen:
 		return "boss" if r.get("cursed_offer") is Dictionary else "shop"
 	if screen is PackTheatre:

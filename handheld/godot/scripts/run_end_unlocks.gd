@@ -103,14 +103,17 @@ func _draw_sleeve(box: Rect2) -> void:
 	var x := img.end.x + 18
 	var w := box.end.x - x - 18
 	_text(UIKit.spaced("display", 2), "CARD SLEEVE UNLOCKED", Rect2(x, box.position.y + 18, w, 30), 24, Color("8fd3f0"), HORIZONTAL_ALIGNMENT_LEFT)
-	_text(UIKit.font("display"), str(c.get("name", "")), Rect2(x, box.position.y + 52, w, 48), 44, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	_text(UIKit.font("text"), "Choose it in Settings › Display.", Rect2(x, box.position.y + 104, w, 44), 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	_text(UIKit.font("display"), DisplayNames.of(str(c.get("name", ""))), Rect2(x, box.position.y + 52, w, 48), 44, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	# The web says "Choose it in Settings › Display."; choosing a sleeve is not in this build (Cosmetics is not built).
+	_text(UIKit.font("text"), "Yours to keep. Choosing sleeves is not in the handheld build yet.", Rect2(x, box.position.y + 100, w, 56), 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 
 func _draw_level(box: Rect2) -> void:
 	_section(box, Color("72deb1"))
-	var glow := 0.5 + 0.2 * sin(_t * 2.0) if not Spring.reduced else 0.6
-	UIKit.draw_fade(self, box.grow(-4), Color(Color("1d9a7f"), glow * 0.5))
-	var name := str(Game.character(int(r.get("character", -1))).get("name", ""))
+	# web .unlock-lights / .unlock-motes: a pulsing light, still with Reduce Motion, gone in Performance Mode.
+	if not GameSettings.lite():
+		var glow := 0.5 + 0.2 * sin(_t * 2.0) if not Spring.reduced else 0.6
+		UIKit.draw_fade(self, box.grow(-4), Color(Color("1d9a7f"), glow * 0.5))
+	var name := DisplayNames.of(str(Game.character(int(r.get("character", -1))).get("name", "")))
 	_text(UIKit.font("display"), "CHALLENGE LVL %d UNLOCKED" % int(r.level_unlocked), Rect2(box.position.x + 20, box.position.y + 16, box.size.x - 40, 56), 50, UIKit.TEXT)
 	_text(UIKit.font("text"), "Clear a full run to unlock the next level for %s." % name, Rect2(box.position.x + 20, box.position.y + 78, box.size.x - 40, 60), 26, UIKit.TEXT)
 
@@ -130,7 +133,7 @@ func _draw_unlocks(box: Rect2) -> void:
 		var img := Rect2(t.position.x + 16, t.position.y, 96, 118)
 		if tex:
 			draw_texture_rect(tex, UIKit.contain(tex, img), false)
-		_text(UIKit.font("text"), str(a.get("name", "")), Rect2(t.position.x, img.end.y + 4, t.size.x, 54), 20, UIKit.TEXT)
+		_text(UIKit.font("text"), DisplayNames.of(str(a.get("name", ""))), Rect2(t.position.x, img.end.y + 4, t.size.x, 54), 20, UIKit.TEXT)
 	if pages() > 1:
 		var f := UIKit.font("display")
 		var label := "page %d / %d" % [page + 1, pages()]

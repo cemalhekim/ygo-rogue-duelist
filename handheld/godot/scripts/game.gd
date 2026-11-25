@@ -3,6 +3,9 @@ extends Node
 ## reads) and the campaign state, refreshed by every campaign command exactly as the web client's command() does.
 
 signal changed
+## A message for whatever screen is showing (main.gd's toast above every screen): a sleeve just unlocked (web
+## announceSleeves), a save that failed after its window closed.
+signal notice(text: String)
 
 var content: Dictionary = {}
 var state: Dictionary = {}
@@ -39,6 +42,7 @@ func load_content() -> void:
 ## `refusable`: the screen shows a rule refusal to the player (via last_error); without it every failure is an ERROR in
 ## the log (Backend._request).
 func command(action: String, value: Variant = null, refusable: bool = false) -> Variant:
+	var sleeves_before: Array = (profile().get("sleeves_earned", []) as Array).duplicate() if profile().get("sleeves_earned") is Array else []
 	var reply = await Backend.campaign(action, value, refusable)
 	last_ok = reply is Dictionary
 	last_error = ""
@@ -63,6 +67,7 @@ func command(action: String, value: Variant = null, refusable: bool = false) -> 
 	else:
 		state = reply
 		await sync_random()
+		_announce_sleeves(action, sleeves_before)
 	changed.emit()
 	return reply.get("result")
 
@@ -107,6 +112,25 @@ func card_image(id: int) -> String:
 	if randomized is Dictionary and randomized.get("art_from") != null:
 		return "assets/cards/%d.jpg" % int(randomized.art_from)
 	return "assets/cards/%d.jpg" % id
+
+## web announceSleeves: a sleeve unlocked by anything the player did (not loading, importing or picking a slot) gets
+## "Card sleeve unlocked: <name>".
+func _announce_sleeves(action: String, before: Array) -> void:
+	if action in ["init", "import-profile", "select-slot"] or action.begins_with("device-sync") or action.begins_with("cloud"):
+		return
+	var now = profile().get("sleeves_earned")
+	for id in now if now is Array else []:
+		if not id in before:
+			notice.emit("Card sleeve unlocked: " + sleeve_name(id))
+
+## web sleeves.js sleeveName: a card sleeve's art name, a duelist sleeve's duelist.
+func sleeve_name(id) -> String:
+	if id is String and not str(id).is_valid_int():
+		for s in content.get("cardSleeves", []):
+			if s is Dictionary and str(s.get("id", "")) == id:
+				return str(s.get("art", ""))
+		return ""
+	return DisplayNames.of(str(character(int(id)).get("name", "")))
 
 var _version := ""
 ## The game's version, from the web build's build.json (never written into the UI by hand: AGENTS.md).

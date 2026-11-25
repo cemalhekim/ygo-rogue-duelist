@@ -158,7 +158,8 @@ func _draw() -> void:
 			UIKit.draw_block(self, UIKit.font("text"), name_box, title, NAME_START, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, NAME_MIN)
 	if face_up:
 		_draw_foil(img)
-		if t == "ultra":
+		# web .performance-mode .reward-card::before/::after: no sparkles in Performance Mode.
+		if t == "ultra" and not GameSettings.lite():
 			_draw_sparkles(img)
 		# Badges sit on the foot of the picture, never on the card's printed name bar (the web puts them top left/right,
 		# where they hide the name). On a tile too narrow for both, NEW goes above the rarity.

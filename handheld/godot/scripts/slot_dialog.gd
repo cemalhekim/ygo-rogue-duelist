@@ -51,7 +51,7 @@ func draw_card(t: float) -> void:
 		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if i == sel else UIKit.PANEL, 18, Color(1, 1, 1, 0.08)), r)
 		var head := "Slot %d" % int(s.get("slot", i + 1))
 		if not c.is_empty():
-			head += " · " + str(c.get("name", ""))
+			head += " · " + DisplayNames.of(str(c.get("name", "")))
 		var hs := UIKit.fit_line(name_font, head, r.size.x - 28, 34, 18)
 		var hw := name_font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x
 		card.draw_string(name_font, Vector2(r.get_center().x - hw / 2.0, r.position.y + 48), head, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UIKit.TEXT)

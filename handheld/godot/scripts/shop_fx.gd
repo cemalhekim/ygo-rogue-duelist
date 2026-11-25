@@ -19,6 +19,9 @@ func _init() -> void:
 
 ## `n` coins from `from` to `to`, one after another.
 func fly(from: Vector2, to: Vector2, n: int = 6) -> void:
+	# web juice.js buy: no coin stream with Reduce Motion, Performance Mode (lite) or Coin & Shop Effects off.
+	if GameSettings.still() or not GameSettings.effect_on("coins"):
+		return
 	for i in n:
 		var s := Spring.new(0.0, 90.0, 14.0)
 		s.target = 1.0

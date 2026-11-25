@@ -31,17 +31,20 @@ func _draw() -> void:
 	var a := clampf(minf(_age / 0.18, 1.0 - _out / 0.2), 0.0, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(Color("100a2e"), 0.96 * a))
 	var c := Vector2(960, 497)
-	for i in 30:
-		var ang := _age * TAU / 6.0 + i * TAU / 30.0
+	# Performance Mode drops the turning rays; Reduce Motion stills them and the hat's shake.
+	var spin := 0.0 if Spring.reduced else _age * TAU / 6.0
+	for i in (0 if GameSettings.lite() else 30):
+		var ang := spin + i * TAU / 30.0
 		var col := Color(1.0, 0.91, 0.66, 0.15 * a) if i % 2 == 0 else Color(0.79, 0.65, 1.0, 0.15 * a)
 		draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(ang) * 1100.0, c + Vector2.from_angle(ang + 0.1) * 1100.0]), col)
-	var pulse := 0.92 + 0.14 * (0.5 + 0.5 * sin(_age * TAU / 1.8))
+	var pulse := 1.0 if GameSettings.still() else 0.92 + 0.14 * (0.5 + 0.5 * sin(_age * TAU / 1.8))
 	for k in 6:
 		draw_circle(c, 210.0 * pulse * (1.0 - k * 0.15), Color(1.0, 0.95, 0.8, 0.08 * a))
 	if _hat:
 		var w := 280.0
 		var h := w * _hat.get_height() / _hat.get_width()
-		var shake := sin(_age * TAU * 2.0)
-		draw_set_transform(c + Vector2(shake * 6.0, cos(_age * TAU * 2.0) * 4.0), deg_to_rad(shake * 5.0), Vector2.ONE)
+		var shake := 0.0 if Spring.reduced else sin(_age * TAU * 2.0)
+		var lift := 0.0 if Spring.reduced else cos(_age * TAU * 2.0) * 4.0
+		draw_set_transform(c + Vector2(shake * 6.0, lift), deg_to_rad(shake * 5.0), Vector2.ONE)
 		draw_texture_rect(_hat, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1, 1, 1, a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

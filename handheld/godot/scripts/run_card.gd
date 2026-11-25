@@ -70,7 +70,7 @@ static func data(r: Dictionary) -> Dictionary:
 				x = y
 		if x:
 			var c := Game.character(int(x.get("opponent", -1)))
-			duels.append({"name": str(c.get("name", "Unknown duelist")), "sprite": str(c.get("sprite", "")), "won": bool(x.get("won", false)), "lp": int(x.get("lp_after_healing", 0))})
+			duels.append({"name": DisplayNames.of(str(c.get("name", "Unknown duelist"))), "sprite": str(c.get("sprite", "")), "won": bool(x.get("won", false)), "lp": int(x.get("lp_after_healing", 0))})
 		else:
 			duels.append({"missing": i < played})
 	var lost = null
@@ -85,11 +85,16 @@ static func data(r: Dictionary) -> Dictionary:
 			if not counts.has(id):
 				order.append(id)
 			counts[id] = counts.get(id, 0) + 1
-	var relics: Array = order.map(func(id): return {"key": id, "count": counts[id]})
+	# Boss rewards record their cursed picks; older runs only have the cursed_ prefix to go on.
+	var cursed: Array = (r.get("cursed_artifacts") if r.get("cursed_artifacts") is Array else []).duplicate()
+	var relics: Array = order.map(func(id): return {"key": id, "count": counts[id], "cursed": id in cursed or str(id).begins_with("cursed_")})
+	# Only the curses of the duel that ended the run (the loss, or the final win).
+	var last_curses: Array = latest[-1].get("curses", []) if not latest.is_empty() and latest[-1].get("curses") is Array else []
+	var curses: Array = Curses.stacks(last_curses)
 	var s: Dictionary = r.get("stats") if r.get("stats") is Dictionary else {}
 	var stats := [["DAMAGE DEALT", s.get("damage_dealt")], ["ATTACKS", s.get("attacks_declared")], ["SUMMONS", s.get("monsters_summoned")], ["ACTIVATIONS", s.get("cards_activated")], ["BOSSES", s.get("bosses_defeated")], ["PACKS", s.get("packs_bought")], ["COINS EARNED", s.get("coins_earned")], ["COINS SPENT", s.get("coins_spent")], ["COINS LEFT", r.get("gold")]].map(func(p): return [p[0], _count(p[1])])
 	var c := Game.character(int(r.get("character", -1)))
-	var out := {"won": won, "level": level, "name": str(c.get("name", "")), "sprite": str(c.get("sprite", "")), "victories": int(r.get("round", 0)), "run_length": run_length, "duels": duels, "relics": relics, "stats": stats,
+	var out := {"won": won, "level": level, "name": DisplayNames.of(str(c.get("name", ""))), "sprite": str(c.get("sprite", "")), "victories": int(r.get("round", 0)), "run_length": run_length, "duels": duels, "relics": relics, "curses": curses, "stats": stats,
 		"record": "DUEL RECORD · LOOP %d" % loop if loop > 1 else "DUEL RECORD", "footer_left": _when(r), "footer_right": "YGO ROGUE DUELIST · v" + Game.version(), "eyebrow": "", "subtitle": ""}
 	if won:
 		if s.get("damage_taken") != null and int(s.damage_taken) == 0:
@@ -113,7 +118,7 @@ static func data(r: Dictionary) -> Dictionary:
 		var opp := Game.character(int(lost.get("opponent", -1))) if lost else {}
 		out.outcome = {"lead": lead, "card_name": str(killer.get("name", "")) if at > 0 else "", "card": int(killer.get("id", 0)) if at > 0 else 0,
 			"amount": _count(loss.get("damage")) if (loss.get("damage") is float or loss.get("damage") is int) and loss.damage > 0 else "",
-			"detail": "Duel %d · %s" % [int(lost.duel), str(opp.get("name", "Unknown duelist"))] if lost else "Duel %d" % lost_duel}
+			"detail": "Duel %d · %s" % [int(lost.duel), DisplayNames.of(str(opp.get("name", "Unknown duelist")))] if lost else "Duel %d" % lost_duel}
 	return out
 
 static func _extra(id: int) -> bool:
