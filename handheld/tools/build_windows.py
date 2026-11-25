@@ -287,6 +287,11 @@ def main() -> None:
     sources['tools/hydra/package.json'] = HYDRA / 'package.json'
     sources['tools/hydra/package-lock.json'] = HYDRA / 'package-lock.json'
     sources['icon.ico'] = REPO / 'handheld/godot/icon.ico'  # the shortcuts' icon (deploy_ally.py), next to the exe
+    # The Hydra library tile's picture, next to the exe like icon.ico.
+    sources['ygo-rogue-icon-pixel.png'] = ally / 'ygo-rogue-icon-pixel.png'
+    # The bundled fonts' SIL Open Font License texts (licenses\fonts\, listed in manifest.json).
+    for lic in sorted((REPO / 'handheld/godot/fonts').glob('*-OFL.txt')):
+        sources[f'licenses/fonts/{lic.name}'] = lic
     helpers = sorted(sources)
     for rel in helpers:
         place(sources[rel], out / rel)
