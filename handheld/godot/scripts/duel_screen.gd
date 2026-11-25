@@ -221,7 +221,7 @@ func _set_shown(v: float) -> void:
 	lp_bar.position.y = lerpf(-90.0, 0.0, v)
 	board.modulate.a = clampf(v * 1.4, 0.0, 1.0)
 	board.scale = Vector2.ONE * lerpf(0.92, 1.0, clampf(v, 0.0, 1.0))
-	board.pivot_offset = Vector2(1171, 460)
+	board.pivot_offset = DuelBoard.CENTER
 
 func _process(dt: float) -> void:
 	_t += dt

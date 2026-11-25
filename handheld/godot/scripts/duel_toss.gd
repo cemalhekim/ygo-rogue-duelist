@@ -53,6 +53,8 @@ func _init(owner: DuelScreen, cue: Dictionary) -> void:
 	var w := maxf(results.size() * (SIZE + 40.0) + 80.0, 480.0)
 	super(DuelWheel.panel_size() + Vector2(60, 0) if wheel else Vector2(w, SIZE + 150.0), "")
 	card.position = (CENTER - card.size / 2.0).round()
+	# Never over the opponent's hand (its fan ends at ENEMY_CENTER.y + ENEMY_H / 2).
+	card.position.y = maxf(card.position.y, DuelHand.ENEMY_CENTER.y + DuelHand.ENEMY_H / 2.0 + UIKit.PX)
 	_rolling = 0.65 + randf() * 0.5
 	_landing = 0.52 + randf() * 0.24
 	for r in results:

@@ -77,6 +77,11 @@ func _moved() -> void:
 		var r: Rect2 = t.rect
 		var d := r.get_center() - _from
 		_tip.target = _from + d.normalized() * maxf(0.0, d.length() - minf(r.size.x, r.size.y) * 0.35)
+		if t.kind == "direct":
+			# A direct attack stops at the face's frame (its focus frame's reach outside), never over the face.
+			var half := r.size / 2.0 + Vector2.ONE * UIKit.FOCUS_REACH
+			var k := minf(half.x / maxf(absf(d.x), 0.001), half.y / maxf(absf(d.y), 0.001))
+			_tip.target = r.get_center() - d * minf(k, 1.0)
 	if t.kind == "monster":
 		show_detail(t.card, DuelSession.face_up(screen.session.at(int(t.card.get("controller", 1)), DuelSession.MZONE, int(t.card.get("sequence", 0)))))
 	else:
@@ -150,7 +155,9 @@ func _draw() -> void:
 	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
 	var tf := UIKit.font("text")
 	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-	UIKit.draw_block(self, tf, Rect2(STRIP.end.x - 426, STRIP.position.y + 3, 416, STRIP.size.y - 6), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	# The status under columns 8-9 only (the arrow crosses columns 3-7), two lines of 22 in the strip's full height.
+	var sx := DuelBoard.cell(8, 3).position.x
+	UIKit.draw_block(self, tf, Rect2(sx, STRIP.position.y, STRIP.end.x - 6 - sx, STRIP.size.y), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for i in targets.size():
 		if targets[i].kind != "choose":
 			draw_rim(targets[i].rect)

@@ -13,6 +13,10 @@ const GAP_X := 22.0
 ## Top of each of the five rows; row 3 is the thin phase row.
 const ROW_Y := [148.0, 286.0, 424.0, 474.0, 612.0]
 const PHASE_ROW_H := 44.0
+## The mat's centre (columns 1-9, rows 1-5): every effect, dialog and the shake pivot derive from it.
+static var CENTER := Vector2(COL0 + (9 * CELL.x + 8 * GAP_X) / 2.0, (ROW_Y[0] + ROW_Y[4] + CELL.y) / 2.0)
+## The centre of your two rows (Monster and Spell & Trap Zones).
+static var OWN_CENTER := Vector2(CENTER.x, (ROW_Y[3] + ROW_Y[4] + CELL.y) / 2.0)
 ## Phase pill label: Pixelify at 22 has a 14-px cap (7 font pixels of 2 px); padding above and below it.
 const PILL_CAP := 14.0
 const PILL_PAD := 7.0

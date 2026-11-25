@@ -10,7 +10,7 @@ extends JuiceFx
 ## rings, shake and voice lines around it are DuelJuice's.
 
 const WORDS := ["OVERKILL", "BRUTAL", "SAVAGE", "DEVASTATING", "ANNIHILATION", "CATACLYSM", "APOCALYPSE", "GODLIKE"]
-const CENTER := Vector2(1171, 648)
+static var CENTER := DuelBoard.OWN_CENTER
 ## web .fx-banner.lv<n> colours: [[stop, colour], …] for the gradient words (lv3+), the flat colour below.
 const FLAT := ["fff2c4", "ffd27a", "ff9a3d"]
 const GRADIENTS := {
@@ -132,7 +132,7 @@ func _process(dt: float) -> void:
 	for n in _halves:
 		n.queue_redraw()
 
-func _plate() -> GradientTexture2D:
+func _plate() -> Texture2D:
 	var key := "perfect" if level < 0 else "violet" if level in [5, 7] else "fire"
 	if not _plates.has(key):
 		match key:

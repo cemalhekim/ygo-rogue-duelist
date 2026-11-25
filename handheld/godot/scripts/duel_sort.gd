@@ -20,7 +20,7 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 		order.append(i)
 	var w := maxf(cards.size() * (TILE.x + GAP) - GAP + 120.0, 760.0)
 	super(owner, prompt, prompt_info, Vector2(minf(w, 1480.0), 470), "Resolve effect")
-	card.position = Vector2(clampf(1190 - card.size.x / 2.0, 410.0, 1910.0 - card.size.x), 462 - card.size.y / 2.0)
+	card.position = Vector2(clampf(DuelBoard.CENTER.x - card.size.x / 2.0, 410.0, 1910.0 - card.size.x), DuelBoard.CENTER.y - card.size.y / 2.0)
 	_moved()
 
 func _cards() -> Array:

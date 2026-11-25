@@ -17,7 +17,7 @@ const MODES := ["sometimes", "never", "always"]
 const WORDS := {"sometimes": "Auto", "never": "Off", "always": "On"}
 const TITLES := {"sometimes": "Chain sometimes", "never": "No chain", "always": "Chain"}
 const HOLD_MS := 300
-const BOX := Rect2(1766, 612, 140, 132)
+static var BOX := DuelBoard.cell(9, 5)
 
 ## web chainMode: Auto by default (controls §2), kept while the game runs.
 static var mode := "sometimes"

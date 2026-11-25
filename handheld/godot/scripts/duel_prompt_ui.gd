@@ -8,8 +8,8 @@ extends Modal
 
 signal answer(response: Dictionary)
 
-## The strip over the phase row, from the mat's first column to its last.
-const STRIP := Rect2(470, 418, 1436, 56)
+## The strip over the phase row, from the mat's first column to its last (6 px above and below the 44-px row).
+static var STRIP := Rect2(DuelBoard.COL0, DuelBoard.ROW_Y[2] - 6.0, DuelBoard.cell(9, 3).end.x - DuelBoard.COL0, DuelBoard.PHASE_ROW_H + 12.0)
 ## Gold is the focus frame's alone (controller ruling): a legal choice carries a cyan-white rim (the web's .selectable
 ## glow in another hue), a chosen one a green check and a green inner border.
 const RIM := UIKit.LIT

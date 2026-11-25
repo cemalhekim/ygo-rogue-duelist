@@ -55,7 +55,7 @@ func _draw() -> void:
 		if scene:
 			var still := Backend.texture(DuelLook.scene_image(str(DuelLook.opponent().get("name", ""))))
 			if still:
-				var c := Vector2(1190, 462)
+				var c := DuelBoard.CENTER
 				var side := 2.0 * maxf(maxf(c.x - 460.0, 1920.0 - c.x), maxf(c.y, 1080.0 - c.y))
 				UIKit.draw_clipped(self, still, Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), Rect2(460, 0, 1460, 1080))
 		UIKit.draw_fade(self, Rect2(0, 0, 1920, 1080), Color("031017aa"))

@@ -37,7 +37,7 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 	# A number prompt the web shows without a line of text starts its grid right under the heading.
 	_top = 104.0 if t == DuelActions.M_ANN_NUMBER and str(prompt_info.get("notice", "")) == "" else 200.0
 	super(owner, prompt, prompt_info, Vector2(maxf(w, 700.0), _top + 30 + rows * (TILE.y + GAP) + 40), "Resolve effect")
-	card.position = Vector2(clampf(1190 - card.size.x / 2.0, 410.0, 1910.0 - card.size.x), clampf(462 - card.size.y / 2.0, 70.0, 990.0 - card.size.y))
+	card.position = Vector2(clampf(DuelBoard.CENTER.x - card.size.x / 2.0, 410.0, 1910.0 - card.size.x), clampf(DuelBoard.CENTER.y - card.size.y / 2.0, 70.0, 990.0 - card.size.y))
 	show_effect()
 	_refresh()
 

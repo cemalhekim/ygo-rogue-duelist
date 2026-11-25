@@ -5,7 +5,7 @@ extends Control
 ## attacker to its target, and the chain panel (card picture, "⛓ Chain n", its name and stage). Every piece fades on
 ## its own clock; nothing here waits on the duel.
 
-const FIELD_CENTER := Vector2(1171, 462)
+static var FIELD_CENTER := DuelBoard.CENTER
 
 ## {text, turn, life, age}
 var _banner: Dictionary = {}
