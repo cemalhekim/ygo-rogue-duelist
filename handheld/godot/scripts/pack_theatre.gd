@@ -134,6 +134,7 @@ func _open(instant: bool = false) -> void:
 	# Reveal all is there from the tear on, so A always has a focused target.
 	focus = "skip"
 	action.text = "Reveal all"
+	action.tint = Color(0, 0, 0, 0)
 	action.visible = true
 	_refresh()
 	if instant:
@@ -191,6 +192,7 @@ func _reveal_one(quiet: bool = false) -> void:
 	if revealed == pulls.size():
 		state = "revealed"
 		action.text = "Next pack" if index + 1 < packs.size() else "Continue"
+		action.tint = Color(0, 0, 0, 0)
 		focus = "next"
 	_refresh()
 
@@ -234,6 +236,8 @@ func _open_all() -> void:
 	index = packs.size() - 1
 	state = "summary"
 	action.text = "Continue"
+	# The summary's one way on is its primary (coral).
+	action.tint = UIKit.PRIMARY
 	action.visible = true
 	focus = "next"
 	if ultra:

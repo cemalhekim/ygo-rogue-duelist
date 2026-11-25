@@ -18,6 +18,10 @@ const MUTED := Color("9fb4bf")
 ## Primary action (OPEN PACK, START RUN, START DUEL, BUY …): a strong coral red, never gold.
 const PRIMARY := Color("cf4a3c")
 const PRIMARY_EDGE := Color("ff8a72")
+## An action key beside the screen's primary (BUY next to the shop's Next duel): a raised panel with the primary's edge,
+## so one filled coral key per screen remains.
+const ACT := PANEL_HI
+const ACT_EDGE := PRIMARY_EDGE
 ## The current one of a group: selected tab, current phase, chosen option.
 const CURRENT := Color("2f9fb3")
 const CURRENT_EDGE := Color("8fe6f2")
