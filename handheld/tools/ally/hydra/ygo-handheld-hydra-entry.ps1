@@ -1,7 +1,9 @@
-# Hydra Launcher library entry for the handheld build (custom game "Yu-Gi-Oh! Rogue Duelist (Handheld)", the web
+# Hydra Launcher library entry for the handheld build (custom game "Yu-Gi-Oh! Rogue Duelist", the web
 # version's artwork). Run it with Hydra CLOSED: it refuses while any Hydra process runs and never closes Hydra itself.
 #   powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1            add or correct the entry
 #   powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1 -Remove    take it out again
+#   powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1 -RemoveKey custom:<uuid>
+#                                  remove another custom entry by its exact key (library records only, no files)
 #   powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1 -Show [-Keys custom:<id>,…]
 #                                                                       print only those records (default: this entry)
 #   powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1 -PruneBackups
@@ -9,7 +11,7 @@
 # Adding and removing first copy %APPDATA%\hydralauncher\hydra-db to hydra-db.bak-ygohandheld-<timestamp>; nothing is
 # deleted unless -PruneBackups is given, and that only touches backups with this tool's name. Undo: close Hydra, rename
 # hydra-db, copy a backup folder back as hydra-db (or run -Remove). -DbPath works on a copy of the database instead.
-param([switch]$Remove, [switch]$Show, [switch]$PruneBackups, [string[]]$Keys = @(), [string]$DbPath = '')
+param([switch]$Remove, [string]$RemoveKey = '', [switch]$Show, [switch]$PruneBackups, [string[]]$Keys = @(), [string]$DbPath = '')
 $ErrorActionPreference = 'Stop'
 # powershell -File passes "-Keys a,b" as one string.
 $Keys = @($Keys | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -39,7 +41,7 @@ if ($Show) {
 	& $node $tool show $DbPath @Keys
 	exit $LASTEXITCODE
 }
-if (-not $Remove) {
+if (-not $Remove -and -not $RemoveKey) {
 	foreach ($p in @($exe, "$art\ygo-rogue-cover.png")) {
 		if (-not (Test-Path -LiteralPath $p)) { Write-Host "missing: $p"; exit 1 }
 	}
@@ -47,6 +49,6 @@ if (-not $Remove) {
 $backup = "$DbPath.bak-ygohandheld-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 Copy-Item -LiteralPath $DbPath -Destination $backup -Recurse
 Write-Host "backup: $backup ($(@(& $backups).Count) backups of this tool; -PruneBackups keeps the newest three)"
-if ($Remove) { & $node $tool remove $DbPath } else { & $node $tool add $DbPath $exe $art }
+if ($RemoveKey) { & $node $tool removekey $DbPath $RemoveKey } elseif ($Remove) { & $node $tool remove $DbPath } else { & $node $tool add $DbPath $exe $art }
 if ($LASTEXITCODE -ne 0) { Write-Host "failed (exit $LASTEXITCODE); the backup is $backup"; exit $LASTEXITCODE }
 Write-Host 'done: start Hydra Launcher again.'

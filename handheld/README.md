@@ -85,7 +85,7 @@ the manifest and sends only new or changed files (one tar.gz over scp, unpacked 
 the Ally's `manifest.json` is replaced); files of the previous build that are gone are removed, nothing else is deleted.
 The first deploy and `--verify` hash every file on the Ally instead of trusting its manifest, so files copied there by
 other means are not sent again. `--dry-run` only lists what would be sent. It refuses to run while the game is open, and
-keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist (Handheld)". SSH target: `--host cemal@100.92.201.75`.
+keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist". SSH target: `--host cemal@100.92.201.75`.
 
 The game starts full screen (project setting), uses the Ally's controller through Windows (XInput) and plays sound
 through the default audio driver (WASAPI). The exe carries the game's icon and version (export preset, written by
@@ -128,8 +128,7 @@ A probe run on the device: write an env file with `YGO_SAVES=<fresh folder>` and
 
 ### Hydra Launcher entry
 
-`C:\Tools\ygo-handheld-hydra-entry.ps1` (put there by every deploy) adds the custom game "Yu-Gi-Oh! Rogue Duelist
-(Handheld)" pointing at `C:\Games\YGO Handheld\YGO Handheld.exe`, with the artwork of the web version's entry
+`C:\Tools\ygo-handheld-hydra-entry.ps1` (put there by every deploy) adds the custom game "Yu-Gi-Oh! Rogue Duelist" pointing at `C:\Games\YGO Handheld\YGO Handheld.exe`, with the artwork of the web version's entry
 (`%APPDATA%\hydralauncher\Assets\custom-games\ygo-rogue-*.png`). Quit Hydra first (tray icon > Quit), then:
 
 ```
@@ -146,6 +145,7 @@ back. Running it again corrects the same entry (play time kept). Over SSH from t
 - `-Show [-Keys custom:<id>,…]` prints only the named records of those two sublevels (default: this entry); schema
   checks are done this way on the device, never by copying the database elsewhere (it holds account data).
 - `-Remove` takes the entry out again (with a backup first).
+- `-RemoveKey custom:<uuid>` removes another custom entry by its exact key from `games`, `gameShopAssets` and (if a record with that key exists) `downloads`; artwork and game files are never touched.
 - Undo by hand: quit Hydra, rename `hydra-db`, copy a `hydra-db.bak-ygohandheld-<timestamp>` folder back as `hydra-db`.
 - Backups are never deleted automatically; `-PruneBackups` deletes this tool's own backups except the newest three.
 - `-DbPath <copy of hydra-db>` works on a copy.

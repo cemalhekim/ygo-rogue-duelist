@@ -9,7 +9,7 @@ again. The changed files travel as one tar.gz (scp), are unpacked into C:\\Games
 SHA-256 there, and only then the Ally's manifest is replaced. Files of the previous deploy that the new build no longer
 has are removed; nothing else on the Ally is deleted. Saves live in %APPDATA%\\Godot\\app_userdata\\YGO Rogue Duelist
 Handheld (Godot's user data folder), which a deploy never touches. The deploy refuses to run while the game, or a node/python it started from runtime\\, runs.
-It also keeps a Start menu and a Desktop shortcut to the game. Safe to run again at any time.
+It also keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist" to the game (and removes the old "... (Handheld)" ones). Safe to run again at any time.
 """
 from __future__ import annotations
 
@@ -26,7 +26,8 @@ from pathlib import Path
 DEFAULT_STAGING = Path.home() / 'Workspace/Personal/_build/ygo-handheld-win'
 DEFAULT_HOST = 'cemal@100.92.201.75'
 ROOT = r'C:\Games\YGO Handheld'
-SHORTCUT = 'YGO Rogue Duelist (Handheld)'
+SHORTCUT = 'YGO Rogue Duelist'
+OLD_SHORTCUT = 'YGO Rogue Duelist (Handheld)'  # created by earlier deploys; removed now
 # The game, or a host/campaign process it started (runtime\\node, runtime\\python), still running from the install folder.
 RUNNING = f"""
 (Get-CimInstance Win32_Process | Where-Object {{ $_.ExecutablePath -like '{ROOT}\\*' -and $_.Name -in @('YGO Handheld.exe','node.exe','python.exe','pythonw.exe') }} | ForEach-Object {{ "$($_.Name) $($_.ProcessId)" }}) -join ', '
@@ -152,6 +153,8 @@ if(Test-Path -LiteralPath $hydra){{
 $target='{ROOT}\\{exe}'
 $shell=New-Object -ComObject WScript.Shell
 foreach($dir in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Desktop'))){{
+ $old=Join-Path $dir '{OLD_SHORTCUT}.lnk'
+ if(Test-Path -LiteralPath $old){{ Remove-Item -LiteralPath $old -Force; "old shortcut removed: $old" }}
  $lnk=Join-Path $dir '{SHORTCUT}.lnk'
  $s=$shell.CreateShortcut($lnk)
  if($s.TargetPath -ne $target -or $s.WorkingDirectory -ne '{ROOT}'){{
