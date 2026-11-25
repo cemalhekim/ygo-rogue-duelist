@@ -8,8 +8,9 @@ images.ygoprodeck.com URLs in android/web/content.json).
 
 Every card whose `image` points at images.ygoprodeck.com is resized to 600 px wide (Lanczos, height by its aspect)
 and saved as JPEG quality 88. Custom cards and tokens (local assets/cards/ images) keep the game's own scan.
-- Up to date outputs are skipped: handheld/assets/cards-hd/_manifest.json records each output's source size and mtime
-  and the build settings; a card is rebuilt when its cached scan or the settings changed.
+- Up to date outputs are skipped: a manifest next to the cache (<cache>/../cards-hd-manifest.json, this machine's tool
+  state, not in the repo) records each output's source size and mtime and the build settings; a card is rebuilt when
+  its cached scan or the settings changed.
 - Cards whose cached scan is missing, listed in _failed.json or unreadable (corrupt) are skipped and reported.
 - Outputs for ids no longer in content.json are moved (not deleted) to <cache>/../cards-hd-stale/.
 
@@ -37,7 +38,7 @@ def main() -> None:
     failed = {str(x) for x in json.loads(failed_file.read_text())} if failed_file.exists() else set()
     out_dir = REPO / "handheld/assets/cards-hd"
     out_dir.mkdir(parents=True, exist_ok=True)
-    manifest_file = out_dir / "_manifest.json"
+    manifest_file = a.cache.parent / "cards-hd-manifest.json"
     manifest = json.loads(manifest_file.read_text()) if manifest_file.exists() else {}
     built = kept = 0
     missing: list[str] = []

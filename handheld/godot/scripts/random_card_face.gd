@@ -7,9 +7,11 @@ extends Node
 ## (RandomCardPaint). Every screen gets it through Game.card_image(): the picture is served by Backend.texture() under
 ## its own path ("random-cards/<id>.png"), so all screens switch at once.
 ##
-## A composed picture is saved to a disk cache (user://random-faces/<id>-<data hash>.jpg) and served like a scan by the
-## card cache (CardCache: one texture per path, in its memory budget, reloaded from the disk cache when it comes back;
-## a transparent placeholder until it is there: never the back face-up, never another card's art). Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
+## A composed picture is saved to a disk cache (FaceDisk: under the saves root, named by the composer version and the
+## card's data) and served like a scan by the card cache (CardCache: one texture per path, in its memory budget,
+## reloaded from the disk cache when it comes back; a transparent placeholder until it is there: never the back
+## face-up, never another card's art). A card that cannot be made after RETRIES attempts shows its art donor's scan
+## (or the card back) with one warning. Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
 ## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The scan work
 ## (decoding the 600x875 scans, blits and fills, ~7 ms a card) runs on a worker thread, one card at a time; the text
 ## is drawn into a SubViewport and read back after that frame. Pictures stay for the run (Game.sync_random clears them
@@ -34,8 +36,8 @@ const DONOR_CACHE := 24
 ## Attempts at a card whose picture failed before it keeps its fallback.
 const RETRIES := 3
 
-const DIR := "user://random-faces"
-## id -> {sig: String, done: bool}: done once the picture of that data is in the disk cache
+## id -> {sig: String, done: bool, failed: bool}: done once the picture of that data is in the disk cache; failed once
+## RETRIES attempts at it failed (its fallback shows)
 var _faces := {}
 var _queue: Array[int] = []
 var _images := {}
@@ -44,10 +46,11 @@ var _generation := 0
 var _in_flight := 0
 var _failures := {}
 var _orb_mask: Image
-## The card whose scan work runs on the worker thread: {id, f, card, generation, task, base, scan}. While it runs, only
-## that thread touches _images and _orb_mask.
+## The card whose scan work runs on the worker thread: {id, f, card, generation, base, scan} (the worker's until
+## _job_task is done). While it runs, only that thread touches _images and _orb_mask.
 var _job := {}
-## Finished pictures being saved to the disk cache on workers: [{id, f, generation, task, img, file}].
+var _job_task := -1
+## Finished pictures being saved to the disk cache on workers: [{task, id, f, generation, save: FaceDisk.job()}].
 var _saves: Array = []
 
 static func path_of(id: int) -> String:
@@ -59,11 +62,13 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 	var sig := _signature(card)
 	var f = _faces.get(id)
 	if f == null:
-		f = {"sig": "", "done": false}
+		f = {"sig": "", "done": false, "failed": false}
 		_faces[id] = f
-	if f.sig != sig and int(_failures.get(id, 0)) < RETRIES:
+	if f.sig != sig:
 		f.sig = sig
-		f.done = FileAccess.file_exists(_file(id, sig))
+		f.failed = false
+		_failures.erase(id)
+		f.done = FaceDisk.valid(FaceDisk.file(id, sig))
 		_queue.erase(id)
 		if f.done:
 			pass
@@ -71,7 +76,7 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 			_queue.append(id)
 		else:
 			_queue.push_front(id)
-	elif not ahead and not f.done and _queue.has(id) and _queue[0] != id:
+	elif not ahead and not f.done and not f.failed and _queue.has(id) and _queue[0] != id:
 		_queue.erase(id)
 		_queue.push_front(id)
 	return path_of(id)
@@ -79,23 +84,44 @@ func face_path(id: int, card: Dictionary, ahead: bool = false) -> String:
 ## The disk cache file of the card's current picture, "" while it is not made.
 func disk_file(id: int) -> String:
 	var f = _faces.get(id)
-	return _file(id, f.sig) if f != null and f.done and f.sig != "" else ""
+	return FaceDisk.file(id, f.sig) if f != null and f.done and f.sig != "" else ""
 
-static func _file(id: int, sig: String) -> String:
-	return "%s/%d-%s.jpg" % [DIR, id, sig.md5_text().substr(0, 12)]
-
-## Whether the card's picture is made (a failed card counts as ready once it shows its fallback).
-func is_ready(id: int) -> bool:
+## The saved picture `file` of card `id` could not be read: it is deleted and the card made again (an attempt).
+func disk_failed(id: int, file: String) -> void:
+	FaceDisk.remove(file)
 	var f = _faces.get(id)
-	return f != null and f.done
+	if f != null and f.done and FaceDisk.file(id, f.sig) == file:
+		push_warning("Randomized card %d: its saved picture %s could not be read; made again" % [id, file.get_file()])
+		f.done = false
+		_failed(id, f, "its saved picture could not be read")
+
+## A card whose attempts all failed: {files: its fallback scans, why}; {} otherwise.
+func failure(id: int) -> Dictionary:
+	var f = _faces.get(id)
+	if f == null or not f.failed:
+		return {}
+	return {"files": _fallback_files(id), "why": "randomized card %d could not be made (%d attempts)" % [id, int(_failures.get(id, 0))]}
+
+func _fallback_files(id: int) -> Array:
+	var card := Game.card(id)
+	var art := int(card.get("randomized", {}).get("art_from", 0)) if card.get("randomized") is Dictionary else 0
+	return [Backend.asset(Game.scan_path(art)), Backend.asset("assets/cards/%d.jpg" % art)] if art > 0 else []
+
+## Keeps only the disk cache files of the run's randomized cards (called when they are known; earlier sessions' and
+## other runs' files go, and the folder stays bounded).
+func prune(cards: Array) -> void:
+	var keep := {}
+	for c in cards:
+		if c is Dictionary and c.get("randomized") is Dictionary:
+			keep[FaceDisk.file(int(c.id), _signature(c)).get_file()] = true
+	FaceDisk.prune(keep)
 
 ## Forgets every picture (a different run: its cards reuse the same ids, web clearRandomCards).
 func clear() -> void:
 	_wait_job()
 	_wait_saves()
 	Backend.cards.forget_faces()
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(DIR.path_join(f))
+	FaceDisk.prune({})
 	_faces.clear()
 	_queue.clear()
 	_images.clear()
@@ -107,14 +133,19 @@ func _signature(card: Dictionary) -> String:
 	return "%s|%s|%s|%s|%s|%s|%s|%s" % [card.get("name"), card.get("desc"), card.get("atk"), card.get("defense"),
 		card.get("level"), card.get("attribute"), r.get("art_from"), r.get("type_line")]
 
+## Probe fault hook: nothing is composed (the card cache's timeout shows the fallback).
+var hold := false
+
 func _process(_delta: float) -> void:
+	if hold:
+		return
 	for job in _saves.duplicate():
 		if WorkerThreadPool.is_task_completed(job.task):
 			WorkerThreadPool.wait_for_task_completion(job.task)
 			_saves.erase(job)
 			_saved(job)
 	if not _job.is_empty():
-		if not WorkerThreadPool.is_task_completed(_job.task):
+		if not WorkerThreadPool.is_task_completed(_job_task):
 			return
 		_finish(_wait_job())
 	if _queue.is_empty():
@@ -128,7 +159,7 @@ func _wait_job() -> Dictionary:
 	var job := _job
 	_job = {}
 	if not job.is_empty():
-		WorkerThreadPool.wait_for_task_completion(job.task)
+		WorkerThreadPool.wait_for_task_completion(_job_task)
 	return job
 
 func _wait_saves() -> void:
@@ -140,36 +171,34 @@ func _exit_tree() -> void:
 	_wait_job()
 	_wait_saves()
 
-## A finished picture (composed, or the fallback scan) goes to the disk cache on a worker.
+## A finished picture (composed, or the fallback scan) goes to the disk cache on a worker (FaceDisk.save).
 func _store(id: int, f: Dictionary, img: Image) -> void:
-	DirAccess.make_dir_recursive_absolute(DIR)
-	var job := {"id": id, "f": f, "generation": _generation, "img": img, "file": _file(id, f.sig)}
-	job.task = WorkerThreadPool.add_task(_save_work.bind(job), false, "randomized card face save")
-	_saves.append(job)
+	var save := FaceDisk.job(img, FaceDisk.file(id, f.sig))
+	var task := WorkerThreadPool.add_task(FaceDisk.save.bind(save), false, "randomized card face save")
+	_saves.append({"task": task, "id": id, "f": f, "sig": f.sig, "generation": _generation, "save": save})
 
-## Worker thread: saved as JPEG, then RGBA with mip levels for the upload.
-static func _save_work(job: Dictionary) -> void:
-	var img: Image = job.img
-	img.convert(Image.FORMAT_RGB8)
-	img.save_jpg(job.file, 0.92)
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-
-## Main thread: the picture is in the disk cache; shown at once where it is on screen.
+## Main thread: the picture is in the disk cache (shown at once where it is on screen), or its save failed (another
+## attempt).
 func _saved(job: Dictionary) -> void:
-	if job.generation != _generation or _faces.get(job.id) != job.f:
+	var f: Dictionary = job.f
+	if job.generation != _generation or _faces.get(job.id) != f or f.sig != job.sig:
 		return
-	job.f.done = true
-	Backend.cards.face_ready(path_of(job.id), job.img)
+	if not job.save.ok:
+		_failed(job.id, f, "its picture could not be saved")
+		return
+	f.done = true
+	Backend.cards.face_ready(path_of(job.id), job.save.img)
 
-## A failed attempt: the next request tries again (up to RETRIES); one warning per card.
+## A failed attempt: made again at once while attempts are left; after RETRIES the card shows its art donor's scan
+## (or the card back), with one warning.
 func _failed(id: int, f: Dictionary, why: String) -> void:
 	_failures[id] = int(_failures.get(id, 0)) + 1
-	f.sig = ""
-	if _failures[id] == 1:
-		push_warning("Randomized card %d: %s" % [id, why])
-	if _failures[id] >= RETRIES:
-		f.done = true
+	if _failures[id] < RETRIES:
+		_queue.erase(id)
+		_queue.push_front(id)
+		return
+	f.failed = true
+	Backend.cards.face_failed(path_of(id), _fallback_files(id), "randomized card %d: %s (%d attempts)" % [id, why, _failures[id]])
 
 ## Starts a card: its scan work goes to the worker thread (Images only; the card data and the donor pool are read
 ## here first).
@@ -185,7 +214,7 @@ func _start(id: int) -> void:
 		_real = Game.content.get("cards", []).filter(func(c): return float(c.id) < 100000000)
 	Game.scan_path(0)
 	var job := {"id": id, "f": f, "card": card, "generation": _generation, "base": null, "scan": null}
-	job.task = WorkerThreadPool.add_task(_work.bind(job), false, "randomized card face")
+	_job_task = WorkerThreadPool.add_task(_work.bind(job), false, "randomized card face")
 	_job = job
 
 ## Worker thread: the scan-built part, or (no donor frame) the art donor's scan as the fallback.
@@ -206,11 +235,11 @@ func _finish(job: Dictionary) -> void:
 	var base: Image = job.base
 	if base == null:
 		# No donor frame for this card (web: a failed drawing keeps the art donor's scan).
-		var sig: String = f.sig
-		_failed(id, f, "no frame donor, showing its art donor's scan")
 		if job.scan:
-			f.sig = sig
+			push_warning("Randomized card %d: no frame donor, showing its art donor's scan" % id)
 			_store(id, f, job.scan)
+		else:
+			_failed(id, f, "no frame donor and no art donor scan")
 		return
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)

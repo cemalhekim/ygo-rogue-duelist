@@ -97,7 +97,8 @@ func _saves_dir() -> String:
 	return OS.get_user_data_dir().path_join("saves")
 
 func _process(_delta: float) -> void:
-	cards.tick(get_tree())
+	if not _stopping:
+		cards.tick(get_tree())
 	if not ready_ok:
 		return
 	_peer.poll()

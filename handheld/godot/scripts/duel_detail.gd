@@ -21,8 +21,8 @@ var shown: Dictionary = {}
 ## True when the card text was cut and X shows the rest.
 var truncated := false
 var _card: Dictionary = {}
-## Pictures drawn by path (the sources' card art), held while this panel lives (the card cache may drop what nobody
-## holds).
+## Pictures drawn by path (the shown card's sources' art), held while that card is shown (the card cache may drop
+## what nobody holds).
 var _held := {}
 var _art: Texture2D
 var _icons: Array = []
@@ -49,6 +49,7 @@ func show_card(what: Dictionary) -> void:
 	forecast = {}
 	_summoned = ""
 	_sources = []
+	_held.clear()
 	var code := int(what.get("code", 0))
 	_card = Game.card(code) if code > 0 and not what.get("hidden", false) else {}
 	var back := str(what.get("back", DuelLook.CARD_BACK))

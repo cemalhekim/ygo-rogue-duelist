@@ -21,6 +21,8 @@ var copies := {}
 ## Stack Duplicate Cards: the pool indices each shown representative stands for (in the editor's order).
 var members := {}
 var page := 0
+## The direction the pages were last turned (+1 forward): the next page that way is loaded ahead.
+var _travel := 1
 var tiles := {}
 ## The card area under the heading: it clips the tiles, so a page turn never draws over the panel edge or the other
 ## pane.
@@ -148,13 +150,13 @@ func _layout(slide: int = 0, arrivals: Array = []) -> void:
 		t.mark = DeckRules.mark(r, int(p[i]))
 		t.copies = int(copies.get(i, 1))
 		t.focused = k == focus and active
-	# The neighbouring pages' pictures load ahead (a page turn shows them at once).
-	var ahead: Array = []
-	for n in [page + 1, page - 1]:
-		if n >= 0 and n < pages():
-			for i in items.slice(n * per_page(), (n + 1) * per_page()):
-				ahead.append(p[int(i)])
-	Game.prefetch_cards(ahead)
+	# The next page in the direction of travel loads ahead (a page turn shows it at once; both neighbours would not fit
+	# beside this page in the card cache's budget).
+	if slide != 0:
+		_travel = signi(slide)
+	var n := page + _travel
+	if n >= 0 and n < pages():
+		Game.prefetch_cards(items.slice(n * per_page(), (n + 1) * per_page()).map(func(i): return p[int(i)]))
 	queue_redraw()
 
 func set_focus(k: int, visible_frame: bool = true) -> void:

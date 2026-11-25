@@ -79,9 +79,14 @@ func command(action: String, value: Variant = null, refusable: bool = false) -> 
 ## can be taught them (DuelSession, web prepareEngine). A different run's cards are dropped first.
 var random_cards: Array = []
 var _random_key := ""
+var _faces_pruned := false
 
 func sync_random() -> void:
 	var wanted := str(state.get("randomCards")) if state.get("randomCards") != null else ""
+	if wanted == "" and not _faces_pruned:
+		# No randomized cards in this run: earlier sessions' composed pictures go (FaceDisk).
+		_faces_pruned = true
+		faces().prune([])
 	if wanted == _random_key:
 		return
 	if wanted.split(":")[0] != _random_key.split(":")[0] or wanted == "":
@@ -102,6 +107,9 @@ func sync_random() -> void:
 			_card_by_id[int(x.card.id)] = x.card
 			_card_by_name[str(x.card.name)] = x.card
 	_random_key = str(result.get("key", wanted))
+	# The disk cache keeps only this run's composed pictures.
+	_faces_pruned = true
+	faces().prune(random_cards.map(func(x): return x.card))
 
 func _drop_random() -> void:
 	for x in random_cards:
