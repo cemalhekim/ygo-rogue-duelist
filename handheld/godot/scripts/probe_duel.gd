@@ -343,6 +343,9 @@ func _watch_tosses(screen: DuelScreen, running: Array) -> void:
 ## cpu-flight (the opponent's card moving), draw, destroy-flight (a destroyed card on its way to the Graveyard), lp,
 ## attack, turn. 90 s at most.
 func _until(screen: DuelScreen, what: String) -> void:
+	if ProbeJuice.handles(what):
+		await ProbeJuice.until(screen, what, tree)
+		return
 	var hit := [false]
 	var watch := func(cue: Dictionary):
 		var kind := str(cue.get("kind", ""))

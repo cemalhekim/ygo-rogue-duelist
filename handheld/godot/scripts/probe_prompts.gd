@@ -5,7 +5,9 @@ extends RefCounted
 ##   duel:deal=<draws>|<filler>|<their codes>[|<extra>]  debug only, answers not saved: a duel whose Deck is the
 ##                       filler code with the listed codes on top in draw order (the engine draws from the top and
 ##                       does not shuffle a debug Deck), the opponent's Deck cycling through their codes, your Extra Deck
-##                       the listed codes
+##                       the listed codes; a fifth part "<your LP>,<their LP>[,<deck size>[,<LP high>]]" starts the
+##                       duel at those LP with a Deck of that size, and sets the most LP either side has had (the Low LP
+##                       Warning's reference) to <LP high>
 ##   duel:do=<label>     answers your prompt with the engine's choice whose label starts with <label> (set-up moves:
 ##                       "Summon · Celtic Guardian", "Set · Trap Hole", "End turn"), through the duel loop
 ##   duel:send=<label>   the same as do, without waiting for the answer to play out (the duel runs on while the
@@ -44,8 +46,10 @@ func run(what: String) -> void:
 		var parts := arg.split("|")
 		var draws := _codes(parts[0])
 		var filler := int(parts[1])
+		var setup := _codes(parts[4]) if parts.size() > 4 else []
+		var size: int = setup[2] if setup.size() > 2 else 40
 		var deck: Array = []
-		for i in 40 - draws.size():
+		for i in size - draws.size():
 			deck.append(filler)
 		for i in range(draws.size() - 1, -1, -1):
 			deck.append(draws[i])
@@ -53,9 +57,9 @@ func run(what: String) -> void:
 		var theirs: Array = []
 		for i in 40:
 			theirs.append(other[i % other.size()])
-		var extra := _codes(parts[3]) if parts.size() > 3 else []
+		var extra := _codes(parts[3]) if parts.size() > 3 and parts[3] != "" else []
 		await Backend.duel("destroy")
-		var s = await Backend.duel("start", [deck, theirs, 8000, 8000, 5, 1234, extra, [], "", 5])
+		var s = await Backend.duel("start", [deck, theirs, setup[0] if setup.size() > 0 else 8000, setup[1] if setup.size() > 1 else 8000, 5, 1234, extra, [], "", 5])
 		if not s is Dictionary:
 			push_error("probe: debug duel did not start: " + Backend.last_error)
 			return
@@ -66,6 +70,8 @@ func run(what: String) -> void:
 		await session._read_extras()
 		screen.sync()
 		await flow.restart()
+		if setup.size() > 3:
+			screen.motion.juice.danger.top = [float(setup[3]), float(setup[3])]
 		print("probe: dealt ", session.hand(0).map(func(c): return Game.card(int(c.get("code", 0))).get("name", "")))
 	elif what == "untilwindow":
 		var deadline := Time.get_ticks_msec() + 60000

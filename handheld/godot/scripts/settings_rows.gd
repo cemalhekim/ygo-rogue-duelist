@@ -3,9 +3,9 @@ class_name SettingsRows
 ## gameplaySettings, displaySettings + duelBackgroundSetting), with the web's names, descriptions, ranges, units, keys
 ## and defaults — every row whose effect this client draws or applies. Left out (controller adjudication): Text Size,
 ## UI Scale, Deck Card Size, Split Deck Editor, Screen Orientation (fixed 1920x1080 stage); Language (English strings);
-## Duel Look, Card Sleeve, Tutorial (screens outside the plan); Controller Button Guide (the legend is always on); the
-## duel visual effects the Godot duel does not draw yet (Task 8D); Pause When Tabbed Out, Keyboard Shortcuts,
-## Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats (touch, web, online, cloud).
+## Duel Look, Card Sleeve, Tutorial (screens outside the plan); Controller Button Guide (the legend is always on);
+## Pause When Tabbed Out, Keyboard Shortcuts, Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats
+## (touch, web, online, cloud). Every one of the web's visual effects (Effects tab) is drawn (DuelJuice and earlier).
 ##
 ## A row: {kind: "slider"|"toggle"|"effect"|"device", key, title, desc, min, max, step, unit}. An "effect" row is on while its
 ## key is not in effectsOff (web effect-options.js).
@@ -29,8 +29,19 @@ static func rows(tab: int) -> Array:
 			]
 		1:
 			return [
+				# web effect-options.js VISUAL_EFFECTS, in its order (three pages of five under the intro line).
+				_effect("flames", "Monster Flames", "Behind monsters with 2000 or more ATK."),
+				_effect("shake", "Screen Shake", "On heavy hits and big summons."),
 				_effect("impact", "Hit & Heal Effects", "Flashes, sparkles and big damage numbers."),
+				_effect("finisher", "Finishing Blow Banners", "OVERKILL, PERFECT and the others."),
+				_effect("lp", "Low LP Warning", "Red field and heartbeat at low LP."),
+				_effect("portrait", "Portrait Reactions", ""),
 				_effect("chain", "Chain Effects", "Chain badges and a darker field."),
+				_effect("summon", "Heavy Summon Effects", "When high-Level monsters land."),
+				_effect("cutins", "Summon Cut-ins", "Fusion Summons and legendary monsters."),
+				_effect("stat", "Stat Change Pop-ups", "The \"+500 ATK\" texts."),
+				_effect("warnings", "Hand & Deck Warnings", "Full hand and low Deck."),
+				_effect("particles", "Floating Particles", ""),
 				_effect("coins", "Coin & Shop Effects", "Coin bursts and shop reels."),
 				_effect("coinText", "Coin Reward Pop-ups", "The \"+15 Tribute Summon\" texts."),
 				_effect("vibration", "Vibration", "On big hits and chain prompts."),

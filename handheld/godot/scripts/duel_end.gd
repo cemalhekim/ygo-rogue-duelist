@@ -45,6 +45,9 @@ func finish(who: int) -> void:
 	_shown.target = 1.0
 	Sfx.play("open")
 	Pad.rumble(0.5, 0.5, 0.2)
+	# web duelFinish → defeatVoice: a lost duel's voice line, 0.2 s in.
+	if who != 0:
+		get_parent().after(0.2, DuelJuice.defeat_voice)
 	# web: the DEFEAT overlay plays 1.4 s (+150 ms); a win waits 1150 ms.
 	await get_parent().wait(1.55 if who != 0 else 1.15)
 	await _record()

@@ -36,6 +36,20 @@ var _turn := 0
 ## [{mine, left}]
 var _countdowns: Array = []
 var _dirty := true
+## Portrait Reactions (JuicePortrait): per side {off: Vector2, rot: radians, alpha, lp: the LP count's scale}; {} at rest.
+var pose: Array = [{}, {}]
+## Low LP Warning (JuiceDanger): that side's LP count shows red (web .life.fx-critical).
+var critical: Array = [false, false]
+
+func set_pose(p: int, d: Dictionary) -> void:
+	if d != pose[p]:
+		pose[p] = d
+		_dirty = true
+
+func set_critical(p: int, v: bool) -> void:
+	if v != critical[p]:
+		critical[p] = v
+		_dirty = true
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -140,12 +154,19 @@ func enemy_rect() -> Rect2:
 ## game's sprite exactly where it always was.
 func _figure(p: int, box: Rect2, sprite: Texture2D, old: Rect2, ay: float) -> void:
 	var tex: Texture2D = _figures[p]
+	# A reaction turns the figure about its middle and moves it (web .field-character translate / rotate / opacity).
+	var pz: Dictionary = pose[p]
+	var tint := Color(1, 1, 1, float(pz.get("alpha", 1.0)))
+	if not pz.is_empty():
+		var mid := (box if tex else old).get_center()
+		draw_set_transform_matrix(Transform2D(float(pz.get("rot", 0.0)), mid + pz.get("off", Vector2.ZERO)) * Transform2D(0.0, -mid))
 	if tex:
 		var s := minf(box.size.x / tex.get_width(), box.size.y / tex.get_height())
 		var sz := tex.get_size() * s
-		draw_texture_rect(tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), false)
+		draw_texture_rect(tex, Rect2(Vector2(box.get_center().x - sz.x / 2.0, box.end.y - sz.y).round(), sz.round()), false, tint)
 	elif sprite:
-		draw_texture_rect(sprite, UIKit.contain(sprite, old, ay), false, Color(1, 1, 1, 0.92))
+		draw_texture_rect(sprite, UIKit.contain(sprite, old, ay), false, Color(1, 1, 1, 0.92 * tint.a))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame.
 func _face(p: int, slot: Rect2) -> void:
@@ -202,8 +223,18 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	var name_w := tf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var lp_x := r.end.x - 20.0 - lp_w if enemy else r.position.x + 20.0
 	var name_x := lp_x - 16.0 - name_w if enemy else lp_x + lp_w + 16.0
+	# A lethal blow pulses the count (web lethal-hit: 1.13 x, brightened); a critical LP count is red (JuiceDanger).
+	var p := 1 if enemy else 0
+	var pulse := float(pose[p].get("lp", 1.0))
+	if pulse != 1.0:
+		var c := Vector2(lp_x + lp_w / 2.0, 34)
+		draw_set_transform_matrix(Transform2D(0.0, Vector2.ONE * pulse, 0.0, c) * Transform2D(0.0, -c))
+	var ink := Color("ff6b6b") if critical[p] else Color("fff761")
+	if pulse > 1.0:
+		ink = ink.lerp(Color.WHITE, (pulse - 1.0) / 0.13 * 0.5)
 	draw_string(big, Vector2(lp_x + 2, 53), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("263516"))
-	draw_string(big, Vector2(lp_x, 51), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("fff761"))
+	draw_string(big, Vector2(lp_x, 51), lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 54, ink)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	draw_string(tf, Vector2(name_x, 43), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
 func _centered(f: Font, text: String, x: float, baseline: float, fs: int, color: Color) -> void:

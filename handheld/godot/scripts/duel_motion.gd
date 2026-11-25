@@ -22,6 +22,8 @@ var hand: DuelHand
 var lp_bar: DuelLpBar
 var fx: DuelFx
 var session: DuelSession
+## The effects that scale with the numbers (web juice.js): flames, shake, hits, finishers, cut-ins…
+var juice: DuelJuice
 ## Cards in the air right now (the probe's "in flight" frames).
 var flying := 0
 var playing := false
@@ -35,6 +37,7 @@ func _init(owner: DuelScreen) -> void:
 	lp_bar = owner.lp_bar
 	fx = owner.fx
 	session = owner.session
+	juice = DuelJuice.new(owner)
 
 static func phase_name(phase: int) -> String:
 	return "BATTLE PHASE" if phase >= 8 and phase < 256 else PHASE_NAMES.get(phase, "DUEL")
@@ -59,13 +62,28 @@ func _wait(seconds: float) -> void:
 		await screen.wait(seconds)
 
 ## Plays the cues in order. `player_action`: they follow your own answer (phase banners show then, as on the web).
+## With Summon Cut-ins off the Fusion and signature cues are left out (web playDuelCues); with them on, a Fusion
+## Summon's own summon cue gives way to its cut-in and a legendary monster's summon is its cut-in.
 func play(cues: Array, player_action: bool) -> void:
 	playing = true
 	quick = player_action and GameSettings.flag("fasterAnimations")
+	var cutins := GameSettings.effect_on("cutins")
+	var fusion_code := -1
 	for cue in cues:
-		if not cue is Dictionary or not is_instance_valid(screen):
+		if cutins and cue is Dictionary and str(cue.get("kind", "")) == "fusion-summon":
+			fusion_code = int(cue.get("code", 0))
+			break
+	var legendary := {}
+	var merged := {}
+	for i in cues.size():
+		var cue = cues[i]
+		if not cue is Dictionary or not is_instance_valid(screen) or merged.has(i):
 			continue
 		var kind := str(cue.get("kind", ""))
+		if kind in ["fusion-summon", "signature-summon"] and not cutins:
+			continue
+		if kind == "summon" and int(cue.get("code", 0)) == fusion_code:
+			continue
 		# Any other board action takes the stage back from the chain panel (web retireChainPanel).
 		if kind not in ["chain", "effect-action", "flip-reveal", "flip-hide", "relic", "relic-ask"]:
 			fx.retire_chain()
@@ -74,14 +92,21 @@ func play(cues: Array, player_action: bool) -> void:
 			"move", "draw":
 				await _move(cue)
 			"summon", "set":
+				var code := int(cue.get("code", 0))
+				if kind == "summon" and cutins and JuiceCutin.legendary(code) and not legendary.has(code):
+					legendary[code] = true
+					await juice.legendary(code)
+					continue
 				_land(cue)
+				if kind == "summon":
+					juice.summon(cue)
 				await _wait(window(cue))
 			"attack":
 				await _attack(cue)
 			"lp":
 				_life(cue)
 			"lethal-hit":
-				pass
+				await _lethal(cue, cues, i, merged)
 			"turn":
 				var mine := int(cue.get("player", 0)) == 0
 				lp_bar.next_turn()
@@ -96,6 +121,8 @@ func play(cues: Array, player_action: bool) -> void:
 			"chain":
 				var stage := str(cue.get("stage", "activate"))
 				fx.show_chain(int(cue.get("code", 0)), int(cue.get("link", 1)), str(cue.get("text", "")), "Resolving" if stage == "resolve" else "Negated" if stage == "negated" else "Activated")
+				if stage == "activate":
+					juice.chain_link(int(cue.get("link", 1)))
 				await _wait(0.35 if stage == "resolve" else 0.25)
 			"flip-reveal", "flip-hide":
 				_flip(cue, kind == "flip-reveal")
@@ -107,14 +134,45 @@ func play(cues: Array, player_action: bool) -> void:
 				if str(cue.get("text", "")) != "":
 					fx.banner(str(cue.text), 1.1)
 				await _wait(0.3 if int(cue.get("player", 0)) == 1 else 0.5)
-			"fusion-summon", "signature-summon":
+			"fusion-summon":
+				fx.clear_banner()
+				await juice.fusion(cue)
+				var code := int(cue.get("code", 0))
+				if JuiceCutin.legendary(code) and not legendary.has(code):
+					legendary[code] = true
+					await juice.legendary(code)
+			"signature-summon":
 				_land({"card": cue.get("card", {}), "kind": "summon"})
-				fx.banner(("Fusion Summon · " if kind == "fusion-summon" else "") + str(Game.card(int(cue.get("code", 0))).get("name", "")), 1.1)
-				await _wait(0.6)
+				if not legendary.has(int(cue.get("code", 0))):
+					await juice.signature(cue)
 			_:
 				pass
+	# web finishDuelAnimations: the duel's end waits for a finishing-blow banner still up.
+	while session.finished() and juice.finishing() and not screen.closing:
+		await screen.wait(0.05)
 	playing = false
 	quick = false
+
+## web lethal-hit: the blow that follows lands now as one impact (exact lethal: no shake), its LP count pulses for
+## 0.52 s; without a following LP cue the board takes a single heavy shake.
+func _lethal(cue: Dictionary, cues: Array, at: int, merged: Dictionary) -> void:
+	var p := int(cue.get("player", 1))
+	var hit := -1
+	for j in range(at + 1, cues.size()):
+		var c = cues[j]
+		if c is Dictionary and str(c.get("kind", "")) == "lp" and int(c.get("player", -1)) == p and (int(c.get("amount", 0)) < 0 or hit < 0):
+			hit = j
+			if int(c.get("amount", 0)) < 0:
+				break
+	if hit >= 0:
+		merged[hit] = true
+		_life(cues[hit], true)
+	if GameSettings.reduced_motion():
+		return
+	if hit < 0:
+		juice.shake.start(6.0, 0.38)
+	juice.portrait.lp_pulse(p)
+	await _wait(0.52)
 
 ## The player a cue is about (the card's controller, else the cue's player; -1 when neither).
 static func player_of(cue: Dictionary) -> int:
@@ -221,7 +279,7 @@ func _land(cue: Dictionary) -> void:
 	var c: Dictionary = cue.get("card") if cue.get("card") is Dictionary else {}
 	var node := board.node_at(int(c.get("controller", 0)), int(c.get("location", 0)), int(c.get("sequence", 0)))
 	if node:
-		node.scl.kick(3.0 if str(cue.kind) == "summon" else 1.5)
+		juice.action(node, 3.0 if str(cue.kind) == "summon" else 1.5, int(c.get("controller", 0)) == 0)
 
 ## web attack cue: the attacker lights and lunges, a streak runs to its target (a monster, else the defender's hand).
 func _attack(cue: Dictionary) -> void:
@@ -237,15 +295,17 @@ func _attack(cue: Dictionary) -> void:
 	var node := board.node_at(p, DuelSession.MZONE, int(c.get("sequence", 0)))
 	if node:
 		node.pos.velocity += (to - from).normalized() * 900.0
-		node.scl.kick(2.0)
+		juice.action(node, 2.0, p == 0)
 	await _wait(pace)
 
-## web playLifeCue: the bar counts to the new LP and the amount floats by it; it never blocks.
-func _life(cue: Dictionary) -> void:
+## web playLifeCue: the bar counts to the new LP and the amount floats by it, with its juice; it never blocks.
+## `lethal`: the blow a lethal-hit cue announced.
+func _life(cue: Dictionary, lethal: bool = false) -> void:
 	var p := int(cue.get("player", 0))
 	var amount := int(cue.get("amount", 0))
 	lp_bar.count_to(p, int(cue.get("before", lp_bar.lp[p].target)) + amount)
 	fx.float_lp(p, amount)
+	juice.life(cue, lethal)
 
 func _flip(cue: Dictionary, up: bool) -> void:
 	var c: Dictionary = cue.get("card") if cue.get("card") is Dictionary else {}

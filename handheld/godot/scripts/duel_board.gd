@@ -30,6 +30,12 @@ var _piles := {}
 var pile_glow := {}
 ## The lit phase; a phase cue lights the next one before the snapshot is read again.
 var shown_phase := 0
+## Hand & Deck Warnings (JuiceWarnings): your Deck's count is amber at "warn", red at "danger" / "critical".
+var deck_warn := "":
+	set(v):
+		if v != deck_warn:
+			deck_warn = v
+			queue_redraw()
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -127,6 +133,10 @@ func put(node: DuelCard, p: int, loc: int, seq: int) -> void:
 	node.move_to(r.get_center(), r.size)
 	node.set_focused(false)
 	node.mark_dirty()
+
+## The count a pile shows now (it follows cards landing and leaving while cues play).
+func pile_count_shown(p: int, kind: String) -> int:
+	return int(_piles.get(str(p) + kind, {}).get("count", 0))
 
 func node_at(p: int, loc: int, seq: int) -> DuelCard:
 	return cards.get("%d:%d:%d" % [p, loc, seq])
@@ -234,7 +244,10 @@ func _draw() -> void:
 		for loc in [DuelSession.MZONE, DuelSession.SZONE]:
 			for seq in (5 if loc == DuelSession.MZONE else 6):
 				var r := zone_rect(p, loc, seq)
-				_draw_zone_frame(r, p)
+				# web .zone[data-fx-power]: a burning monster's zone turns see-through, so its flame shows round the card.
+				var burning: DuelCard = cards.get("%d:%d:%d" % [p, loc, seq])
+				if burning == null or burning.power == 0:
+					_draw_zone_frame(r, p)
 				# The web's empty Field Zone icon (assets/icons/field-spell-placeholder.png) is not shipped, so it shows
 				# an empty frame there too.
 				var empty := session.at(p, loc, seq).is_empty()
@@ -297,7 +310,10 @@ func _draw_pile(p: int, kind: String) -> void:
 	var w2 := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
 	var at := Vector2(r.get_center().x - w2 / 2.0, r.position.y + r.size.y * 0.5 + 10)
 	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 6, Color(0, 0, 0, 0.9))
-	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color.WHITE)
+	var ink := Color.WHITE
+	if p == 0 and kind == "deck" and deck_warn != "":
+		ink = Color("ffc74a") if deck_warn == "warn" else Color("ff4d4d")
+	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, ink)
 	var name: String = PILE_NAMES[kind]
 	var strip := Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
 	draw_rect(strip, Color("03151bdf"))

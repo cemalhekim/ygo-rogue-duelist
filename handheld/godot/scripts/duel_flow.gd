@@ -110,6 +110,7 @@ func _hand_over() -> void:
 
 ## Debug (probe): the engine duel was replaced; the loop starts over from its first prompt.
 func restart() -> void:
+	screen.motion.juice.reset()
 	yours = false
 	shown = false
 	await begin()

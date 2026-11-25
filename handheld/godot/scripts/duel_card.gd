@@ -23,6 +23,22 @@ var level_note := 0
 var sword := false
 var back_path := "assets/card-back.jpg"
 var focused := false
+## Monster Flames (JuiceFlames): the ATK warms with the flame, 1-5 (0: plain).
+var power := 0:
+	set(v):
+		if v != power:
+			power = v
+			_dirty = true
+## Hand & Deck Warnings (JuiceWarnings): a hand card over the limit gets a red rim; the hand row sways by `sway`
+## radians about `sway_at`.
+var excess := false:
+	set(v):
+		if v != excess:
+			excess = v
+			_dirty = true
+var sway := 0.0
+var sway_at := Vector2.ZERO
+const POWER := [Color.WHITE, Color("ffd27a"), Color("ffab3d"), Color("ff7a2a"), Color("9fdcff"), Color("e6f7ff")]
 ## The card has a legal action now (web .zone.selectable rim: a pale gold glow).
 var glow := false:
 	set(v):
@@ -115,6 +131,12 @@ func vanish() -> void:
 func mark_dirty() -> void:
 	_dirty = true
 
+func set_sway(angle: float, pivot: Vector2) -> void:
+	if angle != sway or pivot != sway_at:
+		sway = angle
+		sway_at = pivot
+		_dirty = true
+
 func moving() -> bool:
 	return not (pos.settled() and dims.settled() and rot.settled() and turn.settled() and scl.settled() and fade.settled() and flip.settled())
 
@@ -138,8 +160,8 @@ func _process(dt: float) -> void:
 	for s in [pos, dims, rot, turn, scl, fade, flip]:
 		s.step(dt)
 	if was or _dirty:
-		position = pos.value
-		rotation = rot.value
+		position = pos.value if sway == 0.0 else sway_at + (pos.value - sway_at).rotated(sway)
+		rotation = rot.value + sway
 		scale = Vector2.ONE * scl.value
 		modulate.a = clampf(fade.value, 0.0, 1.0)
 		queue_redraw()
@@ -166,6 +188,9 @@ func _draw() -> void:
 		tex = _old
 	if tex:
 		draw_texture_rect(tex, r, false)
+	if excess:
+		# web .hand.fx-overflow > .fx-excess > img: a 2 px red outline just inside the card.
+		draw_rect(r.grow(-1.0), Color("ff4a4a"), false, 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not stats.is_empty():
 		_draw_stats(Rect2(-b / 2.0, b))
@@ -203,7 +228,10 @@ func _draw_stats(box: Rect2) -> void:
 	var x := strip.get_center().x - w / 2.0
 	var base_y := strip.position.y + (h + fs * 0.7) / 2.0
 	var ac := UIKit.TEXT
-	if stats.has("base_attack") and int(stats.attack) > int(stats.base_attack):
+	# web: a burning monster's ATK takes its flame's colour (.zone[data-fx-power] outranks .stat-up / .stat-down).
+	if power > 0:
+		ac = POWER[power]
+	elif stats.has("base_attack") and int(stats.attack) > int(stats.base_attack):
 		ac = STAT_UP
 	elif stats.has("base_attack") and int(stats.attack) < int(stats.base_attack):
 		ac = STAT_DOWN

@@ -21,6 +21,11 @@ func _ready() -> void:
 	_player.finished.connect(func(): _start(context))
 	var text := FileAccess.get_file_as_string(Backend.asset("music-config.js"))
 	for line in text.split("\n"):
+		# Lists added after the table (playlists["summon-epic"]=[…]: the legendary summon themes).
+		var extra := RegEx.create_from_string("^playlists\\[\"([^\"]+)\"\\]=(\\[.*\\]);").search(line)
+		if extra and JSON.parse_string(extra.get_string(2)) is Array:
+			_playlists[extra.get_string(1)] = JSON.parse_string(extra.get_string(2))
+			continue
 		var m := RegEx.create_from_string("^export const (playlists|bossThemes)=(\\{.*\\});").search(line)
 		if m:
 			var parsed = JSON.parse_string(m.get_string(2))
