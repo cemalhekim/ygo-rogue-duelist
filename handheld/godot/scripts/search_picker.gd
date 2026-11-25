@@ -164,7 +164,8 @@ func pad_dir(dv: Vector2i) -> void:
 		_update_legend()
 
 func pad_button(name: String) -> void:
-	if busy or is_closing():
+	# The Card Picker / Name Changer choice must be made: B never closes it (the shop would only open it again).
+	if busy or is_closing() or name == "b":
 		return
 	match name:
 		"a":

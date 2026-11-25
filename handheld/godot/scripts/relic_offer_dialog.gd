@@ -69,7 +69,8 @@ func pad_dir(dv: Vector2i) -> void:
 		Pad.rumble(0.15, 0.0, 0.04)
 
 func pad_button(name: String) -> void:
-	if busy or is_closing():
+	# A choice that must be made: B never closes it (the shop would only open it again), like GoldenSleeveDialog.
+	if busy or is_closing() or name == "b":
 		return
 	if name == "a" and sel < options.size():
 		Sfx.play("press")
