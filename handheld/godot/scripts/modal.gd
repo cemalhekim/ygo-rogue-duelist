@@ -7,6 +7,9 @@ extends Control
 signal closed
 ## The legend entries changed while the dialog is open (the focus moved to a row with other buttons).
 signal legend_changed
+## LT / RT past the window's own pages: the host shows the previous (-1) / next (+1) item (the shop's info windows,
+## web card-nav.js). Only sent when the host set `step_text`.
+signal step(dir: int)
 
 var title := ""
 var card: Control
@@ -17,6 +20,10 @@ var covered := false
 var busy := false
 ## One line at the bottom of the card ("Starting run…", an error).
 var status := ""
+## "i / n" of the item this window shows in a sequence the host steps through (top right of the card); "" for none.
+var step_text := ""
+var step_prev := false
+var step_next := false
 var _shown := Spring.new(0.0, 220.0, 22.0)
 var _closing := false
 var _close_age := 0.0
@@ -77,6 +84,9 @@ func _draw_card_frame() -> void:
 	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	card.draw_string(f, Vector2((card.size.x - w) / 2.0, 66), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 	draw_card(_t)
+	if step_text != "":
+		var sw := f.get_string_size(step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+		card.draw_string(f, Vector2(card.size.x - 36 - sw, 56), step_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.MUTED)
 	if status != "":
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(40, card.size.y - 50, card.size.x - 80, 36), status, 24, UIKit.GOLD)
 
@@ -87,9 +97,34 @@ func draw_card_background() -> void:
 func draw_card(_time: float) -> void:
 	pass
 
-## Default B: close the dialog.
+## The legend entries for stepping between items (LT previous, RT next, only toward an item that exists).
+func step_legend() -> Array:
+	var list: Array = []
+	if step_text == "":
+		return list
+	if step_prev:
+		list.append(["lt", "Previous"])
+	if step_next:
+		list.append(["rt", "Next"])
+	return list
+
+## LT / RT step to the previous / next item when this window is part of a sequence. True when it did.
+func try_step(name: String) -> bool:
+	if step_text == "" or not name in ["lt", "rt"]:
+		return false
+	var dir := 1 if name == "rt" else -1
+	if (dir < 0 and not step_prev) or (dir > 0 and not step_next):
+		return false
+	Sfx.play("tick")
+	Pad.rumble(0.15, 0.0, 0.04)
+	step.emit(dir)
+	return true
+
+## Default B: close the dialog; LT / RT step through a sequence.
 func pad_button(name: String) -> void:
 	if busy or _closing:
+		return
+	if try_step(name):
 		return
 	if name == "b":
 		Sfx.play("back")

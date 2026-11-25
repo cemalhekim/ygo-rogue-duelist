@@ -258,25 +258,10 @@ func _process(dt: float) -> void:
 	modulate.a = clampf(_in.value, 0.0, 1.0)
 	# Open all (n) arrives with the pack it belongs to.
 	open_all.modulate.a = clampf(opener.enter.value, 0.0, 1.0)
-	_update_chrome()
-
-## Header and footer text for the current state (web show() / openAll() / revealOne()).
-func _update_chrome() -> void:
-	var summing := state == "summary"
-	_chrome.small = "ALL %d PACKS" % _summary_count if summing else "BOOSTER %d / %d" % [index + 1, packs.size()]
-	_chrome.heading = "All your pulls" if summing else str(_info().get("name", "Your cards"))
-	_chrome.gold = state in ["revealed", "summary"]
-	if summing:
-		var n := summary.counts()
-		_chrome.progress = "%d cards · %d new" % n if owned is Dictionary else "%d cards" % n[0]
-	elif state in ["revealing", "revealed"]:
-		_chrome.progress = "%d / %d revealed" % [revealed, pulls.size()]
-	else:
-		_chrome.progress = "Your cards are already in your collection"
-	_chrome.queue_redraw()
+	_chrome.sync(self)
 
 func _refresh() -> void:
-	_update_chrome()
+	_chrome.sync(self)
 	var open := modals.is_empty()
 	opener.focused = open and focus == "open" and state == "closed"
 	open_all.focused = open and focus == "all" and state == "closed"
@@ -284,21 +269,7 @@ func _refresh() -> void:
 	var tiles := _tiles()
 	for i in tiles.size():
 		tiles[i].focused = open and focus == "card" and card == i
-	if not open:
-		_set_legend(modals[-1].legend_entries)
-	elif state in ["revealed", "summary"]:
-		var list: Array = [["a", action.text]]
-		if focus == "card":
-			list.append(["x", "Inspect"])
-		# Paging prompts only while a page lies that way (a disabled action has no glyph).
-		if state == "summary" and summary.page > 0:
-			list.append(["lt", "Previous page"])
-		if state == "summary" and summary.page < summary.pages - 1:
-			list.append(["rt", "Next page"])
-		list.append(["b", "Close"])
-		_set_legend(list)
-	else:
-		_set_legend([["a", "Reveal"], ["b", "Close"]])
+	_set_legend(modals[-1].legend_entries if not open else _chrome.legend_for(self))
 
 func _set_legend(list: Array) -> void:
 	if list != _legend_now:

@@ -126,7 +126,13 @@ func legend() -> Array:
 	elif stage == "result":
 		list = [["a", "Continue"]]
 	if result and result.pages() > 1 and stage in ["failed", "result"]:
-		list.append([["lt", "rt"], "Page"])
+		var paging: Array = []
+		if result.page > 0:
+			paging.append("lt")
+		if result.page < result.pages() - 1:
+			paging.append("rt")
+		if not paging.is_empty():
+			list.append([paging, "Page"])
 	return list
 
 func pad_button(name: String) -> void:
@@ -134,6 +140,7 @@ func pad_button(name: String) -> void:
 		if result.turn(1 if name == "rt" else -1):
 			Sfx.play("tick")
 			Pad.rumble(0.15, 0.0, 0.04)
+			get_parent()._update_legend()
 		return
 	if name != "a":
 		return

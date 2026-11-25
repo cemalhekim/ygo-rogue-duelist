@@ -86,7 +86,7 @@ func _draw() -> void:
 	draw_style_box(sb, r)
 	# The bubble sits below the part, else above, else beside it, else (a part as big as the stock) inside it near its
 	# foot; it is always wholly on the stage. The hand points from the bubble at the part (not when inside).
-	var bw := 620.0
+	var bw := 600.0
 	var bh := 200.0
 	var side := "below"
 	var bubble := Rect2()

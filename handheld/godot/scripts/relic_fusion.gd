@@ -82,5 +82,7 @@ func _draw() -> void:
 	var tex: Texture2D = _tex.get(result)
 	if tex:
 		draw_texture_rect_region(tex, Rect2(c.x - 150, 200, 300, 300), UIKit.cover(tex, Vector2(300, 300)), Color(1, 1, 1, fade))
+	# An opaque band under the name and text: the shop behind never shows through the words.
+	draw_rect(Rect2(0, 520, 1920, 340), Color(Color("0b0718"), 0.97 * fade))
 	UIKit.draw_outlined(self, d, DuelLook.relic_name(result), 960, 580, 1400, 64, Color(Color("ffe08a"), fade), 28)
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(360, 610, 1200, 240), DuelLook.relic_text(result), 32, Color(UIKit.TEXT, fade), HORIZONTAL_ALIGNMENT_CENTER, true, 18)

@@ -83,6 +83,7 @@ func _ready() -> void:
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	legend.z_index = 60
 	add_child(legend)
+	toast_box.avoid = legend
 	flow = ShopFlow.new(self)
 	actions = ShopActions.new(self)
 	shown_gold.value = float(run().get("gold", 0))
@@ -205,8 +206,6 @@ func refresh() -> void:
 	buttons.reroll.suffix = str(ShopRules.pay_cost(r, price))
 	buttons.reroll.icon = Backend.texture(ShopRules.currency_icon(r))
 	buttons.reroll.disabled = not reroll_on()
-	var rb: GameButton = buttons.reroll
-	fx.prompts = [["lb", Rect2(rb.position.x - 16, rb.position.y - 20, 52, 52)]] if rb.visible and not rb.disabled else []
 	_apply_focus()
 
 func reroll_on() -> bool:
@@ -233,7 +232,7 @@ func focusables() -> Array:
 	return out
 
 func live() -> bool:
-	return modals.is_empty() and not busy and shadow == null and reel == null
+	return modals.is_empty() and not busy and shadow == null and reel == null and theatre == null
 
 ## web reward-deck: the rewards close and the deck editor opens; its Back to rewards opens them again.
 func edit_deck_from_rewards() -> void:
@@ -248,6 +247,10 @@ func _apply_focus() -> void:
 	for k in ["tour", "scorecard", "relics"]:
 		buttons[k].focused = on and focus.kind == k
 	strip.focused = on and focus.kind == "strip"
+	# A covered shop shows no pad glyphs (a window, the theatre, a moment or a busy step has the pad).
+	counter.glyphs = on
+	var rb: GameButton = buttons.reroll
+	fx.prompts = [["lb", Rect2(rb.position.x - 16, rb.position.y - 20, 52, 52)]] if on and rb.visible and not rb.disabled else []
 	_update_legend()
 
 func _process(dt: float) -> void:

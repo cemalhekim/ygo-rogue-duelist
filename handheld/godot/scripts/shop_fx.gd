@@ -13,7 +13,8 @@ var prompts: Array = []
 func _init() -> void:
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	z_index = 30
+	# Above the shelves and buttons by tree order only: windows, the theatre and moments cover it.
+	z_index = 0
 	_tex = Backend.texture("assets/ui/coins.png")
 
 ## `n` coins from `from` to `to`, one after another.

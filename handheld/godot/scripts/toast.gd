@@ -10,6 +10,8 @@ var _queue: Array = []
 ## covers what the player is reading.
 var center := Vector2(960, 596)
 var max_width := 1200.0
+## A legend bar on the same band: the pill keeps a clear gap to its left edge.
+var avoid: Legend
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -40,8 +42,16 @@ func _draw() -> void:
 		return
 	var a := clampf(_t / 0.3, 0.0, 1.0) * clampf((2.4 - _t) / 0.15, 0.0, 1.0)
 	var f := UIKit.font("text")
-	var fs := UIKit.fit_line(f, _text, max_width - 72.0, 32, 18)
-	var w := minf(f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, max_width - 72.0)
-	var r := Rect2(center.x - w / 2.0 - 36, center.y - 36 + (1.0 - a) * 16.0, w + 72, 72)
+	var room := max_width
+	var cx := center.x
+	if avoid:
+		var right := avoid.left_x() - 40.0
+		room = minf(room, right - 48.0)
+		cx = minf(cx, right - room / 2.0)
+	var fs := UIKit.fit_line(f, _text, room - 72.0, 32, 18)
+	var w := minf(f.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, room - 72.0)
+	var r := Rect2(cx - w / 2.0 - 36, center.y - 36 + (1.0 - a) * 16.0, w + 72, 72)
+	if avoid:
+		r.position.x = clampf(r.position.x, 48.0, avoid.left_x() - 40.0 - r.size.x)
 	draw_style_box(UIKit.panel(Color(Color("0d2029"), 0.96 * a), 20, Color(Color("8fd3f0"), 0.6 * a)), r)
 	draw_string(f, Vector2(r.position.x + 36, r.position.y + 47), _text, HORIZONTAL_ALIGNMENT_LEFT, w, fs, Color(UIKit.TEXT, a))

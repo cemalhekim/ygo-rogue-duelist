@@ -14,6 +14,16 @@ func set_entries(list: Array) -> void:
 	entries = list
 	_shown.target = 1.0
 
+## The bar's left edge on the stage (a screen keeps its toasts clear of it).
+func left_x() -> float:
+	if entries.is_empty():
+		return get_viewport_rect().size.x
+	var f := UIKit.font("display")
+	var total := 24.0
+	for e in entries:
+		total += 40.0 + 48.0 * (_buttons(e).size() - 1) + f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 28.0
+	return get_viewport_rect().size.x - total - 28.0
+
 func _process(dt: float) -> void:
 	_shown.step(dt)
 	queue_redraw()

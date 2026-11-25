@@ -105,6 +105,7 @@ func _refresh(reset: bool = false, arrivals: Array = []) -> void:
 		var copycat := bool(Game.character(int(r.get("character", -1))).get("copycat", false))
 		header.read_only = "Copycat’s borrowed deck is read-only." if copycat else "Dueling Engine’s fixed starter deck is read-only."
 	header.tab = tab
+	header.paged = deck_pane.pages() > 1 or coll_pane.pages() > 1
 	header.status = DeckHeader.status_line(sort, filters, list.size())
 	next_button.text = "%d/%d+" % [counts[0], minimum]
 	var short := _short()

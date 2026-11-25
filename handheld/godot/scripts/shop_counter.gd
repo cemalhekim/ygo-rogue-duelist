@@ -20,6 +20,8 @@ var buy_on := false
 var edit_on := true
 var next_on := true
 var keeper_focused := false
+## The pad glyphs show only while the shop has the pad (no window, theatre or moment covers it).
+var glyphs := true
 var currency: Texture2D
 var bubble := ""
 var _bubble_age := 99.0
@@ -36,7 +38,7 @@ func _init() -> void:
 ## left, Next duel to his right, Edit deck under him.
 func layout(a: Rect2) -> void:
 	area = a
-	keeper_rect = Rect2(a.get_center().x - 135, a.position.y + 30, 270, 300)
+	keeper_rect = Rect2(a.get_center().x - 135, a.position.y + 50, 270, 280)
 	edit_rect = Rect2(keeper_rect.get_center().x - 95, keeper_rect.end.y + 16, 190, 64)
 	buy_rect = Rect2(keeper_rect.position.x - 162, a.position.y + 288, 150, 118)
 	next_rect = Rect2(keeper_rect.end.x + 24, a.position.y + 276, 140, 136)
@@ -108,9 +110,9 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 		if currency:
 			draw_texture_rect(currency, Rect2(x, box.position.y + 64, 30, 30), false, Color(1, 1, 1, 1.0 if on else 0.5))
 		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ink)
-	if on:
+	if on and glyphs:
 		# Edit deck sits under the keeper: its glyph goes on its left side, clear of the keeper's focus frame.
-		var at := Vector2(box.position.x - 30, box.get_center().y - 26) if which == "edit" else box.position - Vector2(16, 20)
+		var at := Vector2(r.position.x - 30, r.get_center().y - 26) if which == "edit" else r.position - Vector2(16, 20)
 		UIKit.draw_prompt(self, glyph, Rect2(at, Vector2(52, 52)))
 
 ## web .shop-next: an arrow with crossed swords ("Next Duel!"), Start; red here (gold is the focus frame's).
@@ -131,7 +133,7 @@ func _draw_next() -> void:
 	draw_line(sc + Vector2(r, -r), sc + Vector2(-r, r), ink, 6.0, true)
 	draw_line(sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, 5.0, true)
 	draw_line(sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, 5.0, true)
-	if next_on:
+	if next_on and glyphs:
 		UIKit.draw_prompt(self, "start", Rect2(next_rect.position.x - 18, next_rect.position.y - 18, 52, 52))
 
 ## shopkeeper-talk.js: a pixel speech bubble above his head (cream on dark brown, a tail pointing down).
@@ -141,8 +143,11 @@ func _draw_bubble() -> void:
 	var fs := UIKit.fit_block(f, bubble, Vector2(380, 70), 24, 18)
 	var w := minf(f.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 380.0) + 32.0
 	var h := f.get_multiline_string_size(bubble, HORIZONTAL_ALIGNMENT_CENTER, w - 32, fs, -1, UIKit.WRAP).y + 22.0
-	var x := clampf(keeper_rect.get_center().x - w / 2.0 + 30, area.position.x + 8, area.end.x - w - 8)
-	var box := Rect2(x, keeper_rect.position.y - h - 8 + (1.0 - a) * 8, w, h)
+	# Clear of the coin pill (top right of the counter) and under the header's LP line (y 96).
+	var d := UIKit.font("display")
+	var pill_left := area.end.x - d.get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - 92.0
+	var x := clampf(keeper_rect.get_center().x - w / 2.0 + 30, area.position.x + 8, minf(area.end.x, pill_left - 14.0) - w)
+	var box := Rect2(x, maxf(98.0, keeper_rect.position.y - h - 8) + (1.0 - a) * 8, w, h)
 	# Above his head it would run into the VICTORIES strip (the relic-only shop's wide counter): beside his head instead.
 	var beside := box.position.y < 96.0 and box.position.x < 1210.0
 	if beside:

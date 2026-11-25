@@ -16,6 +16,8 @@ var limit_text := ""
 var read_only := ""
 var tab := "All"
 var status := ""
+## Whether either pane has more than one page (the help names LT / RT only then).
+var paged := false
 var _tab_pop := Spring.new(0.0, 300.0, 20.0)
 
 func _init() -> void:
@@ -34,7 +36,7 @@ func _draw() -> void:
 	var d := UIKit.font("display")
 	draw_string(d, Vector2(48, 74), "Build your deck", HORIZONTAL_ALIGNMENT_LEFT, -1, 62, UIKit.TEXT)
 	_draw_count_line(Rect2(48, 92, 1480, 40))
-	var help := "Press X to inspect a card · LT / RT turn the pages"
+	var help := "Press X to inspect a card" + (" · LT / RT turn the pages" if paged else "")
 	var tf := UIKit.font("text")
 	draw_string(tf, Vector2(48, 158), help, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(tf, help, 1480, 22, 18), Color("efca79"))
 	_draw_tabs()

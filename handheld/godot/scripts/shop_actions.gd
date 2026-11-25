@@ -184,32 +184,56 @@ func lock(i: int) -> void:
 		it.scl.kick(4.0)
 	s.refresh()
 
+## The shop's items in the web's info order (card-nav.js SHOP_GROUP): singles, then packs and decks (favourites first),
+## then relics, across every shelf page; a relic-only shop steps through its relics.
+func info_order() -> Array:
+	var r := s.run()
+	var stock := ShopRules.shop(r)
+	var groups := [[], [], []]
+	for i in stock.size():
+		var k := str(stock[i].kind)
+		if ShopRules.relic_only(r) and k != "artifact":
+			continue
+		groups[{"single": 0, "pack": 1, "deck": 1, "artifact": 2}.get(k, 2)].append(i)
+	var fav: Array = groups[1].filter(func(i): return str(stock[i].kind) == "pack" and PackFacts.favourite(str(stock[i].id)))
+	return groups[0] + fav + groups[1].filter(func(i): return not i in fav) + groups[2]
+
 ## web item-info (a hold on a product): a single's card window, a pack's contents, a deck's cards, a relic's card.
+## Every window shows "i / n" and LT / RT step to the previous / next item (past a window's own pages).
 func info(i: int) -> void:
 	var x: Dictionary = ShopRules.shop(s.run())[i]
 	Sfx.play("open")
+	var w: Modal
 	match str(x.kind):
 		"single":
-			# web card-nav.js: Previous / Next step through the singles on the shelves.
-			var ids: Array = []
-			for it in s.items:
-				if str(it.item.kind) == "single":
-					ids.append(int(it.item.id))
-			s.push(ShopCardDialog.new(ids, maxi(0, ids.find(int(x.id)))))
+			w = ShopCardDialog.new(int(x.id))
 		"pack":
 			var view := PackContents.new(str(x.id))
 			view.inspect.connect(func(id: int): s.push(CardDialog.new(id)))
 			view.favourite_changed.connect(func(text: String):
 				s.toast(text)
 				s.refresh())
-			s.push(view)
+			w = view
 		"deck":
 			var cards: Array = x.get("cards", [])
 			var d := DeckItemDialog.new(str(x.get("name", "Deck")), "%d coins. Adds these %d cards to your collection. Your equipped deck stays the same." % [int(x.get("price", 0)), cards.size()], cards)
 			d.inspect.connect(func(id: int): s.push(CardDialog.new(id)))
-			s.push(d)
+			w = d
 		_:
-			s.push(RelicInfoDialog.new(str(x.id), "" if x.get("sold", false) else "%d %s" % [ShopRules.pay_cost(s.run(), int(x.get("price", 0))), "LP" if ShopRules.lp_pay(s.run()) else "coins"]))
+			w = RelicInfoDialog.new(str(x.id), "" if x.get("sold", false) else "%d %s" % [ShopRules.pay_cost(s.run(), int(x.get("price", 0))), "LP" if ShopRules.lp_pay(s.run()) else "coins"])
+	var order := info_order()
+	var at := order.find(i)
+	w.step_text = "%d / %d" % [at + 1, order.size()]
+	w.step_prev = at > 0
+	w.step_next = at < order.size() - 1
+	w.step.connect(func(dir: int):
+		w.close()
+		info(int(order[at + dir])))
+	if w.has_method("refresh_legend"):
+		w.refresh_legend()
+	elif w.has_method("_update_legend"):
+		w.call("_update_legend")
+	s.push(w)
 
 ## web shopkeeperSecret: every poke gets a complaint; the tenth opens the secret duel against Angry Grandpa (the meerkats,
 ## sleeve-mark "solomon", secret-relicless, then the duel against opponent 0 with its versus cut-in).
@@ -234,6 +258,7 @@ func poke() -> void:
 	if not is_instance_valid(s) or s.gone:
 		return
 	s.reel = null
+	s._update_legend()
 	meerkats.queue_free()
 	await Game.command("sleeve-mark", "solomon", true)
 	if not is_instance_valid(s) or s.gone:
@@ -263,6 +288,8 @@ func poke() -> void:
 	var duel: Dictionary = r.get("mobile_duel") if r.get("mobile_duel") is Dictionary else {}
 	var who := int(r.get("opponent", 0))
 	var v := EncounterReel.new().setup("versus", [who], [int(r.get("character", 0))], [int(duel.get("lp", 8000)), int(duel.get("enemyLP", 8000))], {who: RouteRules.collector(r, who)})
+	# Controller ruling: the cut-in shows Solomon Muto's art named "Angry Grandpa", as the duel's LP bar does.
+	v.overrides[who] = DuelLook.opponent()
 	s.reel = v
 	s.add_child(v)
 	s.move_child(s.legend, -1)

@@ -47,7 +47,8 @@ func setup(i: int, at: Rect2, deck: bool) -> RewardSlotView:
 
 ## The card area inside the slot frame.
 func card_rect() -> Rect2:
-	var room := Rect2(10, 10, size.x - 20, size.y - 70)
+	# A card slot keeps a band under the card for the rarity pill (it never covers the card's title).
+	var room := Rect2(10, 10, size.x - 20, size.y - (70.0 if portrait else 110.0))
 	var w := minf(room.size.x, room.size.y / (1.0 if portrait else RATIO))
 	var h := w * (1.0 if portrait else RATIO)
 	return Rect2(room.position.x + (room.size.x - w) / 2.0, room.position.y + (room.size.y - h) / 2.0, w, h)
@@ -179,7 +180,7 @@ func _draw_rarity(cr: Rect2) -> void:
 	var text := "ULTRA RARE" if tier == "ultra" else ("RARE" if tier == "rare" else "COMMON")
 	var d := UIKit.font("display")
 	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	var box := Rect2(cr.get_center().x - tw / 2.0 - 14, cr.position.y + 8, tw + 28, 34)
+	var box := Rect2(cr.get_center().x - tw / 2.0 - 14, cr.end.y + 6, tw + 28, 34)
 	var cols: Array = TIER_COLORS[tier]
 	var sb := UIKit.panel(cols[0], 17, Color(1, 1, 1, 0.3))
 	sb.shadow_size = 4

@@ -183,13 +183,13 @@ func _draw_pace(box: Rect2) -> void:
 		stops.append(["−%d" % s[1], "after %d" % s[0], false, true])
 	var w := (box.size.x - 90.0 - (stops.size() - 1) * 8.0) / stops.size()
 	for i in stops.size():
-		var r := Rect2(box.position.x + 90 + i * (w + 8.0), box.position.y, w, 60)
+		var r := Rect2(box.position.x + 90 + i * (w + 8.0), box.position.y, w, 70)
 		var ink := GOT if stops[i][2] else (Color("ff9a9a") if stops[i][3] else Color("ffe08a"))
 		card.draw_style_box(UIKit.panel(Color("10303a") if stops[i][2] else UIKit.PANEL, 8, Color(ink, 0.5)), r)
 		UIKit.draw_block(card, d, Rect2(r.position.x + 4, r.position.y + 2, r.size.x - 8, 30), stops[i][0], 28, ink, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-		UIKit.draw_block(card, f, Rect2(r.position.x + 4, r.position.y + 32, r.size.x - 8, 26), stops[i][1], 20, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, f, Rect2(r.position.x + 4, r.position.y + 32, r.size.x - 8, 36), stops[i][1], 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 22)
 	var note := "Win by a turn to collect every bonus from that turn on. Past turn %d, each extra turn costs coins: %s, then 3 more per turn every 10 turns. Turns count both players, and a slow win still pays at least %d." % [SLOW[0][0], ", ".join(SLOW.map(func(s): return "%d after turn %d" % [s[1], s[0]])), BASE_VICTORY]
-	UIKit.draw_block(card, f, Rect2(box.position.x, box.position.y + 68, box.size.x, 80), note, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	UIKit.draw_block(card, f, Rect2(box.position.x, box.position.y + 76, box.size.x, 76), note, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 
 func _draw_rows(area: Rect2) -> void:
 	var d := UIKit.font("display")

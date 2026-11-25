@@ -122,13 +122,18 @@ func _update_legend() -> void:
 	if sel < tiles.size() and tiles[sel].turned:
 		list.append(["x", "Inspect"])
 	list += extra_legend()
-	var paging: Array = []
-	if page > 0:
-		paging.append("lt")
-	if page < pages() - 1:
-		paging.append("rt")
-	if not paging.is_empty():
-		list.append([paging, "Page"])
+	# LT / RT turn the pages; past the first / last page they step to the previous / next item of a sequence.
+	if page > 0 and page < pages() - 1:
+		list.append([["lt", "rt"], "Page"])
+	else:
+		if page > 0:
+			list.append(["lt", "Page"])
+		elif step_text != "" and step_prev:
+			list.append(["lt", "Previous"])
+		if page < pages() - 1:
+			list.append(["rt", "Page"])
+		elif step_text != "" and step_next:
+			list.append(["rt", "Next"])
 	list += late_legend()
 	list.append(["b", "Close"])
 	set_legend(list)
@@ -168,5 +173,7 @@ func pad_button(name: String) -> void:
 				show_page(p)
 				Sfx.play("tick")
 				Pad.rumble(0.15, 0.0, 0.04)
+			else:
+				try_step(name)
 			return
 	super(name)

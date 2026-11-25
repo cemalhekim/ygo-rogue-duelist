@@ -83,13 +83,6 @@ func rewards() -> void:
 	var offer = r.get("reward_slots")
 	if not (offer is Dictionary and offer.get("pending", false)):
 		return
-	if bool(ShopRules.character(r).get("copycat", false)) and str(offer.get("kind", "")) != "deck":
-		await Game.command("reward-accept", null, true)
-		if _gone():
-			return
-		if not Game.last_ok:
-			s.toast(error_text("The reward could not be taken."))
-		return
 	# Continue from the title (web load-slot → go('shop') → showVictoryReceipt): the receipt comes first.
 	if s.resumed:
 		s.resumed = false
@@ -98,6 +91,13 @@ func rewards() -> void:
 		await receipt.closed
 		if _gone():
 			return
+	if bool(ShopRules.character(r).get("copycat", false)) and str(offer.get("kind", "")) != "deck":
+		await Game.command("reward-accept", null, true)
+		if _gone():
+			return
+		if not Game.last_ok:
+			s.toast(error_text("The reward could not be taken."))
+		return
 	var m := RewardSlots.new()
 	m.deck_editor.connect(func(): s.edit_deck_from_rewards())
 	m.relics.connect(func(): s.push(RelicLedger.new(false)))
@@ -137,15 +137,17 @@ func theatre(packs: Array, owned) -> void:
 			return
 	var t := PackTheatre.new(packs, owned)
 	s.theatre = t
+	s._apply_focus()
 	s.add_child(t)
 	s.move_child(s.legend, -1)
 	s.legend.visible = false
 	Pad.screen = t
 	Pad.lock()
 	await t.done
-	s.theatre = null
 	if _gone():
 		return
+	s.theatre = null
+	s._apply_focus()
 	# The theatre has stepped past its last pack: it must not draw or process again before it is freed.
 	t.set_process(false)
 	t.visible = false
@@ -176,6 +178,7 @@ func fusions() -> void:
 		if _gone():
 			return
 		s.reel = null
+		s._update_legend()
 		Pad.lock()
 	s.refresh()
 

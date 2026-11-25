@@ -26,6 +26,10 @@ var _ticks := 0
 ## The boss's name line (RouteRules.boss_voice), played as the reel lands.
 var voice := ""
 
+## Opponents shown under another face and name (the shop secret's Angry Grandpa: Solomon Muto's art), by index;
+## only the opponent's side uses it (the player may be the same duelist).
+var overrides := {}
+
 func setup(kind: String, opp: Array, who: Array = [], life: Array = [8000, 8000], uc: Dictionary = {}) -> EncounterReel:
 	mode = kind
 	opponents = opp
@@ -153,18 +157,18 @@ func _draw_versus(a: float, d: Font) -> void:
 	# The player's side slides in from the left at once; the opponent's arrives at 0.85 s, brightened, from the right.
 	var lk := clampf(_t / 0.45, 0.0, 1.0)
 	var ease := 1.0 - pow(1.0 - lk, 3.0)
-	_side(players, Rect2(200 - 90 * (1.0 - ease), 300, 560, 600), lp[0], a * ease, 1.0)
+	_side(players, Rect2(200 - 90 * (1.0 - ease), 300, 560, 600), lp[0], a * ease, 1.0, {})
 	draw_string(d, Vector2(960 - d.get_string_size("VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150).x / 2.0, 640), "VS", HORIZONTAL_ALIGNMENT_LEFT, -1, 150, Color(Color("ffd54a"), a))
 	if _landed:
 		var rk := clampf((_t - 0.85) / 0.55, 0.0, 1.0)
 		var re := 1.0 - pow(1.0 - rk, 3.0)
-		_side(opponents, Rect2(1160 + 110 * (1.0 - re), 300, 560, 600), lp[1], a * re, 1.0 + 2.0 * (1.0 - re))
+		_side(opponents, Rect2(1160 + 110 * (1.0 - re), 300, 560, 600), lp[1], a * re, 1.0 + 2.0 * (1.0 - re), overrides)
 
-func _side(ids: Array, r: Rect2, life: int, a: float, bright: float) -> void:
+func _side(ids: Array, r: Rect2, life: int, a: float, bright: float, faces: Dictionary) -> void:
 	var n := maxi(1, ids.size())
 	var w := r.size.x / n
 	for i in ids.size():
-		var c := Game.character(int(ids[i]))
+		var c: Dictionary = faces.get(int(ids[i]), Game.character(int(ids[i])))
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
 		var box := Rect2(r.position.x + i * w, r.position.y, w, r.size.y - 170)
 		if sprite:

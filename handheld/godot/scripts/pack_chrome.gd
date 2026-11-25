@@ -21,6 +21,46 @@ func _init() -> void:
 	_bg.fill_from = Vector2(0.5, 0.4)
 	_bg.fill_to = Vector2(1.28, 0.4)
 
+## Header and footer text for the theatre's current state (web show() / openAll() / revealOne()).
+func sync(t: PackTheatre) -> void:
+	var summing := t.state == "summary"
+	small = "ALL %d PACKS" % t._summary_count if summing else "BOOSTER %d / %d" % [t.index + 1, t.packs.size()]
+	heading = "All your pulls" if summing else str(t._info().get("name", "Your cards"))
+	gold = t.state in ["revealed", "summary"]
+	if summing:
+		var n := t.summary.counts()
+		progress = "%d cards · %d new" % n if t.owned is Dictionary else "%d cards" % n[0]
+	elif t.state in ["revealing", "revealed"]:
+		progress = "%d / %d revealed" % [t.revealed, t.pulls.size()]
+	else:
+		progress = "Your cards are already in your collection"
+	queue_redraw()
+
+## The theatre's legend: A names what the focused control does (OPEN PACK, Open all (n), Reveal all, Next pack /
+## Continue), X inspects a turned card, LT / RT page the summary only toward a page that exists.
+func legend_for(t: PackTheatre) -> Array:
+	var a := ""
+	match t.focus:
+		"open":
+			a = "Open pack"
+		"all":
+			a = t.open_all.text
+		"skip":
+			a = "Reveal all"
+		"next":
+			a = t.action.text
+		"card":
+			a = t.action.text if t.state in ["revealed", "summary"] else "Reveal all"
+	var list: Array = [["a", a]] if a != "" else []
+	if t.focus == "card" and t.state in ["revealed", "summary"]:
+		list.append(["x", "Inspect"])
+	if t.state == "summary" and t.summary.page > 0:
+		list.append(["lt", "Previous page"])
+	if t.state == "summary" and t.summary.page < t.summary.pages - 1:
+		list.append(["rt", "Next page"])
+	list.append(["b", "Close"])
+	return list
+
 func _draw() -> void:
 	draw_texture_rect(_bg, Rect2(Vector2.ZERO, size), false)
 	draw_string(UIKit.spaced("display", 4), Vector2(60, 62), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("bfcbe0"))
