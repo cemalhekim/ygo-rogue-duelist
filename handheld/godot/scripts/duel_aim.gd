@@ -80,7 +80,7 @@ func _moved() -> void:
 	if t.kind == "monster":
 		show_detail(t.card, DuelSession.face_up(screen.session.at(int(t.card.get("controller", 1)), DuelSession.MZONE, int(t.card.get("sequence", 0)))))
 	else:
-		screen.detail.show_card({"hidden": true, "title": "Direct attack" if t.kind == "direct" else "No — choose monster", "note": "%s · %s LP" % [DuelLook.opponent_name(), DuelLook.lp_text(screen.session.snap.get("lp", [0, 0])[1])] if t.kind == "direct" else "Choose which of the opponent's monsters to attack.", "back": ""})
+		screen.detail.show_card({"hidden": true, "title": "Direct attack" if t.kind == "direct" else "No — choose monster", "note": "%s · %s LP" % [DisplayNames.of(DuelLook.opponent_name()), DuelLook.lp_text(screen.session.snap.get("lp", [0, 0])[1])] if t.kind == "direct" else "Choose which of the opponent's monsters to attack.", "back": ""})
 	var list: Array = [["a", ("Confirm direct attack" if mode == "direct" else "Attack directly") if t.kind == "direct" else "No — choose monster" if t.kind == "choose" else "Attack"]]
 	if _code() > 0:
 		list.append(["x", "Inspect"])

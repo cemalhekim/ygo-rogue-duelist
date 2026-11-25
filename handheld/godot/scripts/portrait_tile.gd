@@ -82,7 +82,9 @@ func _draw_overlay() -> void:
 	UIKit.draw_outlined(_overlay, f, DisplayNames.of(title), size.x / 2.0, size.y - 12, size.x - 14, 30, Color("b9bfc2") if locked else UIKit.TEXT, 18)
 	if completed >= 5 and not locked:
 		# Completed: a soft gold inner glow (web golden-complete).
-		var glow := 0.55 + 0.2 * sin(_t * 1.75)
+		# web .performance-mode .portrait.golden-complete: the glow stands still (no pulse) in Performance Mode and with
+		# Reduce Motion.
+		var glow := 0.65 if GameSettings.still() else 0.55 + 0.2 * sin(_t * 1.75)
 		var sb := StyleBoxFlat.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(10)

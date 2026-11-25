@@ -93,11 +93,15 @@ func _refresh(reset: bool = false, arrivals: Array = []) -> void:
 	# Stack Duplicate Cards (web deck-stacks.js, split view): each pane collapses its own copies into one tile; A on a
 	# Deck stack takes one copy out, A on a Collection stack puts one in.
 	var stacks := [{}, {}]
+	var members := [{}, {}]
 	if GameSettings.stacks():
 		for k in 2:
 			var g := DeckRules.stacked(r, sides[k])
 			sides[k] = g[0]
 			stacks[k] = g[1]
+			members[k] = g[2]
+	deck_pane.members = members[0]
+	coll_pane.members = members[1]
 	deck_pane.set_items(sides[0], reset, arrivals, stacks[0])
 	coll_pane.empty_text = "No Extra Deck cards to add." if tab == "Extra" else "Every card is in your deck."
 	if tab == "Extra" and list.is_empty():
@@ -257,6 +261,9 @@ func _toggle() -> void:
 	var i := _focused_index()
 	if i < 0 or busy:
 		return
+	# web deck-stacks.js: a Deck stack gives up its last copy in (g.in[last]); a Collection stack its first.
+	if pane == deck_pane and pane.members.has(i):
+		i = int(pane.members[i][-1])
 	var r := DeckRules.run()
 	var tile := pane.focused_tile()
 	if DeckRules.fixed(r):

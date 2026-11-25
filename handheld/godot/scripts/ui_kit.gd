@@ -141,8 +141,10 @@ const LEVEL := {
 static func level_colors(level: int, t: float) -> Array:
 	var c: Array = LEVEL.get(clampi(level, -1, 6))
 	var fill := Color(c[0]).lerp(Color(c[1]), 0.5)
+	# web .performance-mode .level-badge[data-challenge-level="6"] {animation:none}: the rainbow stops (Reduce Motion
+	# too) on its first colour.
 	if level >= 6:
-		fill = Color.from_hsv(fmod(t * 0.12, 1.0), 0.65, 0.95)
+		fill = Color.from_hsv(0.0 if GameSettings.still() else fmod(t * 0.12, 1.0), 0.65, 0.95)
 	return [fill, Color(c[2])]
 
 ## Source region of `tex` that fills a box of `box` size without distortion (CSS object-fit: cover). `ay` places the

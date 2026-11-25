@@ -14,7 +14,7 @@ func _init() -> void:
 	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 70
-	_life = 3.5 if Spring.reduced else 7.0
+	_life = 3.5 if GameSettings.reduced_motion() else 7.0
 	Sfx.play("rare-shimmer")
 	Sfx.play("specialsummon")
 	Pad.rumble(0.6, 0.5, 0.3)
@@ -43,6 +43,6 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([c, tip + side, tip - side]), Color(0.62, 0.36, 0.95, 0.16 * a))
 	draw_circle(c, 360, Color(0.55, 0.25, 0.85, 0.22 * a))
 	var f := UIKit.font("display")
-	var pulse := 1.0 + (0.02 * sin(_t * 3.0) if not Spring.reduced else 0.0)
+	var pulse := 1.0 + (0.02 * sin(_t * 3.0) if not GameSettings.reduced_motion() else 0.0)
 	UIKit.draw_outlined(self, f, "You Have Conquered the Shadow Realm", 960, 500, 1600, int(96 * pulse), Color(0.93, 0.86, 1.0, a), 40)
 	UIKit.draw_outlined(self, UIKit.spaced("display", 4), "★ LEVEL 6 COMPLETE ★", 960, 610, 1200, 48, Color(0.8, 0.66, 1.0, a), 24)

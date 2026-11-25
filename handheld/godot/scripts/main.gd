@@ -3,18 +3,18 @@ extends Control
 
 var current: Control
 
-## Messages for whichever screen shows (Game.notice): above every screen, at the top of the stage.
+## Messages for whichever screen shows (Game.notice), above every screen in the foot band (see _ready / _swap).
 var _notices: Toast
 
 func _ready() -> void:
 	DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_HIDDEN)
 	_notices = Toast.new()
-	# Above the foot of the stage (the title status line, the screens' own toasts) and left of the legend (Toast.avoid).
-	_notices.center = Vector2(760, 960)
+	# The foot band left of the legend (Toast.avoid), under every focusable control, pager and window of the screens;
+	# on the title above its status line. A screen whose own toasts use that band takes the notice into its own queue.
 	_notices.max_width = 1000.0
 	_notices.z_index = 90
 	add_child(_notices)
-	Game.notice.connect(_notices.queue_text)
+	Game.notice.connect(_notice)
 	show_title()
 
 func show_title() -> void:
@@ -156,8 +156,21 @@ func _swap(next: Control) -> void:
 	Music.play(Music.for_screen(next))
 	add_child(next)
 	_notices.avoid = next.get("legend") if next.get("legend") is Legend else null
+	_notices.center = Vector2(960, 950) if next is TitleScreen else Vector2(700, 1036)
+	# A screen with its own queue in the foot band takes over the notices still showing or waiting, so two toasts never
+	# sit on top of each other.
+	if next.has_method("notice"):
+		for text in _notices.take_all():
+			next.notice(text)
 	Pad.screen = next
 	Pad.lock()
+
+## Game.notice: queued after the screen's own messages when its toasts sit in the same band, else in main's own queue.
+func _notice(text: String) -> void:
+	if current and current.has_method("notice"):
+		current.notice(text)
+	else:
+		_notices.queue_text(text)
 
 func _on_open(action: String, title: TitleScreen) -> void:
 	match action:

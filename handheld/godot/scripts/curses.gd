@@ -40,8 +40,52 @@ static func description(key: String, level: int) -> String:
 	var base := str(row[1]) if row is Array and row.size() > 1 else ""
 	return LEVEL2.get(key, base) if level >= 2 else base
 
+## web .curse-icon.curse-* / run-card.js CURSE_TINTS: curses that share an icon are colour-shifted apart
+## ([invert, hue-rotate degrees, saturate]).
+const TINTS := {
+	"hand_limiter": [false, 200.0, 1.25], "fireproof_vest": [false, 150.0, 1.25], "effect_reverser": [true, 270.0, 1.25],
+	"spell_jammer": [false, 120.0, 1.25], "trap_jammer": [false, 240.0, 1.25], "monster_jammer": [false, 40.0, 1.25],
+	"hunger": [false, 72.0, 1.25], "enemy_power": [false, 144.0, 1.25], "brittle": [false, 216.0, 1.25],
+	"mirror_stats": [false, 288.0, 1.25], "drain": [false, 120.0, 1.2], "exposed": [true, 35.0, 1.15],
+}
+
+## The curse's icon path. A tinted curse gets its own path, whose texture (the icon with the web's CSS filter applied
+## pixel by pixel, once) is registered with Backend.texture, so every place that draws a curse icon shows the tint.
 static func icon(key: String) -> String:
-	return "assets/icons/yugipedia/genres-%s.png" % ICONS.get(key, "cancel-out-effect")
+	var path := "assets/icons/yugipedia/genres-%s.png" % ICONS.get(key, "cancel-out-effect")
+	if not TINTS.has(key):
+		return path
+	var tinted := path + "#" + key
+	if not Backend.has_texture(tinted):
+		var base := Backend.texture(path)
+		Backend.register_texture(tinted, _tint(base.get_image(), TINTS[key]) if base else null)
+	return tinted
+
+## CSS filter: invert(1) hue-rotate(deg) saturate(s), in that order, with the CSS filter-effects matrices.
+static func _tint(img: Image, t: Array) -> Texture2D:
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var a := cos(deg_to_rad(t[1]))
+	var b := sin(deg_to_rad(t[1]))
+	var h := Basis(Vector3(0.213 + 0.787 * a - 0.213 * b, 0.213 - 0.213 * a + 0.143 * b, 0.213 - 0.213 * a - 0.787 * b),
+		Vector3(0.715 - 0.715 * a - 0.715 * b, 0.715 + 0.285 * a + 0.140 * b, 0.715 - 0.715 * a + 0.715 * b),
+		Vector3(0.072 - 0.072 * a + 0.928 * b, 0.072 - 0.072 * a - 0.283 * b, 0.072 + 0.928 * a + 0.072 * b))
+	var s: float = t[2]
+	var sat := Basis(Vector3(0.213 + 0.787 * s, 0.213 - 0.213 * s, 0.213 - 0.213 * s),
+		Vector3(0.715 - 0.715 * s, 0.715 + 0.285 * s, 0.715 - 0.715 * s),
+		Vector3(0.072 - 0.072 * s, 0.072 - 0.072 * s, 0.072 + 0.928 * s))
+	var m := sat * h
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			var v := Vector3(c.r, c.g, c.b)
+			if t[0]:
+				v = Vector3.ONE - v
+			v = m * v
+			img.set_pixel(x, y, Color(clampf(v.x, 0.0, 1.0), clampf(v.y, 0.0, 1.0), clampf(v.z, 0.0, 1.0), c.a))
+	return ImageTexture.create_from_image(img)
 
 ## [{key, count}] in first-seen order.
 static func stacks(keys: Array) -> Array:

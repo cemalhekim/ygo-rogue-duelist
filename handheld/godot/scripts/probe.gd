@@ -150,8 +150,11 @@ func _matches(dialog: bool, want: String) -> bool:
 
 ## A cmd / settings value: JSON when it parses (whole numbers as integers, as the client sends them), else the text.
 static func _value(text: String) -> Variant:
-	var parsed = JSON.parse_string(text) if text != "" and (text[0] in "{[-0123456789" or text in ["true", "false", "null"]) else null
-	return _ints(parsed) if parsed != null or text == "null" else text
+	# JSON.new().parse reports a failure by its result, without logging an error ("935yamiyugilvl6" is text).
+	var json := JSON.new()
+	if text == "" or json.parse(text) != OK:
+		return text
+	return _ints(json.data)
 
 static func _ints(v: Variant) -> Variant:
 	if v is float and v == floorf(v):

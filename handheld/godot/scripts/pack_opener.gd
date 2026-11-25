@@ -121,7 +121,7 @@ func _draw() -> void:
 		return
 	var k := clampf(enter.value, 0.0, 1.0)
 	var pr := pack_rect()
-	var bob := 0.0 if opening or Spring.reduced else sin(_t * PI) * 5.0
+	var bob := 0.0 if opening or GameSettings.reduced_motion() else sin(_t * PI) * 5.0
 	pr.position.y += bob + _enter_dy()
 	pr.position.x += _shake.value
 	var gone := clampf(_drop.value / 620.0, 0.0, 1.0)
@@ -186,7 +186,7 @@ func _draw_aura(c: Vector2, a: float) -> void:
 	if a <= 0.0 or GameSettings.lite():
 		return
 	var r := 300.0
-	var turn := 0.0 if Spring.reduced else _t * TAU / 20.0
+	var turn := 0.0 if GameSettings.reduced_motion() else _t * TAU / 20.0
 	for i in 15:
 		var a0 := turn + i * TAU / 15.0
 		var pts := PackedVector2Array([c])

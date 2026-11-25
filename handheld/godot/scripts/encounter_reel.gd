@@ -134,7 +134,7 @@ func _draw_windows(a: float) -> void:
 		draw_style_box(UIKit.panel(Color(Color("0d1a24"), a), 18, Color(Color("efca79") if _landed else Color("6d719a"), a)), r)
 		var c := Game.character(int(_faces[i]))
 		var sprite := Backend.texture("assets/" + str(c.get("sprite", "")))
-		var shake := 0.0 if _landed or Spring.reduced else sin(_t * 70.0) * 40.0
+		var shake := 0.0 if _landed or GameSettings.reduced_motion() else sin(_t * 70.0) * 40.0
 		if sprite:
 			var dest := UIKit.contain(sprite, Rect2(r.position + Vector2(20, 20 + shake), r.size - Vector2(40, 110)), 1.0)
 			UIKit.draw_clipped(self, sprite, dest, r.grow(-8), Color(1, 1, 1, a))

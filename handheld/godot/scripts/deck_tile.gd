@@ -151,15 +151,21 @@ func _draw_pips(r: Rect2) -> void:
 	sb.shadow_size = 0
 	_over.draw_style_box(sb, pill)
 	_over.draw_string(f, Vector2(pill.position.x + 7, pill.position.y + 23), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
-	# One pip per copy (up to ten) on a dark band above the stats (web .stack-pips).
+	# One pip per copy (up to ten) on a dark band above the stats (web .stack-pips), "+n" past ten; the pips shrink so
+	# the row (and its +n) stays inside the tile.
 	var n := mini(copies, 10)
-	var d := 10.0
-	var w := n * d + (n - 1) * 4.0
+	var more := "+%d" % (copies - 10) if copies > 10 else ""
+	var mw := f.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 4.0 if more != "" else 0.0
+	var gap := 3.0
+	var d := minf(10.0, (r.size.x - 16.0 - mw - (n - 1) * gap) / n)
+	var w := n * d + (n - 1) * gap + mw
 	var y := r.end.y - (72.0 if stats != "" else 44.0)
 	var x := r.get_center().x - w / 2.0
-	_over.draw_rect(Rect2(x - 6, y - 9, w + 12, 18), Color(0, 0, 0, 0.7))
+	_over.draw_rect(Rect2(x - 5, y - 9, w + 10, 18), Color(0, 0, 0, 0.7))
 	for k in n:
-		_over.draw_circle(Vector2(x + k * (d + 4.0) + d / 2.0, y), d / 2.0, Color("72deb1") if in_deck else Color("cfe0e6"))
+		_over.draw_circle(Vector2(x + k * (d + gap) + d / 2.0, y), d / 2.0, Color("72deb1") if in_deck else Color("cfe0e6"))
+	if more != "":
+		_over.draw_string(f, Vector2(x + n * (d + gap) + 1.0, y + 7), more, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 
 ## The round mark button top left (web .card-mark): ☆ outline star, ★ gold star, ✕ red cross.
 func _draw_mark() -> void:

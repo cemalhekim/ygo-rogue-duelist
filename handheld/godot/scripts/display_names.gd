@@ -31,7 +31,8 @@ static func _load() -> void:
 		for ch in str(k):
 			esc += ("\\" + ch) if ch in ".^$*+?()[]{}|/\\" else ch
 		parts.append(esc)
-	_re = RegEx.create_from_string("|".join(parts))
+	# Whole names only (web i18n.js replaces whole text runs): never inside a longer word ("Sid" in "Inside").
+	_re = RegEx.create_from_string("(?<![\\p{L}\\p{N}])(?:" + "|".join(parts) + ")(?![\\p{L}\\p{N}])")
 
 ## `text` with every duelist name replaced by its original one while the setting is on.
 static func of(text: String) -> String:

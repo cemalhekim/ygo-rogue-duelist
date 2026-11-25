@@ -161,6 +161,10 @@ func _update_legend() -> void:
 func toast(text: String) -> void:
 	toast_box.queue_text(text)
 
+## A game-wide notice (main.gd): queued with this screen's own toasts, in their band.
+func notice(text: String) -> void:
+	toast_box.queue_text(text)
+
 func _process(dt: float) -> void:
 	_t += dt
 	_in.step(dt)

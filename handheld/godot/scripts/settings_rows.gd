@@ -1,10 +1,11 @@
 class_name SettingsRows
 ## The Settings window's tabs and rows (web renderSettings / duelSettingsMarkup: soundSettings, effectSettings,
 ## gameplaySettings, displaySettings + duelBackgroundSetting), with the web's names, descriptions, ranges, units, keys
-## and defaults — every row whose effect this client draws or applies. Left out (touch, web, online, cloud or device-
-## only): Text Size, UI Scale, Deck Card Size, Split Deck Editor, Language, Screen Orientation, Duel Look, Compatibility
-## Mode, Preload Game Assets, Pause When Tabbed Out, Controller Button Guide, Keyboard Shortcuts, the visual effects the
-## Godot duel does not draw, and the Devices & App, Replays & Stats and About and Tutorial tabs (see the Task 8 report).
+## and defaults — every row whose effect this client draws or applies. Left out (controller adjudication): Text Size,
+## UI Scale, Deck Card Size, Split Deck Editor, Screen Orientation (fixed 1920x1080 stage); Language (English strings);
+## Duel Look, Card Sleeve, Tutorial (screens outside the plan); Controller Button Guide (the legend is always on); the
+## duel visual effects the Godot duel does not draw yet (Task 8D); Pause When Tabbed Out, Keyboard Shortcuts,
+## Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats (touch, web, online, cloud).
 ##
 ## A row: {kind: "slider"|"toggle"|"effect"|"device", key, title, desc, min, max, step, unit}. An "effect" row is on while its
 ## key is not in effectsOff (web effect-options.js).

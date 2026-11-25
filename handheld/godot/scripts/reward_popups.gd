@@ -12,7 +12,7 @@ var _step := 0.3
 var _top := 1
 
 static func wanted() -> bool:
-	return not Spring.reduced and GameSettings.effect_on("coins") and GameSettings.effect_on("coinText")
+	return not GameSettings.reduced_motion() and GameSettings.effect_on("coins") and GameSettings.effect_on("coinText")
 
 func _init(rewards: Dictionary) -> void:
 	size = Vector2(1920, 1080)
@@ -28,14 +28,18 @@ func _init(rewards: Dictionary) -> void:
 		_top = _rows[-1][1]
 		_step = clampf(3.6 / _rows.size(), 0.13, 0.42)
 
+## The free column right of the result window (it spans x 300-1620): one row per pop-up, top to bottom, so none overlaps
+## another, the window or the card text on the left.
+const COLUMN := Rect2(1636, 120, 268, 860)
+const ROW := 86.0
+
 func _process(dt: float) -> void:
 	_t += dt
 	while not _rows.is_empty() and _t >= _step * _live.size():
 		var row: Array = _rows.pop_front()
 		var weight := clampf(float(row[1]) / float(maxi(1, _top)), 0.0, 1.0)
-		# Around the window, never under it: left or right of the result panel (x 300-1620), anywhere down the stage.
-		var x := randf_range(40, 260) if randf() < 0.5 else randf_range(1660, 1880)
-		_live.append({"text": "+%s %s" % [_count(int(row[1])), row[0]], "at": Vector2(x, randf_range(160, 960)), "size": int(lerpf(20.0, 56.0, pow(weight, 1.5))), "life": 1.3 + 3.2 * weight, "age": 0.0})
+		var slot := _live.size() % int(COLUMN.size.y / ROW)
+		_live.append({"text": "+%s %s" % [_count(int(row[1])), row[0]], "at": Vector2(COLUMN.position.x, COLUMN.position.y + slot * ROW), "size": int(lerpf(22.0, 40.0, pow(weight, 1.5))), "life": 1.3 + 3.2 * weight, "age": 0.0})
 	for p in _live:
 		p.age += dt
 	queue_redraw()
@@ -47,12 +51,9 @@ func _draw() -> void:
 		if k >= 1.0:
 			continue
 		var a := clampf(minf(k / 0.12, (1.0 - k) / 0.3), 0.0, 1.0)
-		var at: Vector2 = p.at - Vector2(0, 50.0 * k)
-		var w := f.get_string_size(p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, p.size).x
-		# Kept on the stage: a long label next to the right edge moves in.
-		at.x = clampf(at.x - w / 2.0, 16.0, 1904.0 - w)
-		draw_string_outline(f, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, p.size, 6, Color(0, 0, 0, 0.8 * a))
-		draw_string(f, at, p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, p.size, Color(UIKit.TEXT, a))
+		# The whole label in its row: wrapped and shrunk to fit (never below 18 px), drifting up a little as it fades.
+		var box := Rect2(p.at - Vector2(0, 14.0 * k), Vector2(COLUMN.size.x, ROW - 8.0))
+		UIKit.draw_block(self, f, box, p.text, p.size, Color(UIKit.TEXT, a), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 
 static func _count(n: int) -> String:
 	var digits := str(n)

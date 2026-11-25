@@ -23,6 +23,14 @@ func show_text(text: String) -> void:
 	_t = 2.4
 	queue_redraw()
 
+## The message showing (if any) and every waiting one, in order; the toast is empty afterwards.
+func take_all() -> Array:
+	var out: Array = ([_text] if _t > 0.3 else []) + _queue
+	_t = 0.0
+	_queue = []
+	queue_redraw()
+	return out
+
 ## Shows `text` after the messages already showing or waiting.
 func queue_text(text: String) -> void:
 	if _t > 0.0:

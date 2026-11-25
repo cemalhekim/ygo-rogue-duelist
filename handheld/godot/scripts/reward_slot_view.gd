@@ -130,7 +130,8 @@ func _draw() -> void:
 			var face := _tex(image)
 			if face:
 				draw_texture_rect(face, UIKit.contain(face, cr) if portrait else cr, false)
-			if tier == "ultra":
+			# web .performance-mode .reward-slot.ultra-reward .reward-card::before/::after: no light sweep.
+			if tier == "ultra" and not GameSettings.lite():
 				_draw_sweep(cr)
 			if _land > 0.0:
 				draw_rect(cr, Color(1, 1, 1, 0.5 * _land))

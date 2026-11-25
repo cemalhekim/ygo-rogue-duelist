@@ -167,6 +167,14 @@ func asset(rel: String) -> String:
 	return repo.path_join("android/web").path_join(rel)
 
 var _textures := {}
+
+## A texture made at runtime (a tinted curse icon) served by texture() under its own path.
+func register_texture(rel: String, tex: Texture2D) -> void:
+	_textures[rel] = tex
+
+func has_texture(rel: String) -> bool:
+	return _textures.has(rel)
+
 func texture(rel: String) -> Texture2D:
 	if _textures.has(rel):
 		return _textures[rel]

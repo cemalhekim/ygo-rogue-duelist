@@ -111,7 +111,7 @@ func _draw_level(box: Rect2) -> void:
 	_section(box, Color("72deb1"))
 	# web .unlock-lights / .unlock-motes: a pulsing light, still with Reduce Motion, gone in Performance Mode.
 	if not GameSettings.lite():
-		var glow := 0.5 + 0.2 * sin(_t * 2.0) if not Spring.reduced else 0.6
+		var glow := 0.5 + 0.2 * sin(_t * 2.0) if not GameSettings.reduced_motion() else 0.6
 		UIKit.draw_fade(self, box.grow(-4), Color(Color("1d9a7f"), glow * 0.5))
 	var name := DisplayNames.of(str(Game.character(int(r.get("character", -1))).get("name", "")))
 	_text(UIKit.font("display"), "CHALLENGE LVL %d UNLOCKED" % int(r.level_unlocked), Rect2(box.position.x + 20, box.position.y + 16, box.size.x - 40, 56), 50, UIKit.TEXT)
@@ -140,8 +140,11 @@ func _draw_unlocks(box: Rect2) -> void:
 		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var y := box.end.y - 14
 		draw_string(f, Vector2(box.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.MUTED)
-		UIKit.draw_prompt(self, "lb", Rect2(box.get_center().x - w / 2.0 - 52, y - 28, 36, 36))
-		UIKit.draw_prompt(self, "rb", Rect2(box.get_center().x + w / 2.0 + 16, y - 28, 36, 36))
+		# Only toward a page that exists (as the run card's pager).
+		if page > 0:
+			UIKit.draw_prompt(self, "lb", Rect2(box.get_center().x - w / 2.0 - 52, y - 28, 36, 36))
+		if page < pages() - 1:
+			UIKit.draw_prompt(self, "rb", Rect2(box.get_center().x + w / 2.0 + 16, y - 28, 36, 36))
 
 func _text(f: Font, text: String, box: Rect2, start: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	UIKit.draw_block(self, f, box, text, start, color, align, false, 18)

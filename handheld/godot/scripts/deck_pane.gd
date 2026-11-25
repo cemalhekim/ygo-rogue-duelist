@@ -18,6 +18,8 @@ var empty_text := ""
 var items: Array = []
 ## Stack Duplicate Cards: copies per shown representative (pool index → n); empty when stacks are off.
 var copies := {}
+## Stack Duplicate Cards: the pool indices each shown representative stands for (in the editor's order).
+var members := {}
 var page := 0
 var tiles := {}
 ## The card area under the heading: it clips the tiles, so a page turn never draws over the panel edge or the other
@@ -70,6 +72,11 @@ func repaint() -> void:
 ## Where pool index `i` sits on the shown page, in the parent's coordinates; an empty rect when it is not shown.
 func slot_of(i: int) -> Rect2:
 	var k := shown().find(i)
+	# A copy inside a stack lands on its stack's tile.
+	if k < 0:
+		for rep in members:
+			if i in members[rep]:
+				k = shown().find(int(rep))
 	if k < 0:
 		return Rect2()
 	var r := slot_rect(k)
