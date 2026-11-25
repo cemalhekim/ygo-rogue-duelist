@@ -82,7 +82,9 @@ func _draw() -> void:
 	x += f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if icon:
 		var s := fs * 0.8
-		PixelArt.rect(self, icon, Rect2(x + 6.0, size.y * 0.5 - s / 2.0, s, s), Color(1, 1, 1, 0.6) if disabled else Color.WHITE)
+		# Centred on the digits' cap height (about 0.72 of the ascent) above the baseline, not on the button's middle.
+		var mid := base - roundf(f.get_ascent(fs) * 0.72) / 2.0
+		PixelArt.rect(self, icon, Rect2(x + 6.0, roundf(mid - s / 2.0), s, s), Color(1, 1, 1, 0.6) if disabled else Color.WHITE)
 		x += s + 12.0
 	UIKit.shadow_string(self, f, Vector2(x, base), suffix, fs, ink)
 	if focused:

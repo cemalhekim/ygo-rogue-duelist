@@ -67,7 +67,7 @@ static func rows(tab: int) -> Array:
 				_toggle("performanceMode", "Performance Mode", "Fewer decorative effects."),
 				_toggle("simpleBackgrounds", "Simple Backgrounds", "Uses less battery."),
 				# Handheld only (user, 2026-11-25): a device preference like Stack Duplicate Cards.
-				{"kind": "pixel", "key": PixelArt.KEY, "title": "Pixel look", "desc": "Block size of the pictures (Off keeps them smooth). The pixel GUI and fonts are always on."},
+				{"kind": "pixel", "key": PixelArt.KEY, "title": "Pixel look", "desc": "Picture block size (Off: smooth). The pixel GUI and fonts are always on."},
 			]
 
 static func _slider(key: String, title: String, desc: String, lo: int, hi: int, step: int, unit: String) -> Dictionary:

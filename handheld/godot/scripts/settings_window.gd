@@ -151,8 +151,9 @@ func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 		card.draw_string(name_font, Vector2(r.position.x + 32, r.get_center().y + fs * 0.36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 	else:
 		var fs := UIKit.fit_line(name_font, title, text_w, 38, 18)
-		card.draw_string(name_font, Vector2(r.position.x + 32, r.position.y + 44), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
-		UIKit.draw_block(card, text, Rect2(r.position.x + 32, r.position.y + 54, text_w, 40), desc, 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+		card.draw_string(name_font, Vector2(r.position.x + 32, r.position.y + 42), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+		# One line under the title with a gap, clear of the row's bottom edge (every description fits 22 px in one line).
+		UIKit.draw_block(card, text, Rect2(r.position.x + 32, r.position.y + 58, text_w, 32), desc, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	var control := Rect2(r.end.x - control_w - 32, r.position.y, control_w, r.size.y)
 	var value = SettingsRows.read(row)
 	if row.kind == "slider":

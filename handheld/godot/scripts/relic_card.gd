@@ -114,6 +114,7 @@ static func _extras(key: String, owned) -> Array:
 				line += " · Fused this run"
 			else:
 				var have := mini(need_n, (m.pieces as Array).filter(func(p): return p in owned).size())
-				line += " · You own %d of %d" % [have, need_n]
+				# Non-breaking spaces: "You own N of M" wraps as one unit (no orphan number on its own line).
+				line += " · You\u00a0own\u00a0%d\u00a0of\u00a0%d" % [have, need_n]
 		out.append({"art": DuelLook.relic_art(str(fid)), "text": line, "hidden": not known})
 	return out.slice(0, 3)

@@ -123,7 +123,7 @@ func draw_card(t: float) -> void:
 	card.draw_style_box(UIKit.panel(UIKit.PRIMARY if picked != null else Color("2a3338"), 14, UIKit.PRIMARY_EDGE if picked != null else Color(1, 1, 1, 0.1)), b)
 	UIKit.draw_outlined(card, d, label, b.get_center().x, b.position.y + 48, b.size.x - 30, 34, UIKit.TEXT if picked != null else UIKit.MUTED, 18)
 	if picked != null:
-		UIKit.draw_prompt(card, "start", Rect2(b.position.x - 12, b.position.y - 14, 40, 40))
+		UIKit.draw_prompt(card, "start", Rect2(b.position.x - 48, b.get_center().y - 20, 40, 40))  # beside the button, not on its edge
 
 func empty_text() -> String:
 	return "No matches."

@@ -57,7 +57,7 @@ func draw_card(t: float) -> void:
 	card.draw_style_box(UIKit.panel(Color("8f3343") if rerolls > 0 else Color("2a3338"), 12, Color(1, 1, 1, 0.2)), rb)
 	card.draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if rerolls > 0 else UIKit.MUTED)
 	if rerolls > 0:
-		UIKit.draw_prompt(card, "lb", Rect2(rb.position.x - 12, rb.position.y - 14, 40, 40))
+		UIKit.draw_prompt(card, "lb", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))  # beside the button, not on its edge
 
 func pad_dir(dv: Vector2i) -> void:
 	if busy or is_closing() or dv.x == 0:
