@@ -12,6 +12,8 @@ var run: Dictionary = {}
 var boss := false
 ## The Edit deck prompt (Select) is shown unless the deck is fixed (web: no Edit deck button then).
 var edit_deck := true
+## Where the header's tools end on the right (the map's header buttons sit beyond it).
+var tools_right := 1872.0
 var _t := 0.0
 
 func _init() -> void:
@@ -37,7 +39,7 @@ func _draw() -> void:
 ## Right of the header: LP, coins (ordinary rounds), then the Edit deck prompt.
 func _draw_tools() -> void:
 	var d := UIKit.font("display")
-	var x := 1872.0
+	var x := tools_right
 	var base := 82.0
 	if edit_deck:
 		var label := "Edit deck"

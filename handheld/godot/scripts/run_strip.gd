@@ -6,6 +6,9 @@ extends Control
 
 var marks: Array = []
 var preview := false
+## The button that opens the preview, drawn on the strip ("" draws none: the shop focuses the strip and uses A).
+var prompt := "y"
+var focused := false
 var _t := 0.0
 
 func _init() -> void:
@@ -39,7 +42,8 @@ func _draw() -> void:
 		var hint := "Next boss"
 		var hw := d.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		draw_string(d, Vector2(right - hw, cy + 11), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
-		UIKit.draw_prompt(self, "y", Rect2(right - hw - 46, cy - 18, 36, 36))
+		if prompt != "":
+			UIKit.draw_prompt(self, prompt, Rect2(right - hw - 46, cy - 18, 36, 36))
 		right -= hw + 80.0
 	var cw := d.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
 	draw_string(d, Vector2(right - cw, cy + 13), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, UIKit.TEXT)
@@ -69,3 +73,5 @@ func _draw() -> void:
 		else:
 			draw_circle(c, s, fill)
 			draw_arc(c, s, 0, TAU, 32, edge, 3.0, true)
+	if focused:
+		UIKit.draw_focus(self, r, 14, _t)

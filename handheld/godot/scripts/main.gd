@@ -42,19 +42,47 @@ func show_run() -> void:
 	_swap(theatre)
 
 ## The draft stage (web go('draft')): B returns to the title, Next duel to the route map, whose B comes back here (web
-## screenBack from routes to the previous draft screen).
+## screenBack from routes to the previous draft screen). Between duels (stage shop) the editor's B is "Back to shop"
+## (web header button), or "Back to rewards" while the victory rewards wait (web reward-deck / reward-return), and Next
+## duel with rewards waiting goes back to them (web go('routes') refuses while reward_slots are pending).
 func show_deck_editor() -> DeckEditor:
 	var e := DeckEditor.new()
-	e.back.connect(show_title)
-	e.next_duel.connect(func(): show_route_map(show_deck_editor))
+	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
+	if str(run.get("stage", "")) == "shop":
+		e.back_label = "Back to rewards" if _rewards_pending() else "Back to shop"
+		e.back.connect(show_shop)
+		e.next_duel.connect(func(): show_shop() if _rewards_pending() else show_route_map(show_deck_editor))
+	else:
+		e.back.connect(show_title)
+		e.next_duel.connect(func(): show_route_map(show_deck_editor))
 	_swap(e)
 	return e
+
+func _rewards_pending() -> bool:
+	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
+	return run.get("reward_slots") is Dictionary and run.reward_slots.get("pending", false)
+
+## The shop between duels (web go('shop')): its victory rewards and choices first; Start goes to the route map (whose
+## B / Back to shop returns here), Select to the deck editor, B to the title; the shopkeeper's secret starts its duel.
+func show_shop() -> ShopScreen:
+	var s := ShopScreen.new()
+	s.back.connect(show_title)
+	s.next_duel.connect(func(): show_route_map(show_shop))
+	s.edit_deck.connect(show_deck_editor)
+	s.rewards_deck.connect(show_deck_editor)
+	s.secret_duel.connect(func(): show_duel(false))
+	_swap(s)
+	return s
 
 ## The route map (web go('routes')). B returns to `back_to` (the deck editor it came from), else to the title (web: the
 ## header's Menu); Select opens the deck editor; a started duel goes to the duel screen.
 func show_route_map(back_to: Callable = Callable()) -> RouteMap:
 	var m := RouteMap.new()
-	m.back_label = "Back" if back_to.is_valid() else "Menu"
+	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
+	m.back_label = ("Back to shop" if back_to == Callable(self, "show_shop") else "Back") if back_to.is_valid() else "Menu"
+	# Between duels the header keeps "Back to shop" (web renderRoutes: stage shop).
+	if str(run.get("stage", "")) == "shop":
+		m.shop_back.connect(show_shop)
 	m.back.connect(back_to if back_to.is_valid() else show_title)
 	m.edit_deck.connect(show_deck_editor)
 	m.duel_started.connect(func(): show_duel(false))
@@ -70,16 +98,22 @@ func show_duel(resume: bool) -> DuelScreen:
 	d.left.connect(show_title)
 	d.failed.connect(func(message: String): show_route_map().toast(message))
 	# web completeDuel: after "finish" a secret challenge returns to the title, every other run goes on to its next
-	# stage (shop or ending), whose screens are not built yet.
+	# stage (the shop, or the run's end).
 	d.finished.connect(_after_duel)
 	_swap(d)
 	return d
 
-## web completeDuel's routing: a secret challenge returns to the title; every other run goes on to its next stage
-## (shop, ending), not built yet: the stand-in names the duel's result and that stage.
+## web completeDuel's routing: a secret challenge returns to the title; every other run goes on to its next stage: the
+## shop (with the victory rewards), or the end of the run (complete / gameover, Task 8: the stand-in names the duel's
+## result and that stage).
 func _after_duel(to: String, note: String, won: bool) -> void:
 	if to == "title":
 		show_title()
+		return
+	if Game.state.get("run") is Dictionary and str(Game.state.run.get("stage", "")) == "shop":
+		var s := show_shop()
+		if note != "":
+			s.toast(note)
 		return
 	var p := show_placeholder()
 	p.heading = "Duel won" if won else "Duel lost"
@@ -114,7 +148,7 @@ func _on_open(action: String, title: TitleScreen) -> void:
 			print("open ", action)
 
 ## web load-slot: select the slot, then the screen of the run's stage: the deck editor (draft), the duel (duel, resumed
-## from its saved responses); the other stages (shop, ending) show the placeholder until their screens arrive.
+## from its saved responses), the shop (shop); the run's end (complete, gameover) shows the placeholder until Task 8.
 func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 	dialog.busy = true
 	await Game.command("select-slot", slot, true)
@@ -127,6 +161,8 @@ func _resume(slot: int, _occupied: bool, dialog: SlotDialog) -> void:
 		show_deck_editor()
 	elif stage == "duel":
 		show_duel(true)
+	elif stage == "shop":
+		show_shop()
 	elif stage == "routes":  # Deliberate guard: solo runs never save this stage today; the web's go(stage) would map it.
 		show_route_map()
 	else:

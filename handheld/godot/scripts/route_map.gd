@@ -6,11 +6,14 @@ extends Control
 ## Pad: D-pad moves between the opponents' parts (90° cone), A acts on the focused part (Reveal → "Confirm Reveal",
 ## View contents, a curse's details, View deck, Start duel / Challenge boss, Reroll), X inspects a card inside the
 ## grids, Y opens the next boss preview, Select Edit deck (web header button; not with a fixed deck), B back (to the
-## deck editor it came from, else the title).
+## shop or deck editor it came from, else the title). The header's Relics (web relic eye) and, between duels, "Back to
+## shop" are focusable buttons (A).
 
 signal back
 signal edit_deck
 signal duel_started
+## The header's "Back to shop" (web renderRoutes, stage shop).
+signal shop_back
 
 const AREA := Rect2(48, 206, 1824, 784)
 const BOSS_AREA := Rect2(48, 282, 1824, 596)
@@ -24,6 +27,9 @@ var chrome: RouteChrome
 var strip: RunStrip
 var cards: Array[EncounterCard] = []
 var reroll: GameButton
+## The header buttons: Relics, and Back to shop while the run is in its shop stage.
+var header := {}
+var actions: RouteActions
 var legend: Legend
 var modals: Array[Modal] = []
 var reel: EncounterReel
@@ -46,6 +52,19 @@ func _ready() -> void:
 	_layer = Control.new()
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_layer)
+	actions = RouteActions.new(self)
+	var x := 1872.0
+	var shop := str(run().get("stage", "")) == "shop"
+	for e in [["relics", "Relics", 150.0], ["shop", "Back to shop", 230.0]]:
+		if e[0] == "shop" and not shop:
+			continue
+		x -= e[2]
+		var b := GameButton.make(e[1], Vector2(x, 30), Vector2(e[2], 70))
+		b.font_size = 32
+		header[e[0]] = b
+		add_child(b)
+		x -= 16.0
+	chrome.tools_right = x - 20.0
 	_toast = Toast.new()
 	add_child(_toast)
 	legend = Legend.new()
@@ -133,6 +152,8 @@ func _items() -> Array:
 			out.append({"card": ci, "key": it.key, "rect": it.rect})
 	if reroll:
 		out.append({"card": -1, "key": "reroll", "rect": Rect2(reroll.position, reroll.size)})
+	for k in header:
+		out.append({"card": -2, "key": k, "rect": Rect2(header[k].position, header[k].size)})
 	return out
 
 func _has(f: Dictionary) -> bool:
@@ -155,6 +176,8 @@ func _apply_focus() -> void:
 		cards[ci].set_focus(focus.key if live and focus.card == ci else "")
 	if reroll:
 		reroll.focused = live and focus.card == -1
+	for k in header:
+		header[k].focused = live and focus.card == -2 and focus.key == k
 	_update_legend()
 
 func _process(_dt: float) -> void:
@@ -193,6 +216,10 @@ func _action_label() -> String:
 			return "Challenge boss" if RouteRules.boss(run()) else "Start duel"
 		"reroll":
 			return "" if reroll.disabled else "Reroll"
+		"relics":
+			return "Relics"
+		"shop":
+			return "Back to shop"
 	return "Details" if str(focus.key).begins_with("curse:") else ""
 
 func toast(text: String) -> void:
@@ -252,10 +279,19 @@ func _act() -> void:
 	if key == "reroll":
 		_reroll()
 		return
+	if focus.card == -2:
+		header[key].punch()
+		Sfx.play("open")
+		Pad.rumble(0.3, 0.2, 0.08)
+		if key == "relics":
+			_push(RelicLedger.new(false))
+		else:
+			shop_back.emit()
+		return
 	var card := cards[focus.card]
 	match key:
 		"reveal":
-			_ask_reveal(card)
+			actions.ask_reveal(card)
 		"pack":
 			Pad.rumble(0.3, 0.2, 0.08)
 			var view := PackContents.new(card.pack_id())
@@ -264,7 +300,7 @@ func _act() -> void:
 			_push(view)
 		"peek":
 			card.peek_button.punch()
-			_peek(card)
+			actions.peek(card)
 		"start":
 			card.start_button.punch()
 			_start(card.opponent)
@@ -272,71 +308,6 @@ func _act() -> void:
 			var s := card.curse(int(key.substr(6)))
 			Pad.rumble(0.2, 0.1, 0.05)
 			_push(InfoDialog.new(Curses.name(s.key), Curses.description(s.key, int(RouteRules.num(run().get("challenge_level")))), "×%d" % s.count if int(s.count) > 1 else ""))
-
-## web reveal-opponent: "Confirm Reveal" with the price on its primary button, then the portrait flashes white, the
-## opponent is revealed (command 'reveal-opponent') and the flash fades from the new portrait.
-func _ask_reveal(card: EncounterCard) -> void:
-	if not card.can_reveal():
-		Sfx.play("back")
-		Pad.rumble(0.2, 0.3, 0.12)
-		return
-	# web: dialog('Confirm Reveal') holding only the primary "Reveal · [coin] 15" (LP icon under Blood Toll, "Free")
-	# and Cancel.
-	var cost := RouteRules.reveal_cost(run())
-	var dialog := ConfirmDialog.new("Confirm Reveal", "", "Reveal · ")
-	var yes := dialog.primary()
-	yes.tint = EncounterCard.PRIMARY
-	if int(cost.amount) == 0:
-		yes.text = "Reveal · Free"
-	else:
-		yes.icon = Backend.texture("assets/icons/yugipedia/genres-reduce-life-points.png" if cost.unit == "LP" else "assets/ui/coins.png")
-		yes.suffix = str(cost.amount)
-	dialog.confirmed.connect(_reveal.bind(card, dialog))
-	_push(dialog)
-
-func _reveal(card: EncounterCard, dialog: ConfirmDialog) -> void:
-	dialog.close()
-	busy = true
-	var tw := create_tween()
-	tw.tween_property(card, "flash", 1.0, 0.1)
-	await tw.finished
-	var opponent := card.opponent
-	await Game.command("reveal-opponent", opponent, true)
-	if not Game.last_ok:
-		busy = false
-		card.flash = 0.0
-		toast(Game.last_error if Game.last_error != "" else "The opponent could not be revealed.")
-		return
-	_build()
-	busy = false
-	# The focus stays on the same opponent, now on its next part.
-	var ci := 0
-	for k in cards.size():
-		if cards[k].opponent == opponent:
-			ci = k
-	focus = {"card": ci, "key": str(cards[ci].items()[0].key)}
-	cards[ci].flash = 1.0
-	Sfx.play("specialsummon")
-	Pad.rumble(0.4, 0.3, 0.12)
-	var out := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	out.tween_property(cards[ci], "flash", 0.0, 0.3)
-	_apply_focus()
-
-## web peek-deck (Deck Spyglass): the opponent's deck in a card grid.
-func _peek(card: EncounterCard) -> void:
-	busy = true
-	var ids = await Game.command("peek-deck", card.opponent, true)
-	busy = false
-	if not ids is Array:
-		toast(Game.last_error if Game.last_error != "" else "The deck could not be shown.")
-		return
-	var grid := CardGridDialog.new("Opponent deck")
-	var list: Array = []
-	for id in ids:
-		list.append({"id": int(id)})
-	grid.inspect.connect(_inspect)
-	_push(grid)
-	grid.set_entries(list)
 
 ## web boss-reroll: new bosses, and their cut-in.
 func _reroll() -> void:

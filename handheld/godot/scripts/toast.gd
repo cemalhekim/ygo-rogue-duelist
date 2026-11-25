@@ -4,6 +4,8 @@ extends Control
 
 var _text := ""
 var _t := 0.0
+## Messages waiting for the one on screen (web: achievement toasts after a purchase, shown one after another).
+var _queue: Array = []
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -15,10 +17,19 @@ func show_text(text: String) -> void:
 	_t = 2.4
 	queue_redraw()
 
+## Shows `text` after the messages already showing or waiting.
+func queue_text(text: String) -> void:
+	if _t > 0.0:
+		_queue.append(text)
+	else:
+		show_text(text)
+
 func _process(dt: float) -> void:
 	if _t > 0.0:
 		_t -= dt
 		queue_redraw()
+	elif not _queue.is_empty():
+		show_text(_queue.pop_front())
 
 func _draw() -> void:
 	if _t <= 0.0:

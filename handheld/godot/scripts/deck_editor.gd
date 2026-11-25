@@ -4,10 +4,14 @@ extends Control
 ## tabs, status line), the Next duel count button, and the Deck pane beside the Collection pane (splitDeckPanes).
 ## Pad: D-pad moves between the cards of both panes, A adds a Collection card / takes a Deck card out ("toggle"),
 ## X inspects, Y opens sort / filter, LB/RB switch the type tab, LT/RT page the focused pane, Start "Next duel"
-## (refused below the minimum), B back to the title. Select (Settings) arrives with the settings screen.
+## (refused below the minimum), B back to the title (between duels: "Back to shop" / "Back to rewards"). Select
+## (Settings) arrives with the settings screen.
 
 signal back
 signal next_duel
+
+## B's label: "Back" (to the title), or between duels "Back to shop" / "Back to rewards" (web draft header button).
+var back_label := "Back"
 
 const DECK_AT := Vector2(43, 256)
 const TILE_W := 106.0
@@ -163,7 +167,7 @@ func _update_legend() -> void:
 		# A disabled action shows no glyph: Start does nothing over 60 cards (below the minimum it tells why).
 		if not _too_many():
 			list.append(["start", "Next duel"])
-		list.append(["b", "Back"])
+		list.append(["b", back_label])
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)

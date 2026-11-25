@@ -4,6 +4,7 @@ extends Node
 ## Each input step waits 0.25 s afterwards so animations can play; tap:<input> sends it without the wait, so a
 ## following shot catches a transition mid-way (tap:start;wait:0.06;shot:...).
 ##   until:<ClassName>   waits (up to 20 s) until the active screen is of that class, e.g. until:RunPlaceholder
+##   shop:focus=<kind>[:<i>]  debug: puts the shop's focus on a part (tour, scorecard, relics, keeper, strip, item:<i>)
 ##   fail:<action>       makes the next campaign command with that action fail (failure feedback tests)
 ##   cmd:<action>=<value>  sends a campaign command and waits for it, e.g. cmd:cheat=alteregos (unlocks for a probe;
 ##                       the saves are the probe's own YGO_SAVES directory)
@@ -79,6 +80,12 @@ func _ready() -> void:
 		elif step.begins_with("cmd:"):
 			var parts := step.substr(4).split("=", true, 1)
 			await Game.command(parts[0], parts[1] if parts.size() > 1 else null)
+		elif step.begins_with("shop:focus="):
+			# Debug: the shop's focus on a part ("tour", "scorecard", "relics", "keeper", "strip", "item:<stock index>").
+			var f := step.substr(11).split(":")
+			if Pad.screen is ShopScreen:
+				Pad.screen.focus = {"kind": f[0], "index": int(f[1]) if f.size() > 1 else -1}
+				Pad.screen._apply_focus()
 		elif step.begins_with("fail:"):
 			Game.fail_next = step.substr(5)
 		elif step.begins_with("hold:"):

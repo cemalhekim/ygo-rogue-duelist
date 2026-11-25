@@ -1,0 +1,135 @@
+class_name ShopCounter
+extends Control
+## The shop's counter (web .shop-counter in the landscape shop): the shopkeeper behind it, the balance top right, BUY
+## (RB) bottom left with the price of what is picked, Edit deck (Select) in the middle and the Next duel arrow (Start)
+## bottom right. Each button wears its pad glyph; a button that cannot act is greyed and shows none. The shopkeeper can
+## be focused (web: he is a button); his lines show in a speech bubble above his head for 4 seconds.
+
+const AREA := Rect2(1236, 112, 636, 420)
+const KEEPER := Rect2(1330, 150, 330, 360)
+const BUY := Rect2(1250, 400, 170, 118)
+const EDIT := Rect2(1474, 446, 190, 72)
+const NEXT := Rect2(1722, 388, 140, 136)
+
+var gold_text := "0"
+var lp_text := ""
+var buy_price := 0
+var buy_on := false
+var edit_on := true
+var next_on := true
+var keeper_focused := false
+var currency: Texture2D
+var bubble := ""
+var _bubble_age := 99.0
+var _keeper: Texture2D
+var _punch := {"buy": Spring.new(1.0, 320.0, 16.0), "edit": Spring.new(1.0, 320.0, 16.0), "next": Spring.new(1.0, 320.0, 16.0), "keeper": Spring.new(1.0, 260.0, 12.0)}
+var _t := 0.0
+
+func _init() -> void:
+	size = Vector2(1920, 1080)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_keeper = Backend.texture("assets/shopkeeper.png")
+
+func punch(which: String) -> void:
+	_punch[which].kick(-3.0 if which != "keeper" else -5.0)
+
+## shopkeeper-talk.js say(): one line at a time, replacing the last, shown for 4 s.
+func say(line: String) -> void:
+	bubble = line
+	_bubble_age = 0.0
+
+func _process(dt: float) -> void:
+	_t += dt
+	_bubble_age += dt
+	for s in _punch.values():
+		s.step(dt)
+	queue_redraw()
+
+func _draw() -> void:
+	draw_style_box(UIKit.panel(Color("10232c99"), 18, Color(1, 1, 1, 0.08)), AREA)
+	if _keeper:
+		var k: float = _punch.keeper.value
+		var dest := UIKit.contain(_keeper, KEEPER, 1.0)
+		var c := Vector2(dest.get_center().x, dest.end.y)
+		dest = Rect2(c - Vector2(dest.size.x * k / 2.0, dest.size.y * (2.0 - k)), Vector2(dest.size.x * k, dest.size.y * (2.0 - k)))
+		draw_texture_rect(_keeper, dest, false)
+		if keeper_focused:
+			UIKit.draw_focus(self, KEEPER.grow(-6), 18, _t)
+	_draw_balance()
+	_draw_button(BUY, "buy", buy_on, "rb")
+	if edit_on:
+		_draw_button(EDIT, "edit", true, "select")
+	_draw_next()
+	if bubble != "" and _bubble_age < 4.2:
+		_draw_bubble()
+
+## Top right: the coins (∞ beyond the cap) and, under them, the LP (web header LP beside the shop).
+func _draw_balance() -> void:
+	var d := UIKit.font("display")
+	var w := d.get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var box := Rect2(AREA.end.x - w - 92, AREA.position.y + 14, w + 80, 70)
+	draw_style_box(UIKit.panel(Color("10232cdd"), 10, Color(0, 0, 0, 0)), box)
+	var coin := Backend.texture("assets/ui/coins.png")
+	if coin:
+		draw_texture_rect(coin, Rect2(box.position.x + 10, box.position.y + 12, 46, 46), false)
+	draw_string(d, Vector2(box.position.x + 64, box.position.y + 56), gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color("ffe185"))
+
+func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
+	var k: float = _punch[which].value
+	var box := Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
+	var face := Color("d8b463") if which == "edit" else Color("1d6f5f")
+	if not on:
+		face = Color("2a3338")
+	draw_style_box(UIKit.panel(face, 12, Color("ffe6a7") if on and which == "edit" else (Color("9be8cf") if on else Color(1, 1, 1, 0.1))), box)
+	var d := UIKit.font("display")
+	var ink := Color("142735") if which == "edit" and on else (UIKit.TEXT if on else UIKit.MUTED)
+	if which == "edit":
+		var fs := UIKit.fit_line(d, "Edit deck", box.size.x - 20, 34, 18)
+		var tw := d.get_string_size("Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.get_center().y + fs * 0.36), "Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	else:
+		var tw := d.get_string_size("BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.position.y + 50), "BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
+		var price := str(buy_price)
+		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 36.0
+		var x := box.get_center().x - pw / 2.0
+		if currency:
+			draw_texture_rect(currency, Rect2(x, box.position.y + 64, 30, 30), false, Color(1, 1, 1, 1.0 if on else 0.5))
+		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ink)
+	if on:
+		UIKit.draw_prompt(self, glyph, Rect2(box.position.x - 16, box.position.y - 20, 52, 52))
+
+## web .shop-next: an amber arrow with crossed swords ("Next Duel!"), Start.
+func _draw_next() -> void:
+	var k: float = _punch.next.value
+	var c := NEXT.get_center()
+	var s := NEXT.size * k
+	var p := PackedVector2Array([c + Vector2(-s.x / 2.0, -s.y / 2.0), c + Vector2(s.x / 2.0, 0), c + Vector2(-s.x / 2.0, s.y / 2.0)])
+	var shadow := PackedVector2Array()
+	for v in p:
+		shadow.append(v + Vector2(0, 5))
+	draw_colored_polygon(shadow, Color(0, 0, 0, 0.5))
+	draw_colored_polygon(p, Color("bb803c") if next_on else Color("2a3338"))
+	var ink := Color("fff2cf") if next_on else UIKit.MUTED
+	var sc := c + Vector2(-s.x * 0.12, 0)
+	var r := s.x * 0.2
+	draw_line(sc + Vector2(-r, -r), sc + Vector2(r, r), ink, 6.0, true)
+	draw_line(sc + Vector2(r, -r), sc + Vector2(-r, r), ink, 6.0, true)
+	draw_line(sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, 5.0, true)
+	draw_line(sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, 5.0, true)
+	if next_on:
+		UIKit.draw_prompt(self, "start", Rect2(NEXT.position.x - 18, NEXT.position.y - 18, 52, 52))
+
+## shopkeeper-talk.js: a pixel speech bubble above his head (cream on dark brown, a tail pointing down).
+func _draw_bubble() -> void:
+	var a := clampf(minf(_bubble_age / 0.18, (4.2 - _bubble_age) / 0.2), 0.0, 1.0)
+	var f := UIKit.font("text")
+	var fs := UIKit.fit_block(f, bubble, Vector2(380, 70), 24, 18)
+	var w := minf(f.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 380.0) + 32.0
+	var h := f.get_multiline_string_size(bubble, HORIZONTAL_ALIGNMENT_CENTER, w - 32, fs, -1, UIKit.WRAP).y + 22.0
+	var box := Rect2(KEEPER.get_center().x - w / 2.0 + 30, KEEPER.position.y - h - 8 + (1.0 - a) * 8, w, h)
+	draw_rect(box.grow(3), Color(Color("2b1a0e"), a))
+	draw_rect(box, Color(Color("fff6dc"), a))
+	var tail := box.get_center().x
+	draw_colored_polygon(PackedVector2Array([Vector2(tail - 10, box.end.y), Vector2(tail + 10, box.end.y), Vector2(tail, box.end.y + 14)]), Color(Color("2b1a0e"), a))
+	UIKit.draw_block(self, f, box.grow(-12), bubble, fs, Color(Color("2b1a0e"), a), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
