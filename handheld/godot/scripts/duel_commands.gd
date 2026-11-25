@@ -211,6 +211,42 @@ func with_options(list: Array) -> Array:
 	out.insert(at, ["start", "Options"])
 	return out
 
+## The legend for the screen's state (fixed order a, x, y, lb, rb, lt, rt, start, select, b): the result, the top
+## dialog (an answer window with Options added), the peek, the idle board, a stalled board, or the chain controls.
+func legend() -> Array:
+	var list: Array = []
+	if s.ending.active():
+		list = s.ending.legend()
+	elif not s.modals.is_empty():
+		list = with_options(s.modals[-1].legend_entries) if s.modals[-1] is DuelPromptUI else s.modals[-1].legend_entries
+	elif s.peek.open:
+		list = [["lt", "Release to close"]]
+		if s.peek.pages() > 1:
+			list.append(["rt", "Page"])
+	elif not s.busy:
+		var it := s.focus.current()
+		if s.places.listable(it):
+			list.append(["a", "Open"])
+		elif not entries(it).is_empty():
+			list.append(["a", "Actions"])
+		if s.places.inspectable(it) > 0:
+			list.append(["x", "Inspect"])
+		var phases := s.actions.command_prompt() and (s.actions.phase_action(8) != null or s.actions.phase_action(256) != null or s.actions.phase_action(512) != null)
+		if phases:
+			list.append(["y", "Phases"])
+		if s.focus.jump() != "":
+			list.append(["rb", "Field" if s.focus.in_hand() else "Hand"])
+		list.append(["lt", "Peek"])
+		list.append(["start", "Options"])
+		list.append(["select", "Chain"])
+	elif saving:
+		list = []
+	elif s.flow.stalled:
+		list = [["a", "Retry"], ["start", "Options"]]
+	else:
+		list = s.chain.legend()
+	return list
+
 static func _uses_start(list: Array) -> bool:
 	for e in list:
 		if e[0] is Array and "start" in e[0] or str(e[0]) == "start":

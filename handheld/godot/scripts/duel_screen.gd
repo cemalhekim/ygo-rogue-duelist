@@ -266,37 +266,7 @@ func _live() -> bool:
 	return modals.is_empty() and not busy and not peek.open and not ending.active() and not commands.saving
 
 func _update_legend() -> void:
-	var list: Array = []
-	if ending.active():
-		list = ending.legend()
-	elif not modals.is_empty():
-		list = commands.with_options(modals[-1].legend_entries) if modals[-1] is DuelPromptUI else modals[-1].legend_entries
-	elif peek.open:
-		list = [["lt", "Release to close"]]
-		if peek.pages() > 1:
-			list.append(["rt", "Page"])
-	elif not busy:
-		var it := focus.current()
-		if places.listable(it):
-			list.append(["a", "Open"])
-		elif not commands.entries(it).is_empty():
-			list.append(["a", "Actions"])
-		if places.inspectable(it) > 0:
-			list.append(["x", "Inspect"])
-		var phases := actions.command_prompt() and (actions.phase_action(8) != null or actions.phase_action(256) != null or actions.phase_action(512) != null)
-		if phases:
-			list.append(["y", "Phases"])
-		if focus.jump() != "":
-			list.append(["rb", "Field" if focus.in_hand() else "Hand"])
-		list.append(["lt", "Peek"])
-		list.append(["start", "Options"])
-		list.append(["select", "Chain"])
-	elif commands.saving:
-		list = []
-	elif flow.stalled:
-		list = [["a", "Retry"], ["start", "Options"]]
-	else:
-		list = chain.legend()
+	var list := commands.legend()
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
