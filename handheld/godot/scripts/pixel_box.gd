@@ -25,5 +25,12 @@ func set_corner_radius_all(r: int) -> void:
 func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	var t := 0.0 if _border <= 0 else (PixelDraw.P if _border < 4 else 2.0 * PixelDraw.P)
 	var shade := shadow_color if shadow_size > 0 else Color(0, 0, 0, 0)
+	if not draw_center and shade.a > 0.0:
+		# A frame's glow (StyleBoxFlat drew its shadow outside only): two flat rings of blocks around the frame, never
+		# a fill over what the frame surrounds.
+		var r := PixelDraw.snap_rect(rect)
+		PixelDraw.ring_rid(to_canvas_item, r.grow(2 * PixelDraw.P), PixelDraw.P, 2, Color(shade, shade.a * 0.5))
+		PixelDraw.ring_rid(to_canvas_item, r.grow(PixelDraw.P), PixelDraw.P, 2, shade)
+		shade = Color(0, 0, 0, 0)
 	var off := Vector2(shadow_offset.x, maxf(PixelDraw.P, shadow_offset.y))
 	PixelDraw.panel_rid(to_canvas_item, rect, bg_color if draw_center else Color(0, 0, 0, 0), border_color, PixelDraw.steps_for(_radius), t, shade, off)

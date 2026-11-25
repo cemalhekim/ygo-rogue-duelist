@@ -125,9 +125,11 @@ func _draw_banner() -> void:
 		var pill := DuelBoard.phase_rect(i)
 		if band.intersects(pill) and not band.encloses(pill):
 			band = band.merge(Rect2(pill.position.x - 3, band.position.y, pill.size.x + 6, bh))
+	band = PixelDraw.snap_rect(band)
 	draw_rect(band, Color(0.02, 0.05, 0.08, fade))
-	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, fade))
-	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, fade))
+	# Edge rows of blocks in the "current" colour (never gold: gold is the focus frame).
+	draw_rect(Rect2(band.position, Vector2(band.size.x, UIKit.PX)), Color(UIKit.CURRENT_EDGE, fade))
+	draw_rect(Rect2(Vector2(band.position.x, band.end.y - UIKit.PX), Vector2(band.size.x, UIKit.PX)), Color(UIKit.CURRENT_EDGE, fade))
 	# The text comes in as soon as the band can hold it.
 	var room := full.size.x * open - w - 16.0
 	if room < 0.0:
@@ -137,7 +139,7 @@ func _draw_banner() -> void:
 		var sweep := fmod(age / maxf(life, 0.01), 1.0)
 		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12 * fade))
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
-	UIKit.outline_string(self, f, base, text, fs, Color(1.0, 0.95, 0.8, fade), Color(0, 0, 0, 0.9 * fade), HORIZONTAL_ALIGNMENT_LEFT, -1)
+	UIKit.outline_string(self, f, base, text, fs, Color(UIKit.TEXT, fade), Color(0, 0, 0, 0.9 * fade), HORIZONTAL_ALIGNMENT_LEFT, -1)
 
 func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)
