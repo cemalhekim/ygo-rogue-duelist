@@ -34,7 +34,7 @@ var _own_name := ""
 var _enemy_name := ""
 var _own_sprite: Texture2D
 var _enemy_sprite: Texture2D
-## Duel Links art: {tex, region, framed} per side ({} when none) and the figures (null: the sprite stays).
+## Duel Links art: {tex, region, framed} per side ({} when none: the sprite stays).
 var _faces: Array = [{}, {}]
 var _turn := 0
 ## [{mine, left}]
@@ -201,7 +201,7 @@ func _face(p: int, slot: Rect2, alpha: float = 1.0) -> void:
 ## The name plate under a face (the cell the face column has left): the name on up to four lines, centred.
 func _name_plate(r: Rect2, name: String) -> void:
 	draw_style_box(UIKit.box(UIKit.PANEL_LO, 8, UIKit.EDGE), r)
-	var tf := UIKit.font("name")
+	var tf := UIKit.font("text")
 	var w := r.size.x - 2 * UIKit.PX
 	var fit := UIKit.fit_lines(tf, name, w, UIKit.T_S, UIKit.T_S, 4)
 	var lh := tf.get_height(fit[0])
@@ -255,7 +255,7 @@ func _life(r: Rect2, top: Color, bottom: Color, border: Color, name: String, lp_
 	draw_rect(PixelDraw.snap_rect(Rect2(r.position.x, r.end.y - UIKit.PX, r.size.x, UIKit.PX)), border)
 	var big := UIKit.font("display")
 	var lp_w := big.get_string_size(lp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
-	var tf := UIKit.font("name")
+	var tf := UIKit.font("text")
 	var room := r.size.x - lp_w - 60.0 - reserve
 	# A name too long for its room even at the smallest step wraps to two lines (never drawn past the LP count).
 	var nfit := UIKit.fit_lines(tf, name, room, 30, 18)

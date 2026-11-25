@@ -44,7 +44,7 @@ func draw_card(_time: float) -> void:
 		if icon:
 			PixelArt.rect(card, icon, ib.grow(-8))
 		var title := Curses.name(str(s.key)) + (" ×%d" % int(s.count) if int(s.count) > 1 else "")
-		card.draw_string(UIKit.font("name"), Vector2(150, y + 36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(UIKit.font("name"), title, card.size.x - 220, 30, 18), Color("ffd7df"))
+		card.draw_string(UIKit.font("text"), Vector2(150, y + 36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(UIKit.font("text"), title, card.size.x - 220, 30, 18), Color("ffd7df"))
 		UIKit.draw_block(card, tf, Rect2(150, y + 44, card.size.x - 220, row_h - 50), Curses.description(str(s.key), level), 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 		y += row_h
 	if boss.pending:

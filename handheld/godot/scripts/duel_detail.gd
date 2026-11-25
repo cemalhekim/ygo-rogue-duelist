@@ -185,7 +185,7 @@ func _draw() -> void:
 	if _art:
 		PixelDraw.card(self, _art, art)
 	var y := art.end.y + 14.0
-	var name_font := UIKit.font("name")
+	var name_font := UIKit.font("text")
 	var title := str(_card.get("name", "")) if not _card.is_empty() else str(shown.get("title", ""))
 	var nfit := UIKit.fit_lines(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
 	y += UIKit.draw_lines(self, name_font, Vector2(PAD, y + 34), nfit, AREA.size.x - 2 * PAD, NAME_INK)
@@ -236,7 +236,7 @@ func _draw_info() -> void:
 	if _art:
 		PixelDraw.card(self, _art, UIKit.contain(_art, art))
 	var y := art.end.y + 14.0
-	var name_font := UIKit.font("name")
+	var name_font := UIKit.font("text")
 	var title := str(shown.get("title", ""))
 	var nfit := UIKit.fit_lines(name_font, title, AREA.size.x - 2 * PAD, 34, 18)
 	y += UIKit.draw_lines(self, name_font, Vector2(PAD, y + 34), nfit, AREA.size.x - 2 * PAD, NAME_INK)

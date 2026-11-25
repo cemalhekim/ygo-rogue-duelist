@@ -51,7 +51,7 @@ func _draw() -> void:
 	var w := size.x - x
 	var y := 0.0
 	if show_name:
-		var name_font := UIKit.font("name")
+		var name_font := UIKit.font("text")
 		var title := str(card.get("name", ""))
 		var nfit := UIKit.fit_lines(name_font, title, w, 44, 24)
 		y = 74.0 + UIKit.draw_lines(self, name_font, Vector2(x, 44), nfit, w, NAME_INK)

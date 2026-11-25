@@ -104,7 +104,7 @@ static func _defeat(ci: CanvasItem, o: Dictionary, r: Rect2, k: float) -> void:
 	UIKit.draw_block(ci, text, Rect2(tx, y, tw, 110), o.lead, 26, Color(UIKit.MUTED if o.card_name != "" else UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 	y += 116
 	if o.card_name != "":
-		UIKit.draw_block(ci, UIKit.font("name"), Rect2(tx, y, tw, 80), o.card_name, 32, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+		UIKit.draw_block(ci, UIKit.font("text"), Rect2(tx, y, tw, 80), o.card_name, 32, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 		y += 86
 	if o.amount != "":
 		_line(ci, display, o.amount, tx, y + 50, tw, 60, Color(RunCard.LOSS, k))
@@ -224,7 +224,7 @@ static func record(ci: CanvasItem, d: Dictionary, box: Rect2, accent: Color, k: 
 		var name: String = e.name if duel else ("Not recorded" if e.get("missing", false) else "Not reached")
 		var result := ("%s · %s LP%s" % ["Win" if e.won else "Loss", RunCard._count(e.lp), " · Boss" if boss else ""]) if duel else ("Boss" if boss else "")
 		if result != "":
-			_line(ci, UIKit.font("name") if duel else text, name, tx, r.position.y + (rh * 0.45 if duel else rh * 0.62), tw * 0.58, 24 if duel else 22, Color(BOSS if boss and duel else (UIKit.TEXT if duel else UIKit.MUTED), a))
+			_line(ci, UIKit.font("text") if duel else text, name, tx, r.position.y + (rh * 0.45 if duel else rh * 0.62), tw * 0.58, 24 if duel else 22, Color(BOSS if boss and duel else (UIKit.TEXT if duel else UIKit.MUTED), a))
 			_line(ci, text, result, tx + tw * 0.6, r.position.y + (rh * 0.45 if duel else rh * 0.62), tw * 0.4, 20, Color(RunCard.LOSS if duel and not e.won else UIKit.MUTED, a), HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			_line(ci, text, name, tx, r.position.y + rh * 0.62, tw, 22, Color(UIKit.MUTED, a))

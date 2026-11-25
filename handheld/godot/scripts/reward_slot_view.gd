@@ -140,7 +140,7 @@ func _draw() -> void:
 			_draw_rarity(cr)
 	var name := "Ready to spin" if state == "waiting" else ("Revealing…" if state == "spinning" else title)
 	if name != "":
-		var f := UIKit.font("name")
+		var f := UIKit.font("text")
 		var ink := UIKit.TIER.ultra if state == "landed" and tier == "ultra" else UIKit.TEXT
 		var fit := UIKit.fit_lines(f, name, size.x - 24, UIKit.T_M, UIKit.T_S)
 		if portrait:

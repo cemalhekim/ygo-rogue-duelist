@@ -222,7 +222,7 @@ func _draw_relic() -> void:
 	if relic_art:
 		PixelArt.rect(self, relic_art, UIKit.contain(relic_art, art))
 	var tx := art.end.x + 16
-	var f := UIKit.font("name")
+	var f := UIKit.font("text")
 	var ns := UIKit.fit_line(f, relic_name, r.end.x - tx - 14, 30, 18)
 	draw_string(f, Vector2(tx, r.position.y + 40), relic_name, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.NAME)
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(tx, r.position.y + 50, r.end.x - tx - 14, r.size.y - 58), relic_text, 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)

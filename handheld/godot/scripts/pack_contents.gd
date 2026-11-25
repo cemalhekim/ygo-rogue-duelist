@@ -128,7 +128,7 @@ func _draw_chip(tf: Font) -> void:
 	var lead := "Showing only "
 	var value := str(_terms[term].value)
 	var count := "  %d / %d" % [_matching, _rows.size()]
-	var b := UIKit.font("name")
+	var b := UIKit.font("text")
 	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var r := Rect2((card.size.x - w - 110.0) / 2.0, 318, w + 110.0, 44)
 	card.draw_style_box(UIKit.box(Color("2b2410d9"), 22, UIKit.NAME), r)

@@ -112,7 +112,6 @@ func _process(dt: float) -> void:
 	_t += dt
 	flip.step(dt)
 	appear.step(dt)
-	scl.target = 1.0  # rest at 1.0 (on the PX grid); focus shows by the frame
 	scl.step(dt)
 	var a := clampf(appear.value, 0.0, 1.0)
 	scale = Vector2.ONE * scl.value * lerpf(0.7, 1.0, a)

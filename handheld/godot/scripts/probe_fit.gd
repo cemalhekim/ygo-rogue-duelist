@@ -8,7 +8,7 @@ class_name ProbeFit
 static func slots() -> Array:
 	var tf := UIKit.font("text")
 	var big := UIKit.font("display")
-	var lp_room := (DuelLpBar.BAR.size.x - DuelLpBar.TURN_W) / 2.0 - big.get_string_size("88888", HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - 60.0
+	var lp_room := (DuelLpBar.BAR.size.x - DuelLpBar.TURN_W) / 2.0 - big.get_string_size("88888", HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x - 60.0
 	var reward_w := minf(420.0, (1800.0 - 120.0 - 2 * 24.0) / 3.0)
 	var relic := ShopLayout.slot("relics", 0, {"kind": "artifact"}, false)
 	var roster_w := (CharacterSelect.ROSTER.size.x - CharacterSelect.GAP * (CharacterSelect.COLS - 1)) / CharacterSelect.COLS

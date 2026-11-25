@@ -18,7 +18,7 @@ func draw_card(_time: float) -> void:
 	var w := card.size.x
 	if art:
 		PixelArt.rect(card, art, UIKit.contain(art, Rect2(w / 2.0 - 180, 104, 360, 400)))
-	var nf := UIKit.font("name")
+	var nf := UIKit.font("text")
 	var title := str(deck.get("name", ""))
 	var ns := UIKit.fit_line(nf, title, w - 80, 40, 24)
 	var tw := nf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x

@@ -22,7 +22,7 @@ func _draw() -> void:
 	draw_texture_rect(base, Rect2(0, 0, W, H), false)
 	var r: Dictionary = card.get("randomized", {})
 	var mon := int(card.data.type) & 1 != 0
-	var name_font := UIKit.font("name")
+	var name_font := UIKit.font("text")
 	var text_font := UIKit.font("text")
 	var art := _rect(RandomCardFace.ART)
 	# Rainbow frame round the art (user, 2026-11-17), so randomized cards stand out in a deck at a glance.
@@ -83,7 +83,7 @@ func _marker(art: Rect2) -> void:
 	draw_polygon(pts, cols)
 	pts.append(pts[0])
 	draw_polyline(pts, Color("1b1020"), W * 0.005, true)
-	var f := UIKit.font("name")
+	var f := UIKit.font("text")
 	var s := roundi(mr * 1.35)
 	var w := f.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 	draw_string(f, Vector2(m.x - w / 2.0, m.y + mr * 0.48), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color("1b1020"))

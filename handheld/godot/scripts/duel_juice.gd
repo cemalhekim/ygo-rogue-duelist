@@ -10,7 +10,7 @@ extends Node
 ##   over the field — hit flashes and shockwaves (JuiceFlash, JuiceRing), heal sparks (JuiceSparks), dust rings,
 ##                    stat pop-ups (JuiceStatPop), the signature glow (JuiceGlow); above them the finishing-blow
 ##                    banners (JuiceFinisher) and the summon cut-ins (JuiceFusion, JuiceCutin).
-## Screen Shake (JuiceShake) moves the mat only. Portrait Reactions (JuicePortrait) pose the duelists' figures.
+## Screen Shake (JuiceShake) moves the mat only. Portrait Reactions (JuicePortrait) pose the duelists' portraits.
 ## Nothing here waits on its own: the cue player waits only where the web's does (a cut-in, the lethal-hit pulse, a
 ## finisher before the duel's end), always on the screen's tracked timers. Durations are the web's wall-clock ones
 ## (wallMs): Faster Animations shortens the cue windows (DuelMotion), never an effect.

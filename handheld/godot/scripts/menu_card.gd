@@ -48,7 +48,7 @@ func _draw() -> void:
 	# Name bar.
 	var bar := Rect2(18, 16, SIZE.x - 36, 58)
 	draw_style_box(UIKit.box(frame.darkened(0.45), 8, Color(1, 1, 1, 0.12)), bar)
-	var name_font := UIKit.font("name")
+	var name_font := UIKit.font("text")
 	var name_size := UIKit.fit_line(name_font, label.to_upper(), bar.size.x - 28, 30, 16)
 	draw_string(name_font, Vector2(bar.position.x + 14, bar.position.y + bar.size.y / 2.0 + name_font.get_ascent(name_size) / 2.0 - 3), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, UIKit.TEXT)
 	# Art: the menu artwork, cropped to the square window.

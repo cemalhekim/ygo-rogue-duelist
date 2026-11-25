@@ -4,7 +4,7 @@ extends RefCounted
 ## makes that duelist's figure flinch (2, 3, 5, 7 or 9 px and a third as many degrees by the damage's tier, 0.3-0.46 s),
 ## a heal makes it bob up 6 px (0.42 s), a lethal blow tips it over (after 0.24 s it leans back, then falls 14° to the
 ## side and dims to 55 %, and stays so). Reduce Motion: no flinch or bob, and the KO only dims it to 50 %. Also the LP
-## count's pulse on a lethal hit (web lethal-hit, 1.13 x for 0.52 s). The poses go to DuelLpBar, which draws the figures.
+## count's pulse on a lethal hit (web lethal-hit, 1.13 x for 0.52 s). The poses go to DuelLpBar, which draws the portraits.
 
 const FLINCH := [[0.0, Vector3.ZERO], [0.2, Vector3(-1.0, 1.0 / 3.0, -1.0 / 3.0)], [0.45, Vector3(0.8, -0.25, 0.25)], [0.7, Vector3(-1.0 / 3.0, 0.0, -0.125)], [1.0, Vector3.ZERO]]
 
