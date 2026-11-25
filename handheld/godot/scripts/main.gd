@@ -44,7 +44,12 @@ func show_run() -> void:
 		var editor := show_deck_editor()
 		# web showStartingDeck(): a deck-building run without packs starts from a preconstructed deck.
 		if packs.is_empty() and str(run.get("engine_deck", "")) not in ["", "<null>"]:
-			editor.open_dialog(StartingDeckDialog.new(str(run.engine_deck)))
+			# An unknown deck id (content without it) opens nothing rather than an empty window.
+			var starting := StartingDeckDialog.new(str(run.engine_deck))
+			if not starting.deck.is_empty():
+				editor.open_dialog(starting)
+			else:
+				starting.free()
 		return
 	var list: Array = []
 	for i in packs.size():

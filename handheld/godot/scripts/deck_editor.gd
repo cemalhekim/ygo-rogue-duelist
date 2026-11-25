@@ -252,6 +252,9 @@ func pad_button(name: String) -> void:
 			Pad.rumble(0.3, 0.2, 0.08)
 			_push(SettingsWindow.new())
 		"b":
+			# Not while a toggle waits for the backend (its coroutine would resume on a freed editor).
+			if busy:
+				return
 			Sfx.play("back")
 			Pad.rumble(0.2, 0.1, 0.05)
 			back.emit()

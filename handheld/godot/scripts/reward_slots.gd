@@ -251,13 +251,20 @@ func _reroll(i: int) -> void:
 	Sfx.play("press")
 	Pad.rumble(0.35, 0.25, 0.1)
 	_working[i] = true
+	var was_title: String = slots[i].title
 	slots[i].state = "spinning"
 	slots[i].title = "Rolling…"
 	busy = true
 	await Game.command("reward-reroll", i, true)
 	busy = false
 	if not Game.last_ok:
+		# Refused (not enough coins, …): the slot keeps the card it landed on; no new spin.
 		status = Game.last_error if Game.last_error != "" else "Unable to reroll."
+		_working.erase(i)
+		slots[i].state = "landed"
+		slots[i].title = was_title
+		_refresh()
+		return
 	Sfx.play("assets/sfx/reward-reel.wav", -12.0)
 	slots[i].spin(_prizes()[i], _image(i), _name(i), _tier(i), _pool(), GameSettings.spin_off())
 
