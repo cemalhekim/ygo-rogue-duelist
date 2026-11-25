@@ -13,6 +13,9 @@ const GAP_X := 22.0
 ## Top of each of the five rows; row 3 is the thin phase row.
 const ROW_Y := [148.0, 286.0, 424.0, 474.0, 612.0]
 const PHASE_ROW_H := 44.0
+## Phase pill label: Pixelify at 22 has a 14-px cap (7 font pixels of 2 px); padding above and below it.
+const PILL_CAP := 14.0
+const PILL_PAD := 7.0
 const PHASES := [[1, "DP"], [2, "SP"], [4, "MP1"], [8, "BP"], [256, "MP2"], [512, "EP"]]
 const PILE_NAMES := {"deck": "Deck", "extra": "Extra", "grave": "Graveyard", "banished": "Banished"}
 ## [player, kind, col, row] (web pile(...) calls).
@@ -63,9 +66,11 @@ static func pile_rect(p: int, kind: String) -> Rect2:
 
 static func phase_rect(i: int) -> Rect2:
 	var bar := Rect2(cell(3, 3).position, Vector2(cell(7, 3).end.x - cell(3, 3).position.x, PHASE_ROW_H))
-	var w := (bar.size.x - 5 * 6.0) / 6.0
-	# Inset 8 px in its row so the focus frame (UIKit.FOCUS_REACH) stays clear of the stat labels above.
-	return Rect2(bar.position.x + i * (w + 6.0), bar.position.y + 8, w, PHASE_ROW_H - 16)
+	var w := floorf((bar.size.x - 5 * 6.0) / 6.0)
+	# As tall as the label's cap plus even padding, centred in its row, so the focus frame (UIKit.FOCUS_REACH) stays
+	# clear of the stat labels above.
+	var h := PILL_CAP + 2 * PILL_PAD
+	return Rect2(bar.position.x + i * (w + 6.0), bar.position.y + floorf((PHASE_ROW_H - h) / 2.0), w, h)
 
 ## Builds, updates and removes the field's card nodes from the session's snapshot. `entering`: new cards appear in
 ## place (the screen's entrance) instead of popping in.
@@ -324,25 +329,37 @@ func _draw_pile(p: int, kind: String) -> void:
 
 ## web .phases: DP SP MP1 BP MP2 EP, the current phase lit (the Battle Phase covers its steps 8-128).
 func _draw_phases() -> void:
-	var phase := shown_phase
-	var f := UIKit.font("display")
+	for i in PHASES.size():
+		draw_phase_pill(self, i, PILL_CURRENT if phase_index(shown_phase) == i else PILL_IDLE)
+
+## The bar index of a phase (the Battle Phase covers its steps 8-128), -1 for none.
+static func phase_index(phase: int) -> int:
 	for i in PHASES.size():
 		var n: int = PHASES[i][0]
-		var label: String = PHASES[i][1]
-		var active := (phase >= 8 and phase < 256) if n == 8 else phase == n
-		var r := phase_rect(i)
-		var sb := PixelBox.new()
-		sb.set_corner_radius_all(4)
-		sb.bg_color = UIKit.CURRENT if active else Color("6d8796")
-		if active:
-			sb.shadow_color = Color(UIKit.CURRENT_EDGE, 0.8)
-			sb.border_color = UIKit.CURRENT_EDGE
-			sb.set_border_width_all(3)
-			sb.shadow_size = 9
-		draw_style_box(sb, r)
-		var fs := UIKit.fit_line(f, label, r.size.x - 8, 32, 18)
-		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(f, Vector2(r.get_center().x - w / 2.0, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE if active else Color("163344"))
+		if (phase >= 8 and phase < 256) if n == 8 else phase == n:
+			return i
+	return -1
+
+enum { PILL_IDLE, PILL_CURRENT, PILL_SELECTABLE, PILL_DISABLED }
+## [fill, border, ink] per pill state: idle (resting bar), current (teal, dark ink), selectable (while the bar is in
+## hand: light edge and ink), disabled (not offered now; ink about 4:1 on its fill).
+const PILL_LOOK := [
+	[UIKit.PANEL_HI, UIKit.EDGE, UIKit.MUTED],
+	[UIKit.CURRENT, UIKit.CURRENT_EDGE, UIKit.INK],
+	[UIKit.PANEL_HI, UIKit.TEXT, UIKit.TEXT],
+	[UIKit.DISABLED, UIKit.DISABLED_EDGE, Color("8a979e")],
+]
+
+## One phase pill: a 1-block pixel panel with its label in the body face at 22 (cap 14 px), the cap centred with even
+## padding (the pill is cap + 2 x 7 px tall). Shared by the board and the phase picker (DuelPhaseBar).
+static func draw_phase_pill(ci: CanvasItem, i: int, state: int) -> void:
+	var r := phase_rect(i)
+	var look: Array = PILL_LOOK[state]
+	PixelDraw.panel(ci, r, look[0], look[1])
+	var f := UIKit.font("text")
+	var label: String = PHASES[i][1]
+	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
+	ci.draw_string(f, Vector2(roundf(r.get_center().x - w / 2.0), r.position.y + PILL_PAD + PILL_CAP), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, look[2])
 
 ## The field's focusable places: occupied zones and every pile. [{key, p, loc, seq, pile, rect}]
 func items() -> Array:

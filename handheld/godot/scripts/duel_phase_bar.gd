@@ -13,6 +13,8 @@ var phases: Array = []
 var labels: Array = []
 var sel := -1
 var armed := false
+## The bar index of the phase the duel is in (drawn in the "current" style).
+var current_index := -1
 
 func _init(actions: DuelActions, current: int) -> void:
 	super(Vector2(10, 10), "")
@@ -34,6 +36,7 @@ func _init(actions: DuelActions, current: int) -> void:
 			if phases[i][1] != null:
 				sel = i
 				break
+	current_index = DuelBoard.phase_index(current)
 	_update_legend()
 
 func any() -> bool:
@@ -76,9 +79,12 @@ func pad_button(name: String) -> void:
 func _draw() -> void:
 	var bar := Rect2(DuelBoard.phase_rect(0).position, DuelBoard.phase_rect(5).end - DuelBoard.phase_rect(0).position)
 	draw_style_box(UIKit.box(Color(0, 0, 0, 0), 8, Color(UIKit.CURRENT_EDGE, 0.55)), bar.grow(6.0))
+	# The pills redrawn over the modal's dim: the current phase, the ones offered now, the rest disabled.
 	for i in phases.size():
-		if phases[i][1] == null:
-			draw_style_box(UIKit.box(Color(0.02, 0.05, 0.08, 0.45), 4, Color(0, 0, 0, 0)), DuelBoard.phase_rect(i))
+		var state := DuelBoard.PILL_SELECTABLE if phases[i][1] != null else DuelBoard.PILL_DISABLED
+		if i == current_index:
+			state = DuelBoard.PILL_CURRENT
+		DuelBoard.draw_phase_pill(self, i, state)
 	if sel < 0:
 		return
 	var r := DuelBoard.phase_rect(sel)
