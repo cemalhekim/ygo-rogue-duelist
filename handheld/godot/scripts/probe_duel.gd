@@ -19,6 +19,11 @@ func run(what: String) -> void:
 	var flow: DuelFlow = screen.flow
 	if what == "ready" or what == "wait":
 		await _yours(screen)
+	elif what == "handover":
+		# Debug: the moment DuelFlow._hand_over hands your prompt over (board busy, no window yet, loop not running);
+		# with hosthang before it the hand-over hangs there, so Start can be pressed inside that gap.
+		screen.answered()
+		screen.commands.your_prompt()
 	elif what.begins_with("chain="):
 		# Debug: the chain mode of web's chain toggle (always / sometimes / never), as Select would set it.
 		DuelChain.mode = what.substr(6)

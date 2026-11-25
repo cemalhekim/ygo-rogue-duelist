@@ -188,12 +188,13 @@ func options() -> void:
 	s.push(dialog)
 
 ## Start opens Options whenever the loop is not running and the duel is not ending (the web's menu always is): over the
-## board, a stalled board, or an answer window that does not use Start itself.
+## board, a stalled board, or an answer window that does not use Start itself. Not in the moment the prompt is being
+## handed to you (the board is still busy, the answer window not open yet), nor while "Save and menu" saves.
 func options_ok() -> bool:
-	if not s.flow.started or s.flow.running or s.flow.ended or s.ending.active() or s.peek.open:
+	if not s.flow.started or s.flow.running or s.flow.ended or s.ending.active() or s.peek.open or saving:
 		return false
 	if s.modals.is_empty():
-		return true
+		return not s.busy or s.flow.stalled
 	var top: Modal = s.modals[-1]
 	return top is DuelPromptUI and not top.busy and not _uses_start(top.legend_entries)
 
@@ -226,9 +227,18 @@ func stalled() -> void:
 	d.declined.connect(save_and_leave)
 	s.push(d)
 
+## True from "Save and menu" until the screen leaves or the save fails: the pad does nothing meanwhile (A would retry the
+## loop and the screen would leave with it running).
+var saving := false
+
 func save_and_leave() -> void:
+	saving = true
+	s._update_legend()
+	s.toast("Saving the duel…")
 	await s.session.checkpoint()
 	if Game.last_ok:
 		s.left.emit()
-	else:
-		s.toast("The duel could not be saved.")
+		return
+	saving = false
+	s._update_legend()
+	s.toast("The duel could not be saved.")

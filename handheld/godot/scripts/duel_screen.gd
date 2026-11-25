@@ -263,7 +263,7 @@ func _apply_focus(instant: bool = false) -> void:
 	_update_legend()
 
 func _live() -> bool:
-	return modals.is_empty() and not busy and not peek.open and not ending.active()
+	return modals.is_empty() and not busy and not peek.open and not ending.active() and not commands.saving
 
 func _update_legend() -> void:
 	var list: Array = []
@@ -291,6 +291,8 @@ func _update_legend() -> void:
 		list.append(["lt", "Peek"])
 		list.append(["start", "Options"])
 		list.append(["select", "Chain"])
+	elif commands.saving:
+		list = []
 	elif flow.stalled:
 		list = [["a", "Retry"], ["start", "Options"]]
 	else:
@@ -317,6 +319,8 @@ func _move_focus(to: String) -> void:
 	_apply_focus()
 
 func pad_button(name: String) -> void:
+	if commands.saving:
+		return
 	if chain.pad_button(name):
 		return
 	if ending.active():
