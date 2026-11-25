@@ -10,7 +10,7 @@ const OWN_W := 1300.0
 const OWN_H := 196.0
 const LIFT := 30.0
 ## No corner of a tilted card (nor its glow rim) runs below this: the legend bar's top (1008) less a margin. A large
-## hand's outer cards (wider tilt) are raised to it, which flattens the arc.
+## hand is raised as a whole by its largest overshoot, so the arc keeps its shape.
 const FOOT := 996.0
 static var ENEMY_CENTER := Vector2(DuelBoard.CENTER.x, 110)
 const ENEMY_W := 560.0
@@ -59,12 +59,17 @@ func layout() -> void:
 	if n > 1:
 		step = minf(step, (OWN_W - w) / (n - 1))
 	var mid := (n - 1) / 2.0
+	var tilt := deg_to_rad(clampf(14.0 / maxf(1.0, n), 1.2, 2.6))
+	# The arc drops the outer cards by up to ARC; the whole fan then rises by the one amount its lowest corner overshoots
+	# FOOT, so the arc keeps its shape (middle highest) for every hand size.
+	var raise := 0.0
+	for i in n:
+		var a := (i - mid) * tilt
+		raise = maxf(raise, _arc_y(i - mid, mid) + (OWN_H / 2.0) * cos(a) + (w / 2.0) * absf(sin(a)) - FOOT)
 	for i in n:
 		var k := i - mid
-		# The arc drops the outer cards by up to ARC, whatever the hand size, so the strip's foot is never crossed.
-		var center := OWN_CENTER + Vector2(k * step, ARC * pow(k / maxf(mid, 1.0), 2.0))
-		var angle := deg_to_rad(k * clampf(14.0 / maxf(1.0, n), 1.2, 2.6))
-		center.y = minf(center.y, FOOT - (OWN_H / 2.0) * cos(angle) - (w / 2.0) * absf(sin(angle)))
+		var center := Vector2(OWN_CENTER.x + k * step, _arc_y(k, mid) - raise)
+		var angle := k * tilt
 		if i == focus:
 			center.y -= LIFT
 			angle = 0.0
@@ -82,6 +87,10 @@ func layout() -> void:
 	if m != _shown_count:
 		_shown_count = m
 		queue_redraw()
+
+## The settled centre y of the own hand card k places from the middle, before the fan is raised clear of FOOT.
+static func _arc_y(k: float, mid: float) -> float:
+	return OWN_CENTER.y + ARC * pow(k / maxf(mid, 1.0), 2.0)
 
 ## The opponent's hand size in the mat's top-left cell (the point-mirror of your CHAIN cell), drawn like a pile's
 ## count and label so the opponent's corner column has no empty cell.
