@@ -34,7 +34,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var d := UIKit.font("display")
-	draw_string(d, Vector2(48, 74), "Build your deck", HORIZONTAL_ALIGNMENT_LEFT, -1, 62, UIKit.TEXT)
+	draw_string(d, Vector2(48, 74), "Build your deck", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, UIKit.TEXT)
 	_draw_count_line(Rect2(48, 92, 1480, 40))
 	var help := "Press X to inspect a card" + (" · LT / RT turn the pages" if paged else "")
 	var tf := UIKit.font("text")
@@ -83,7 +83,7 @@ func tab_rects() -> Array:
 	var x := 104.0
 	for t in DeckRules.TABS:
 		var label: String = "Extra Deck" if t == "Extra" else t
-		var w := UIKit.font("display").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 44.0
+		var w := UIKit.font("display").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 44.0
 		out.append(Rect2(x, TAB_Y, w, TAB_H))
 		x += w + 10.0
 	return out
@@ -101,8 +101,8 @@ func _draw_tabs() -> void:
 			r = Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
 		draw_style_box(UIKit.panel(UIKit.CURRENT.darkened(0.25) if on else UIKit.PANEL, 12, UIKit.CURRENT_EDGE if on else Color(1, 1, 1, 0.14)), r)
 		var label: String = "Extra Deck" if t == "Extra" else t
-		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-		draw_string(d, Vector2(r.get_center().x - w / 2.0, r.get_center().y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT if on else UIKit.MUTED)
+		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		draw_string(d, Vector2(r.get_center().x - w / 2.0, r.get_center().y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if on else UIKit.MUTED)
 	var last: Rect2 = rects[-1]
 	UIKit.draw_prompt(self, "rb", Rect2(last.end.x + 14, TAB_Y + 10, 36, 36))
 	# Status line (handheld design §6), right-aligned beside the tabs.

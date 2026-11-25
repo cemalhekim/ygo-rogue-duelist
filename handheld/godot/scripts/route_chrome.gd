@@ -27,10 +27,10 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var d := UIKit.font("display")
 	var title := "Loop %d · Duel %d / 9" % [int(RouteRules.num(run.get("loop"))) + 1, int(run.get("round", 0)) + 1]
-	draw_string(d, Vector2(48, 92), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 66, UIKit.TEXT)
+	draw_string(d, Vector2(48, 92), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.TEXT)
 	if boss:
-		var tw := d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 66).x
-		draw_string(d, Vector2(48 + tw, 92), " — BOSS ENCOUNTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 66, Color("ff8a6b"))
+		var tw := d.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 75).x
+		draw_string(d, Vector2(48 + tw, 92), " — BOSS ENCOUNTER", HORIZONTAL_ALIGNMENT_LEFT, -1, 75, Color("ff8a6b"))
 	_draw_tools()
 	if boss:
 		_draw_banner()
@@ -43,25 +43,25 @@ func _draw_tools() -> void:
 	var base := 82.0
 	if edit_deck:
 		var label := "Edit deck"
-		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		var r := Rect2(x - w - 76, 34, w + 76, 64)
 		draw_style_box(UIKit.panel(UIKit.PANEL, 14, Color(1, 1, 1, 0.14)), r)
 		UIKit.draw_prompt(self, "select", Rect2(r.position.x + 14, r.position.y + 14, 36, 36))
-		draw_string(d, Vector2(r.position.x + 60, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, UIKit.TEXT)
+		draw_string(d, Vector2(r.position.x + 60, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x = r.position.x - 36.0
 	if not boss:
 		var coins := RouteRules.coin_label(run.get("gold", 0))
-		var cw := d.get_string_size(coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		draw_string(d, Vector2(x - cw, base + 2), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.COIN)
+		var cw := d.get_string_size(coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		draw_string(d, Vector2(x - cw, base + 2), coins, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
 		var icon := Backend.texture("assets/ui/coins.png")
 		if icon:
 			PixelArt.rect(self, icon, Rect2(x - cw - 52, 40, 44, 44))
 		x -= cw + 52.0 + 36.0
 	var lp := RouteRules.thousands(int(run.get("lp", 0)))
-	var lw := d.get_string_size(" LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-	draw_string(d, Vector2(x - lw, base), " LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.MUTED)
-	var nw := d.get_string_size(lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-	draw_string(d, Vector2(x - lw - nw, base + 2), lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.TEXT)
+	var lw := d.get_string_size(" LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+	draw_string(d, Vector2(x - lw, base), " LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.MUTED)
+	var nw := d.get_string_size(lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+	draw_string(d, Vector2(x - lw - nw, base + 2), lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 
 ## web .boss-banner: "Boss Duel" on a dark ember band.
 func _draw_banner() -> void:
@@ -82,4 +82,4 @@ func _draw_economy() -> void:
 		PixelArt.rect(self, icon, Rect2(wallet.position.x + 14, wallet.position.y + 12, 48, 48))
 	var d := UIKit.font("display")
 	draw_string(UIKit.font("text"), Vector2(wallet.position.x + 76, wallet.position.y + 30), "YOUR COINS", HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
-	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 64), RouteRules.coin_label(run.get("gold", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, UIKit.COIN)
+	draw_string(d, Vector2(wallet.position.x + 76, wallet.position.y + 64), RouteRules.coin_label(run.get("gold", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)

@@ -27,7 +27,7 @@ func _init(list: Array, anchor: Rect2) -> void:
 	for e in entries:
 		var note := 0.0
 		if e.has("reason"):
-			note = tf.get_multiline_string_size(str(e.reason), HORIZONTAL_ALIGNMENT_LEFT, NOTE_W, 20, -1, UIKit.WRAP).y + 8.0
+			note = tf.get_multiline_string_size(str(e.reason), HORIZONTAL_ALIGNMENT_LEFT, NOTE_W, 22, -1, UIKit.WRAP).y + 8.0
 		heights.append(note)
 		h += BUTTON.y + GAP + note
 	super(Vector2(BUTTON.x + 2 * GAP, h), "")

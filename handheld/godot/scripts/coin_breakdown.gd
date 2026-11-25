@@ -44,8 +44,8 @@ func draw_card(_time: float) -> void:
 		var box := Rect2(60 + (i / PER_COLUMN) * (col_w + 40.0), 110 + (i % PER_COLUMN) * ROW_H, col_w, ROW_H - 4)
 		card.draw_rect(box, Color(1, 1, 1, 0.07 if r.header else 0.03))
 		var value := "%s%d" % ["+" if int(r.value) > 0 else "", int(r.value)]
-		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		card.draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 31), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.COIN)
+		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		card.draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 31), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
 		var label := ("Hidden feat! " if r.secret else "") + str(r.label) + ("  · " + str(r.note) if str(r.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not r.header else 26, 18)
@@ -53,7 +53,7 @@ func draw_card(_time: float) -> void:
 		card.draw_string(tf, Vector2(box.position.x + 12, box.position.y + 29), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
+		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 
 func pad_button(name: String) -> void:
 	if name in ["lt", "rt"]:

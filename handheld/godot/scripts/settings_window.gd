@@ -129,10 +129,10 @@ func draw_card(t: float) -> void:
 		_draw_row(list[i], _row_rect(i + top), i == sel and not covered and not busy and not is_closing(), t)
 	if pages() > 1:
 		var label := "page %d / %d" % [page + 1, pages()]
-		var w := display.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		var w := display.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		# Top right, on the title line: the rows fill the pane down to its foot.
 		var x := card.size.x - 60 - w
-		card.draw_string(display, Vector2(x, 58), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.MUTED)
+		card.draw_string(display, Vector2(x, 58), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.MUTED)
 		if page > 0:
 			UIKit.draw_prompt(card, "lt", Rect2(x - 52, 30, 40, 34))
 		if page < pages() - 1:
@@ -178,8 +178,8 @@ func _draw_switch(key: String, on: bool, r: Rect2) -> void:
 	PixelDraw.disc(card, Vector2(x + d / 2.0, r.get_center().y), d / 2.0, Color.WHITE if on else Color("b9c6cc"))
 	var f := UIKit.font("display")
 	var label := "ON" if on else "OFF"
-	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	card.draw_string(f, Vector2(r.position.x - 24 - w, r.get_center().y + 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT if on else UIKit.MUTED)
+	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+	card.draw_string(f, Vector2(r.position.x - 24 - w, r.get_center().y + 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT if on else UIKit.MUTED)
 
 ## The Pixel look's three settings side by side, the chosen one lit teal (as the switch when on).
 func _draw_choice(value: String, r: Rect2) -> void:

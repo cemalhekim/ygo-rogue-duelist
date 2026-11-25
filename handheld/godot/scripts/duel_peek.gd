@@ -77,10 +77,10 @@ func _draw() -> void:
 	if pages() > 1:
 		var d := UIKit.font("display")
 		var text := "Page %d/%d" % [page + 1, pages()]
-		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		var x := AREA.end.x - 40 - 52 - w
 		var y := AREA.end.y - 20
-		draw_string(d, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.TEXT)
+		draw_string(d, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		UIKit.draw_prompt(self, "rt", Rect2(x + w + 16, y - 31, 36, 36))
 
 func _section(r: Rect2, title: String, cards: Array, p: int) -> void:

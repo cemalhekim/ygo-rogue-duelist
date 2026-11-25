@@ -28,7 +28,7 @@ func _draw() -> void:
 	draw_style_box(UIKit.panel(Color(0.03, 0.09, 0.12, 0.8), 14, Color(UIKit.NAME, 0.25)), r)
 	var d := UIKit.font("display")
 	var cy := size.y / 2.0
-	draw_string(d, Vector2(28, cy + 12), "VICTORIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.NAME)
+	draw_string(d, Vector2(28, cy + 12), "VICTORIES", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.NAME)
 	var wins := 0
 	var at := -1
 	for i in marks.size():
@@ -40,13 +40,13 @@ func _draw() -> void:
 	var right := size.x - 28.0
 	if preview:
 		var hint := "Next boss"
-		var hw := d.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(d, Vector2(right - hw, cy + 11), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
+		var hw := d.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		draw_string(d, Vector2(right - hw, cy + 11), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		if prompt != "":
 			UIKit.draw_prompt(self, prompt, Rect2(right - hw - 46, cy - 18, 36, 36))
 		right -= hw + 80.0
-	var cw := d.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-	draw_string(d, Vector2(right - cw, cy + 13), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, UIKit.TEXT)
+	var cw := d.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+	draw_string(d, Vector2(right - cw, cy + 13), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 	var x0 := 210.0
 	var x1 := right - cw - 50.0
 	var n := marks.size()

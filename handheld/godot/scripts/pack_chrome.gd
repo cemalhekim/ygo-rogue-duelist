@@ -63,7 +63,7 @@ func legend_for(t: PackTheatre) -> Array:
 
 func _draw() -> void:
 	draw_texture_rect(_bg, Rect2(Vector2.ZERO, size), false)
-	draw_string(UIKit.spaced("display", 4), Vector2(60, 62), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("bfcbe0"))
+	draw_string(UIKit.spaced("display", 4), Vector2(60, 62), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, Color("bfcbe0"))
 	var f := UIKit.font("display")
 	var fs := UIKit.fit_line(f, heading, 1560, 64, 30)
 	draw_string(f, Vector2(60, 122), heading, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)

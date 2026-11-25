@@ -101,17 +101,17 @@ func draw_header() -> void:
 	# Favourite toggle (web .pack-fav-toggle) with its Select prompt.
 	var on := PackFacts.favourite(pack_id)
 	var fav := ("★ Favourite pack" if on else "☆ Add to favourites")
-	var fw := tf.get_string_size(fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var fw := tf.get_string_size(fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var fx := (card.size.x - fw - 48.0) / 2.0
 	UIKit.draw_prompt(card, "select", Rect2(fx, 88, 34, 34))
-	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.BOOST if on else UIKit.TEXT)
+	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.BOOST if on else UIKit.TEXT)
 	UIKit.draw_block(card, tf, Rect2(x, 134, w, 96), _summary, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	# Sort (web <select data-pack-sort>) and the registration count.
 	var label: String = "Sort by: " + SORTS[sort][1]
-	var lw := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var lw := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var lx := (card.size.x - lw - 48.0) / 2.0
 	UIKit.draw_prompt(card, "y", Rect2(lx, 238, 34, 34))
-	card.draw_string(tf, Vector2(lx + 48, 264), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.TEXT)
+	card.draw_string(tf, Vector2(lx + 48, 264), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.TEXT)
 	if not _rows.is_empty():
 		var unregistered := 0
 		for r in _rows:
@@ -129,15 +129,15 @@ func _draw_chip(tf: Font) -> void:
 	var value := str(_terms[term].value)
 	var count := "  %d / %d" % [_matching, _rows.size()]
 	var b := UIKit.font("name")
-	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var w := tf.get_string_size(lead + count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var r := Rect2((card.size.x - w - 110.0) / 2.0, 318, w + 110.0, 44)
 	card.draw_style_box(UIKit.panel(Color("2b2410d9"), 22, UIKit.NAME), r)
 	var x := r.position.x + 18.0
-	card.draw_string(tf, Vector2(x, r.position.y + 30), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.TEXT)
-	x += tf.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	card.draw_string(b, Vector2(x, r.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.NAME)
-	x += b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	card.draw_string(tf, Vector2(x, r.position.y + 30), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
+	card.draw_string(tf, Vector2(x, r.position.y + 30), lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.TEXT)
+	x += tf.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	card.draw_string(b, Vector2(x, r.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.NAME)
+	x += b.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	card.draw_string(tf, Vector2(x, r.position.y + 30), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
 	# ✕ (drawn: the game fonts have no such glyph) on its round button, the Y prompt beside it.
 	var c := Vector2(r.end.x - 66.0, r.get_center().y)
 	PixelDraw.disc(card, c, 15.0, Color("183f50"))

@@ -182,7 +182,7 @@ func _draw_rarity(cr: Rect2) -> void:
 		return
 	var text := "ULTRA RARE" if tier == "ultra" else ("RARE" if tier == "rare" else "COMMON")
 	var d := UIKit.font("display")
-	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 	var box := Rect2(cr.get_center().x - tw / 2.0 - 14, cr.end.y + 6, tw + 28, 34)
 	var cols: Array = TIER_COLORS[tier]
 	var sb := UIKit.panel(cols[0], 17, Color(1, 1, 1, 0.3))

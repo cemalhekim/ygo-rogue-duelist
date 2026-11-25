@@ -71,7 +71,7 @@ func _draw() -> void:
 	var f := UIKit.font("display")
 	var fs := UIKit.size(f, font_size if font_size > 0 else size.y * 0.62)
 	while fs > UIKit.D_S and _label_w(f, fs) > size.x - 28:
-		fs -= UIKit.em(f)
+		fs = UIKit.size(f, fs - UIKit.em(f))
 	if _label_w(f, fs) > size.x - 28:
 		f = UIKit.font("text")
 		fs = UIKit.T_S

@@ -81,7 +81,7 @@ func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
 	ci.draw_style_box(UIKit.panel(Color("071a22"), 10, Color(1, 1, 1, 0.2)), field)
 	var shown := text + ("▏" if fmod(t, 1.0) < 0.6 else "")
 	if text == "":
-		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 28, UIKit.MUTED)
+		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
 	else:
 		var fs := UIKit.fit_line(tf, shown, field.size.x - 40, 32, 18)
 		ci.draw_string(tf, field.position + Vector2(20, 46), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

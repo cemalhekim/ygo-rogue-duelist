@@ -5,7 +5,6 @@ class_name UIKit
 const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
 ## Colour roles (Task 8F palette). Gold is the focus frame's alone; no screen uses it for anything else.
 const FOCUS := Color("ffd54a")
-const GOLD := FOCUS
 const INK := Color("081923")
 const PANEL := Color("10252f")
 const PANEL_HI := Color("17394a")
@@ -47,17 +46,17 @@ const FRAME := {
 const PX := 3.0
 
 ## Pixel fonts (SIL OFL, handheld/godot/fonts): Jersey 10 for headings and numbers, Pixelify Sans for body, card text
-## and names. Each is rasterised once at its native pixel size (`em`: one font pixel = one texel, no anti-aliasing,
-## no hinting, whole-pixel positions) and drawn at whole multiples of it, so a font pixel is always a square of 2 or
-## 3 stage px: text sizes 22 / 33 / 44, display sizes 38 / 57 / 76 / 95. The smallest step of each face (22, 38)
-## uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole multiple of 2 px.
-const FACES := {"display": ["res://fonts/Jersey10-Regular.ttf", 19], "text": ["res://fonts/PixelifySans.ttf", 11]}
+## and names. FreeType rasterises every used size directly (no anti-aliasing, no hinting, whole-pixel positions, no
+## system fallback) at whole multiples of the face's design grid, so a font pixel is a hard-edged square of 2 or 3
+## stage px (never a scaled, filtered texture): text 22 / 33 / 44, display 37 / 56 / 75 / 93. The smallest step of
+## each face (22, 37) uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole multiple.
+const FACES := {"display": ["res://fonts/Jersey10-Regular.ttf", 18.6667], "text": ["res://fonts/PixelifySans.ttf", 11.0]}
 const T_S := 22
 const T_M := 33
 const T_L := 44
-const D_S := 38
-const D_M := 57
-const D_L := 76
+const D_S := 37
+const D_M := 56
+const D_L := 75
 
 static var _fonts := {}
 static var _em := {}
@@ -70,32 +69,34 @@ static func font(name: String) -> Font:
 	f.hinting = TextServer.HINTING_NONE
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	f.generate_mipmaps = false
-	f.fixed_size = spec[1]
-	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	f.allow_system_fallback = false
 	# Symbols the two faces lack (→ ∞ ★ ☆ ♥ ● α …) come from DotGothic16, also a pixel font (16 px grid, OFL).
 	var sym: FontFile = load("res://fonts/DotGothic16-Regular.ttf")
 	sym.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	sym.hinting = TextServer.HINTING_NONE
 	sym.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	sym.fixed_size = 16
-	sym.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	sym.allow_system_fallback = false
 	f.fallbacks = [sym]
 	_fonts[name] = f
 	_em[f] = spec[1]
 	return f
 
-## A pixel font's native size (0 for any other font).
-static func em(f: Font) -> int:
+## A pixel font's design grid in px per em (0 for any other font): Jersey 10 is 18.67 px, Pixelify Sans 11.
+static func em(f: Font) -> float:
 	if f is FontVariation:
 		f = (f as FontVariation).base_font
-	return _em.get(f, 0)
+	return _em.get(f, 0.0)
 
-## The largest on-grid size of `f` not above `want` (never under two font pixels per glyph pixel).
+## The size at which one font pixel is `k` stage px (FreeType rasterises it there directly, no scaling).
+static func step(f: Font, k: int) -> int:
+	return roundi(em(f) * k)
+
+## The largest on-grid size of `f` not above `want` (never under two stage px per font pixel).
 static func size(f: Font, want: float) -> int:
 	var e := em(f)
-	if e == 0:
+	if e == 0.0:
 		return int(want)
-	return e * maxi(2, floori(want / e))
+	return step(f, maxi(2, floori(want / e + 0.05)))
 
 static var _spaced := {}
 ## A font with extra space between letters (CSS letter-spacing), e.g. the pack theatre's "BOOSTER 1 / 4".
@@ -169,16 +170,16 @@ static func draw_focus(ci: CanvasItem, rect: Rect2, _radius: float, t: float) ->
 ## steps through whole multiples of its native size only (never an in-between size) and never below two font pixels.
 static func fit_line(f: Font, text: String, width: float, start: int, smallest: int = 12) -> int:
 	var e := em(f)
-	if e == 0:
+	if e == 0.0:
 		var fs := start
 		while fs > smallest and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 			fs -= 1
 		return fs
-	var k := maxi(2, floori(start / float(e)))
-	var low := mini(k, maxi(2, ceili(smallest / float(e))))
-	while k > low and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, e * k).x > width:
+	var k := maxi(2, floori(start / e + 0.05))
+	var low := mini(k, maxi(2, ceili(smallest / e - 0.05)))
+	while k > low and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, step(f, k)).x > width:
 		k -= 1
-	return e * k
+	return step(f, k)
 
 ## Largest on-grid font size at which wrapped `text` fits a width x height box, its longest word included (a word wider
 ## than the box would otherwise be cut, not wrapped).
@@ -191,12 +192,16 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 			widest = w
 			longest = part
 	var e := em(f)
-	var fs := start if e == 0 else e * maxi(2, floori(start / float(e)))
-	var low := smallest if e == 0 else mini(fs, e * maxi(2, ceili(smallest / float(e))))
-	var step := 1 if e == 0 else e
+	var k := maxi(2, floori(start / e + 0.05)) if e > 0.0 else 0
+	var fs := start if e == 0.0 else step(f, k)
+	var low := smallest if e == 0.0 else mini(fs, step(f, maxi(2, ceili(smallest / e - 0.05))))
 	while fs > low and (f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y \
 			or f.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.x):
-		fs -= step
+		if e == 0.0:
+			fs -= 1
+		else:
+			k -= 1
+			fs = step(f, k)
 	return fs
 
 ## Draws wrapped text centred (or `align`ed across) inside `rect`, at the largest on-grid size that fits. `top` starts
@@ -247,7 +252,7 @@ static func wrap_lines(f: Font, text: String, width: float, fs: int) -> PackedSt
 ## The stage px of one font pixel at size `fs` (2 or 3 and multiples; 1 for other fonts).
 static func font_px(f: Font, fs: int) -> float:
 	var e := em(f)
-	return 1.0 if e == 0 else float(maxi(1, roundi(fs / float(e))))
+	return 1.0 if e == 0.0 else float(maxi(1, roundi(fs / e)))
 
 const _OX := [-1, 0, 1, -1, 1, -1, 0, 1]
 const _OY := [-1, -1, -1, 0, 0, 1, 1, 1]

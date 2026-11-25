@@ -33,7 +33,7 @@ func _layout() -> void:
 	var tf := UIKit.font("text")
 	var x := STRIP.position.x + 260.0
 	for o in options:
-		var w := THUMB_H + 12.0 + tf.get_string_size(str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 24.0
+		var w := THUMB_H + 12.0 + tf.get_string_size(str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
 		o.rect = Rect2(x, STRIP.position.y + 4, w, STRIP.size.y - 8)
 		x += w + 14.0
 
@@ -91,6 +91,6 @@ func _draw() -> void:
 		if tex:
 			PixelArt.rect(self, tex, Rect2(-pic / 2.0, pic), Color(1, 1, 1, k))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_string(tf, Vector2(r.position.x + THUMB_H + 20, r.get_center().y + 7), str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UIKit.TEXT, k))
+		draw_string(tf, Vector2(r.position.x + THUMB_H + 20, r.get_center().y + 7), str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.TEXT, k))
 		if i == sel and live():
 			UIKit.draw_focus(self, r, 8.0, _t)

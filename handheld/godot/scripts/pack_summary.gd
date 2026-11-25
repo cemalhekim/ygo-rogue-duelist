@@ -136,11 +136,11 @@ func _draw() -> void:
 		# Page n/m with its LT/RT prompts, left of the Close button.
 		var text := "Page %d/%d" % [page + 1, pages]
 		var d := UIKit.font("display")
-		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 		var x := 1650.0 - 52.0 - w
 		# A prompt only toward a page that exists, like the legend.
 		if page > 0:
 			UIKit.draw_prompt(self, "lt", Rect2(x - 56.0, 51, 36, 36))
-		draw_string(d, Vector2(x, 82), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, UIKit.TEXT)
+		draw_string(d, Vector2(x, 82), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		if page < pages - 1:
 			UIKit.draw_prompt(self, "rt", Rect2(x + w + 16.0, 51, 36, 36))

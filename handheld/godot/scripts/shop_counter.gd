@@ -106,14 +106,14 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 		var tw := d.get_string_size("Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.get_center().y + fs * 0.36), "Edit deck", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 	else:
-		var tw := d.get_string_size("BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.position.y + 50), "BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
+		var tw := d.get_string_size("BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		draw_string(d, Vector2(box.get_center().x - tw / 2.0, box.position.y + 50), "BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
 		var price := str(buy_price)
-		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 36.0
+		var pw := d.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0
 		var x := box.get_center().x - pw / 2.0
 		if currency:
 			PixelArt.rect(self, currency, Rect2(x, box.position.y + 64, 30, 30), Color(1, 1, 1, 1.0 if on else 0.5))
-		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ink)
+		draw_string(d, Vector2(x + 36, box.position.y + 92), price, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, ink)
 	if on and glyphs:
 		# Edit deck sits under the keeper: its glyph goes on its left side, clear of the keeper's focus frame.
 		var at := Vector2(r.position.x - 30, r.get_center().y - 26) if which == "edit" else r.position - Vector2(16, 20)

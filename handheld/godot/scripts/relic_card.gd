@@ -19,9 +19,9 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 	var count := int(opts.get("count", 1))
 	if count > 1:
 		var t := "×%d" % count
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 12.0
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12.0
 		ci.draw_rect(Rect2(art.end.x - w, art.position.y - 6, w, 30), Color("102632eb"))
-		ci.draw_string(f, Vector2(art.end.x - w + 6, art.position.y + 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.COIN)
+		ci.draw_string(f, Vector2(art.end.x - w + 6, art.position.y + 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.COIN)
 	y = art.end.y + 8.0
 	var name := DuelLook.relic_name(key)
 	UIKit.draw_outlined(ci, d, name, box.get_center().x, y + 38, box.size.x - 16, 40, UIKit.TEXT, 22)

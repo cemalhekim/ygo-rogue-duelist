@@ -225,7 +225,7 @@ func _draw_hint(box: Rect2) -> void:
 		return
 	var hint_y := box.end.y - 34.0
 	UIKit.draw_prompt(self, "x", Rect2(box.position.x, hint_y, 30, 30))
-	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.NAME)
+	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.NAME)
 
 func _info_art_rect() -> Rect2:
 	var side := 260.0
@@ -257,7 +257,7 @@ func _draw_sources(at: Vector2, draw := true) -> int:
 	var f := UIKit.font("text")
 	for src in _sources:
 		var label := str(src.amount)
-		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0 if label != "" else 0.0)
+		var w := 36.0 + (f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 8.0 if label != "" else 0.0)
 		if x > at.x and x + w > AREA.size.x - PAD:
 			x = at.x
 			y += SOURCE_LINE

@@ -378,7 +378,7 @@ func draw_card(_time: float) -> void:
 		UIKit.draw_block(card, tf, Rect2(60, SIZE.y - 150, SIZE.x - 120, 36), status_line, 24, UIKit.TEXT if valid else UIKit.MUTED)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, SIZE.y - 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
+		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, SIZE.y - 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
 
 func _draw_tiles() -> void:
 	var items := _items()

@@ -192,13 +192,13 @@ func draw_card(_time: float) -> void:
 	var d := UIKit.font("display")
 	var coin := Backend.texture("assets/ui/coins.png")
 	var total := "+" + RouteRules.thousands(int(r.get("last_gold", 0)))
-	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72, UIKit.COIN)
-	var tw := d.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
+	card.draw_string(d, Vector2(60, 100), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.COIN)
+	var tw := d.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75).x
 	if coin:
 		PixelArt.rect(card, coin, Rect2(72 + tw, 46, 56, 56))
 	var heal = r.get("last_healing")
 	var before := int(heal.get("before", r.get("lp", 0))) if heal is Dictionary else int(r.get("lp", 0))
-	card.draw_string(UIKit.font("text"), Vector2(64, 146), "LP %s → %s" % [RouteRules.thousands(before), RouteRules.thousands(int(r.get("lp", 0)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.MUTED)
+	card.draw_string(UIKit.font("text"), Vector2(64, 146), "LP %s → %s" % [RouteRules.thousands(before), RouteRules.thousands(int(r.get("lp", 0)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 33, UIKit.MUTED)
 	var wallet := RouteRules.coin_label(r.get("gold", 0))
 	var ww := d.get_string_size(wallet, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	var box := Rect2(card.size.x - 60 - ww - 84, 44, ww + 84, 76)

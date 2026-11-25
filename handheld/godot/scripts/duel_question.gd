@@ -103,7 +103,7 @@ var _extra := 0.0
 func _layout() -> void:
 	var tf := UIKit.font("text")
 	var df := UIKit.font("display")
-	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
 	_text_w = clampf(need + 8.0, 220.0, STRIP.size.x * 0.42)
 	# Pixel text never shrinks below 22: a heading and text too long for two lines take more lines, the band growing
 	# upward over the field by one 24 px line each (it is opaque, so nothing under it shows through).
@@ -128,7 +128,7 @@ func _layout() -> void:
 			_wide[i] = true
 			_pages.append([i])
 			continue
-		var w := clampf(df.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0, 120.0, room)
+		var w := clampf(df.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0, 120.0, room)
 		if not page.is_empty() and x + w > x0 + room:
 			_pages.append(page)
 			page = []
@@ -307,5 +307,5 @@ func _draw() -> void:
 			UIKit.draw_focus(self, b, 8.0, _t)
 	if pages() > 1:
 		var text := "%d/%d" % [_page() + 1, pages()]
-		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_string(tf, Vector2(STRIP.end.x - 14 - w, STRIP.get_center().y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UIKit.MUTED, k))
+		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		draw_string(tf, Vector2(STRIP.end.x - 14 - w, STRIP.get_center().y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.MUTED, k))

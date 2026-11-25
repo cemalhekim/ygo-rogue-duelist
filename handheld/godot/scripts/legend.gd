@@ -21,7 +21,7 @@ func left_x() -> float:
 	var f := UIKit.font("display")
 	var total := 24.0
 	for e in entries:
-		total += 40.0 + 48.0 * (_buttons(e).size() - 1) + f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 28.0
+		total += 40.0 + 48.0 * (_buttons(e).size() - 1) + f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 28.0
 	return get_viewport_rect().size.x - total - 28.0
 
 func _process(dt: float) -> void:
@@ -35,7 +35,7 @@ func _draw() -> void:
 	var widths: Array = []
 	var total := 24.0
 	for e in entries:
-		var w := 40.0 + 48.0 * (_buttons(e).size() - 1) + f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 28.0
+		var w := 40.0 + 48.0 * (_buttons(e).size() - 1) + f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 28.0
 		widths.append(w)
 		total += w
 	var vp := get_viewport_rect().size
@@ -46,7 +46,7 @@ func _draw() -> void:
 		var buttons := _buttons(entries[i])
 		for k in buttons.size():
 			UIKit.draw_prompt(self, buttons[k], Rect2(x + k * 48.0, r.position.y + 8, 36, 36))
-		draw_string(f, Vector2(x + 48.0 * (buttons.size() - 1) + 44, r.position.y + 37), entries[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
+		draw_string(f, Vector2(x + 48.0 * (buttons.size() - 1) + 44, r.position.y + 37), entries[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x += widths[i]
 
 static func _buttons(e: Array) -> Array:

@@ -144,7 +144,7 @@ func _draw_pips(r: Rect2) -> void:
 	# The count on a dark pill, top right (clear of the mark, top left).
 	var f := UIKit.font("display")
 	var label := "×%d" % copies
-	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
 	var pill := Rect2(r.end.x - lw - 18, 4, lw + 14, 28)
 	var sb := UIKit.panel(Color(0.02, 0.07, 0.1, 0.92), 14, Color("72deb1") if in_deck else Color("cfe0e6"))
 	sb.shadow_size = 0
@@ -154,7 +154,7 @@ func _draw_pips(r: Rect2) -> void:
 	# the row (and its +n) stays inside the tile.
 	var n := mini(copies, 10)
 	var more := "+%d" % (copies - 10) if copies > 10 else ""
-	var mw := f.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 4.0 if more != "" else 0.0
+	var mw := f.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 4.0 if more != "" else 0.0
 	var gap := 3.0
 	var d := minf(10.0, (r.size.x - 16.0 - mw - (n - 1) * gap) / n)
 	var w := n * d + (n - 1) * gap + mw

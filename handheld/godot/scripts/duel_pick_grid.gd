@@ -157,4 +157,4 @@ func draw_card(_time: float) -> void:
 		UIKit.draw_block(card, tf, Rect2(60, SIZE.y - 86, SIZE.x - 120, 36), pick.status, 24, UIKit.TEXT if pick.valid else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, SIZE.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.MUTED)
+		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, SIZE.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)

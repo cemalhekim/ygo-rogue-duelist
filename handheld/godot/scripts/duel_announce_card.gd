@@ -165,7 +165,7 @@ func draw_card(_time: float) -> void:
 	kb.draw(card, live() and area == "keys", _t, "Search card name")
 	var tf := UIKit.font("text")
 	var head := "Loading…" if loading and results.is_empty() else ("%d %s" % [total, "card" if total == 1 else "cards"] if total > 0 else "No card matches.")
-	card.draw_string(tf, Vector2(LIST.position.x, 76), head, HORIZONTAL_ALIGNMENT_LEFT, LIST.size.x, 24, UIKit.MUTED)
+	card.draw_string(tf, Vector2(LIST.position.x, 76), head, HORIZONTAL_ALIGNMENT_LEFT, LIST.size.x, 22, UIKit.MUTED)
 	for i in results.size():
 		var r := _row(i)
 		var e: Dictionary = results[i]

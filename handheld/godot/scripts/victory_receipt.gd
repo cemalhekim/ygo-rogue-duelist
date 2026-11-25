@@ -49,9 +49,9 @@ func draw_card(_time: float) -> void:
 		UIKit.draw_block(card, tf, Rect2(40, y, card.size.x - 80, 34), "Minimum Deck Size +%d" % deck_min, 26, UIKit.NOTICE, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		y += 38.0
 	var total := "+" + RouteRules.thousands(int(r.get("last_gold", 0)))
-	var tw := df.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80).x
+	var tw := df.get_string_size(total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75).x
 	var left := card.size.x / 2.0 - (tw + 76.0) / 2.0
-	card.draw_string(df, Vector2(left, y + 72), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 80, UIKit.COIN)
+	card.draw_string(df, Vector2(left, y + 72), total, HORIZONTAL_ALIGNMENT_LEFT, -1, 75, UIKit.COIN)
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:
 		PixelArt.rect(card, coin, Rect2(left + tw + 12, y + 12, 64, 64))
@@ -68,8 +68,8 @@ func draw_card(_time: float) -> void:
 		var box := Rect2(40 + (i / PER_COLUMN) * (col_w + 40.0), y + (i % PER_COLUMN) * ROW_H, col_w, ROW_H - 4)
 		card.draw_rect(box, Color(1, 1, 1, 0.07 if row.header else 0.03))
 		var value := "%s%d" % ["+" if int(row.value) > 0 else "", int(row.value)]
-		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		card.draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.COIN)
+		var vw := df.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x
+		card.draw_string(df, Vector2(box.end.x - 10 - vw, box.position.y + 30), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.COIN)
 		var label := ("Hidden feat! " if row.secret else "") + str(row.label) + ("  · " + str(row.note) if str(row.note) != "" else "")
 		var room := box.size.x - vw - 34.0
 		var fs := UIKit.fit_line(tf, label, room, 24 if not row.header else 26, 18)
@@ -77,7 +77,7 @@ func draw_card(_time: float) -> void:
 		card.draw_string(tf, Vector2(box.position.x + 12, box.position.y + 28), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 60), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
+		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 60), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 
 func pad_button(name: String) -> void:
 	if is_closing():

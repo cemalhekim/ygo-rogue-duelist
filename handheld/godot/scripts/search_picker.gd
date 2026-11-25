@@ -96,10 +96,10 @@ func draw_card(t: float) -> void:
 	var list := chips()
 	var x := area.position.x
 	for i in list.size():
-		var w := UIKit.font("display").get_string_size(list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x + 36.0
+		var w := UIKit.font("display").get_string_size(list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0
 		var r := Rect2(x, 160, w, 56)
 		card.draw_style_box(UIKit.panel(Color("1d6f5f") if i == chip() else UIKit.PANEL, 28, Color("72deb1") if i == chip() else Color(1, 1, 1, 0.14)), r)
-		card.draw_string(UIKit.font("display"), Vector2(r.position.x + 18, r.position.y + 40), list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, UIKit.TEXT)
+		card.draw_string(UIKit.font("display"), Vector2(r.position.x + 18, r.position.y + 40), list[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 37, UIKit.TEXT)
 		x += w + 12.0
 	if results.is_empty():
 		UIKit.draw_block(card, f, area, empty_text(), 30, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
@@ -118,7 +118,7 @@ func draw_card(t: float) -> void:
 		UIKit.draw_block(card, f, Rect2(area.position.x, area.end.y + 8, area.size.x, 34), foot, 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	var label := confirm_label()
 	var d := UIKit.font("display")
-	var bw := clampf(d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 60.0, 320.0, 760.0)
+	var bw := clampf(d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 60.0, 320.0, 760.0)
 	var b := Rect2(48.0 + (keyboard.width() - bw) / 2.0, card.size.y - 110, bw, 70)
 	card.draw_style_box(UIKit.panel(Color("1d6f5f") if picked != null else Color("2a3338"), 14, Color("9be8cf") if picked != null else Color(1, 1, 1, 0.1)), b)
 	UIKit.draw_outlined(card, d, label, b.get_center().x, b.position.y + 48, b.size.x - 30, 34, UIKit.TEXT if picked != null else UIKit.MUTED, 18)
