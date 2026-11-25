@@ -250,6 +250,9 @@ func _process(_delta: float) -> void:
 		_pid = -1
 		_host_lost("its process ended")
 		return
+	_watchdog()
+	if lost:
+		return
 	var n := _peer.get_available_bytes()
 	if n <= 0:
 		return
@@ -263,6 +266,17 @@ func _process(_delta: float) -> void:
 		var msg = JSON.parse_string(lines[i])
 		if msg is Dictionary:
 			_reply.emit(int(msg.get("id", 0)), msg)
+
+## A request the engine never answers (a hung but running engine) would wait forever: after REPLY_S it counts as stopped.
+const REPLY_S := 20
+
+func _watchdog() -> void:
+	var now := Time.get_ticks_msec()
+	for id in _waiting:
+		var w: Dictionary = _waiting[id]
+		if now - int(w.at) > REPLY_S * 1000:
+			_host_lost("it did not answer a request (%s) within %d s" % [w.what, REPLY_S])
+			return
 
 ## The engine stopped (it closed the connection, died or never got ready): said once in the log, every waiting request
 ## and every request waiting for the connection gets a failed reply at once, later requests fail at once, and the
@@ -313,7 +327,7 @@ func _request(msg: Dictionary, refusable: bool = false) -> Variant:
 	_next += 1
 	var id := _next
 	msg["id"] = id
-	_waiting[id] = true
+	_waiting[id] = {"at": Time.get_ticks_msec(), "what": "%s %s" % [msg.get("op"), msg.get("action", msg.get("method", ""))]}
 	_peer.put_data((JSON.stringify(msg) + "\n").to_utf8_buffer())
 	while true:
 		var r: Array = await _reply
@@ -341,7 +355,14 @@ func _request(msg: Dictionary, refusable: bool = false) -> Variant:
 func campaign(action: String, value: Variant = null, refusable: bool = false) -> Variant:
 	return await _request({"op": "campaign", "action": action, "value": value}, refusable)
 
+## Probe only (duelfail:<methods>): each listed duel method fails once without reaching the engine.
+var fail_methods: Array = []
+
 func duel(method: String, args: Array = []) -> Variant:
+	if method in fail_methods:
+		fail_methods.erase(method)
+		last_error = "probe: %s failed on purpose" % method
+		return null
 	return await _request({"op": "duel", "method": method, "args": args})
 
 ## Drops the host's duel engine; the next duel call builds a fresh one (web startDuel's retry on a new MobileDuel).

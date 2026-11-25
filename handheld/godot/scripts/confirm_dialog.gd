@@ -4,6 +4,8 @@ extends Modal
 ## first; left/right moves, A acts, B cancels.
 
 signal confirmed
+## The second button was chosen with A (B only closes the window).
+signal declined
 
 var message := ""
 var buttons: Array[GameButton] = []
@@ -68,6 +70,7 @@ func pad_button(name: String) -> void:
 			confirmed.emit()
 		else:
 			Sfx.play("back")
+			declined.emit()
 			close()
 		return
 	super(name)

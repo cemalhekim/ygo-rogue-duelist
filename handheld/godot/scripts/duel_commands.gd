@@ -185,3 +185,49 @@ func options() -> void:
 			sure.confirmed.connect(func(): s.finish(1))
 			s.push(sure))
 	s.push(dialog)
+
+## Start opens Options whenever the loop is not running and the duel is not ending (the web's menu always is): over the
+## board, a stalled board, or an answer window that does not use Start itself.
+func options_ok() -> bool:
+	if not s.flow.started or s.flow.running or s.flow.ended or s.ending.active() or s.peek.open:
+		return false
+	if s.modals.is_empty():
+		return true
+	var top: Modal = s.modals[-1]
+	return top is DuelPromptUI and not top.busy and not _uses_start(top.legend_entries)
+
+## An answer window's legend with Options added (Start sits before Select and B in the fixed order).
+func with_options(list: Array) -> Array:
+	if not options_ok() or _uses_start(list):
+		return list
+	var out := list.duplicate()
+	var at := out.size()
+	for i in out.size():
+		if str(out[i][0]) in ["select", "b"]:
+			at = i
+			break
+	out.insert(at, ["start", "Options"])
+	return out
+
+static func _uses_start(list: Array) -> bool:
+	for e in list:
+		if e[0] is Array and "start" in e[0] or str(e[0]) == "start":
+			return true
+	return false
+
+## The loop stopped without handing you a prompt: Retry runs it again, Save and menu saves the duel and leaves (B closes
+## the window; A on the board retries, Start opens Options).
+func stalled() -> void:
+	var d := ConfirmDialog.new("The duel stopped", "The duel is not moving on. Retry, or save it and resume it later from Continue.", "Retry", "Save and menu")
+	d.confirmed.connect(func():
+		d.close()
+		s.flow.retry())
+	d.declined.connect(save_and_leave)
+	s.push(d)
+
+func save_and_leave() -> void:
+	await s.session.checkpoint()
+	if Game.last_ok:
+		s.left.emit()
+	else:
+		s.toast("The duel could not be saved.")

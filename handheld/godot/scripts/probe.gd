@@ -15,6 +15,8 @@ extends Node
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   decodes             prints how many card picture decode jobs have started (also printed at quit)
+##   duelfail:<m>[,<m>]  each listed duel method fails once (the duel loop's stall: duelfail:auto,choices)
+##   hosthang           the game engine stops answering but stays alive (request watchdog tests; macOS/Linux)
 ##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
 ##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
 ##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
@@ -157,6 +159,11 @@ func _ready() -> void:
 		elif step == "framewatch:off":
 			get_tree().process_frame.disconnect(_frame_tick)
 			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
+		elif step.begins_with("duelfail:"):
+			Backend.fail_methods.append_array(step.substr(9).split(","))
+		elif step == "hosthang":
+			# Debug: the game engine stops answering but stays alive (SIGSTOP), so the request watchdog must notice.
+			OS.execute("kill", ["-STOP", str(Backend._pid)])
 		elif step == "hoststop":
 			# Debug: the game engine (host.mjs) stops now, as if it crashed; its campaign process follows it.
 			OS.kill(Backend._pid)

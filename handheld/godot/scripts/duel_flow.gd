@@ -20,6 +20,9 @@ var shown := false
 ## Answers the engine refused in a row for the prompt you hold (reset when one is taken).
 var refusals := 0
 var ended := false
+## The loop stopped without handing you a prompt (the CPU paused, no prompt, a refused automatic answer): the screen
+## offers Retry / Save and menu, and Options stay reachable.
+var stalled := false
 ## The duel has begun (the chain indicator and the running legend show from then on).
 var started := false
 
@@ -65,6 +68,7 @@ func _wait(seconds: float) -> void:
 
 func _run(player_action: bool) -> void:
 	running = true
+	stalled = false
 	while is_instance_valid(screen) and not ended:
 		screen.chain.lead_from = Time.get_ticks_msec()
 		var cues = await Backend.duel("takeCues")
@@ -100,6 +104,16 @@ func _run(player_action: bool) -> void:
 		break
 	running = false
 	await _hand_over()
+	if not yours and not ended and is_instance_valid(screen) and not session.finished():
+		stalled = true
+		screen.stalled()
+
+## Retry after a stall: the loop runs again from the prompt the engine holds.
+func retry() -> void:
+	if running or ended or not stalled:
+		return
+	stalled = false
+	await _run(false)
 
 ## The prompt is yours: the screen shows it.
 func _hand_over() -> void:

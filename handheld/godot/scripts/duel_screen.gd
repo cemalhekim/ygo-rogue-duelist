@@ -191,6 +191,10 @@ func sync() -> void:
 	commands.glow()
 	_apply_focus()
 
+func stalled() -> void:
+	_update_legend()
+	commands.stalled()
+
 ## The loop sent an answer: menus close, the focus and the legend go quiet until the next prompt is yours.
 func answered() -> void:
 	busy = true
@@ -263,7 +267,7 @@ func _update_legend() -> void:
 	if ending.active():
 		list = ending.legend()
 	elif not modals.is_empty():
-		list = modals[-1].legend_entries
+		list = commands.with_options(modals[-1].legend_entries) if modals[-1] is DuelPromptUI else modals[-1].legend_entries
 	elif peek.open:
 		list = [["lt", "Release to close"]]
 		if peek.pages() > 1:
@@ -284,8 +288,8 @@ func _update_legend() -> void:
 		list.append(["lt", "Peek"])
 		list.append(["start", "Options"])
 		list.append(["select", "Chain"])
-		if phases:
-			list.append(["b", "Phases"])
+	elif flow.stalled:
+		list = [["a", "Retry"], ["start", "Options"]]
 	else:
 		list = chain.legend()
 	if list != _legend_now:
@@ -315,8 +319,14 @@ func pad_button(name: String) -> void:
 	if ending.active():
 		ending.pad_button(name)
 		return
+	if name == "start" and commands.options_ok():
+		commands.options()
+		return
 	if not modals.is_empty():
 		modals[-1].pad_button(name)
+		return
+	if flow.stalled and name == "a":
+		flow.retry()
 		return
 	if busy:
 		return
@@ -359,8 +369,6 @@ func pad_button(name: String) -> void:
 			peek.show_peek()
 			Pad.lock()
 			_update_legend()
-		"start":
-			commands.options()
 
 func pad_release(name: String) -> void:
 	chain.pad_release(name)
