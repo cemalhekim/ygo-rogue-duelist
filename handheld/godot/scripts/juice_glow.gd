@@ -4,7 +4,7 @@ extends JuiceFx
 ## flares cyan (#75e7ff, a 24 px glow) and settles in 0.62 s. The glow rings the zone, so the card stays readable.
 
 var zone := Rect2()
-var _sb := StyleBoxFlat.new()
+var _sb := PixelBox.new()
 
 func _init(rect: Rect2) -> void:
 	super(0.62)

@@ -140,7 +140,7 @@ static func _relics(ci: CanvasItem, relics: Array, curses: Array, area: Rect2, w
 		var tex := Backend.texture(DuelLook.relic_art(str(relics[i].key)))
 		if tex:
 			PixelArt.region(ci, tex, r.grow(-3), UIKit.cover(tex, r.size - Vector2(6, 6)), Color(1, 1, 1, k))
-		var edge := StyleBoxFlat.new()
+		var edge := PixelBox.new()
 		edge.draw_center = false
 		edge.set_corner_radius_all(6)
 		edge.set_border_width_all(3 if cursed else 2)

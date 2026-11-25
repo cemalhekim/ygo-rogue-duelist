@@ -72,7 +72,7 @@ func draw_result(i: int, r: Rect2, _t: float) -> void:
 	if tex:
 		PixelArt.rect(card, tex, r)
 	if picked != null and int(picked) == id:
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(8)
 		sb.set_border_width_all(5)

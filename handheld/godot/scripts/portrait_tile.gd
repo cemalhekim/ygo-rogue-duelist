@@ -85,7 +85,7 @@ func _draw_overlay() -> void:
 		# web .performance-mode .portrait.golden-complete: the glow stands still (no pulse) in Performance Mode and with
 		# Reduce Motion.
 		var glow := 0.65 if GameSettings.still() else 0.55 + 0.2 * sin(_t * 1.75)
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(10)
 		sb.set_border_width_all(4)
@@ -102,7 +102,7 @@ func _draw_overlay() -> void:
 	if focused:
 		UIKit.draw_focus(_overlay, r, 10, _t)
 	elif selected:
-		var sel := StyleBoxFlat.new()
+		var sel := PixelBox.new()
 		sel.draw_center = false
 		sel.set_corner_radius_all(11)
 		sel.set_border_width_all(3)

@@ -80,7 +80,7 @@ func _draw() -> void:
 	for it in items:
 		var r: Rect2 = it.rect
 		var tex: Texture2D = _tex.get(it.key + it.kind)
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.set_corner_radius_all(6)
 		sb.bg_color = Color("102632")
 		sb.set_border_width_all(1)

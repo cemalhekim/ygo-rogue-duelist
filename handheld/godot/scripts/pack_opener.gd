@@ -173,8 +173,8 @@ func _draw() -> void:
 	if focused and not opening and k > 0.7:
 		UIKit.draw_focus(self, open_rect(), 18, _t)
 
-func _glow(c: Color, radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
+func _glow(c: Color, radius: int) -> PixelBox:
+	var sb := PixelBox.new()
 	sb.bg_color = c
 	sb.set_corner_radius_all(radius)
 	sb.anti_aliasing = true
@@ -209,7 +209,7 @@ func _draw_strip(a: float) -> void:
 		return
 	var r := strip_rect()
 	r.position.y += _enter_dy()
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.bg_color = Color(Color("dfb453"), a)
 	sb.set_corner_radius_all(8)
 	sb.anti_aliasing = true

@@ -15,7 +15,7 @@ var _materials: Array[Texture2D] = []
 var _result: Texture2D
 var _radius := 165.0
 var _w := 112.0
-var _sb := StyleBoxFlat.new()
+var _sb := PixelBox.new()
 
 func _init(cue: Dictionary, is_reduced: bool) -> void:
 	reduced = is_reduced

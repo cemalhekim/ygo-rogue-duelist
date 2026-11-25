@@ -259,7 +259,7 @@ func _draw() -> void:
 	_draw_phases()
 
 func _draw_zone_frame(r: Rect2, p: int) -> void:
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.bg_color = Color("062b36b3")
 	sb.set_corner_radius_all(5)
 	sb.set_border_width_all(2)
@@ -275,7 +275,7 @@ func _draw_cross(r: Rect2) -> void:
 
 func _draw_pile(p: int, kind: String) -> void:
 	var r := pile_rect(p, kind)
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.bg_color = Color("062b36b3")
 	sb.set_corner_radius_all(5)
 	sb.set_border_width_all(2)
@@ -283,7 +283,7 @@ func _draw_pile(p: int, kind: String) -> void:
 	draw_style_box(sb, r)
 	var pk := str(p) + kind
 	if pile_glow.get(pk, false):
-		var rim := StyleBoxFlat.new()
+		var rim := PixelBox.new()
 		rim.bg_color = Color(0, 0, 0, 0)
 		rim.set_corner_radius_all(6)
 		rim.set_border_width_all(3)
@@ -331,7 +331,7 @@ func _draw_phases() -> void:
 		var label: String = PHASES[i][1]
 		var active := (phase >= 8 and phase < 256) if n == 8 else phase == n
 		var r := phase_rect(i)
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.set_corner_radius_all(4)
 		sb.bg_color = Color("f8f275") if active else Color("6d8796")
 		if active:

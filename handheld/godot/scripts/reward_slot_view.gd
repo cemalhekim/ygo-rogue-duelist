@@ -144,7 +144,7 @@ func _draw() -> void:
 		var ink := Color("fff0a9") if state == "landed" and tier == "ultra" else UIKit.TEXT
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 24), name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, ink)
 	if chosen:
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(14)
 		sb.set_border_width_all(5)

@@ -1,0 +1,68 @@
+class_name PixelGlyphs
+## Controller button prompts as pixel icons on the PX grid (Task 8F), drawn from a handful of rects (no textures):
+## A/B/X/Y as stepped coloured discs with a pixel letter, bumpers/triggers as light pills with pixel letters, Start
+## (three bars) and Select (two squares) as pills, the D-pad as a pixel cross. Letters are 3x5 blocks.
+
+const P := PixelDraw.P
+## The face buttons' own colours (the controller's colour code, not a UI state).
+const FACE := {"a": Color("4fae3f"), "b": Color("d8433b"), "x": Color("3b78d8"), "y": Color("d2a536")}
+const PILL := Color("dfe7ec")
+const LETTER_DARK := Color("162027")
+## 3x5 letters, rows top to bottom, bits left to right.
+const LETTERS := {
+	"A": [2, 5, 7, 5, 5], "B": [6, 5, 6, 5, 6], "X": [5, 5, 2, 5, 5], "Y": [5, 5, 2, 2, 2],
+	"L": [4, 4, 4, 4, 7], "R": [6, 5, 6, 5, 5], "T": [7, 2, 2, 2, 2],
+}
+
+## Draws the prompt for `button` (a b x y lb rb lt rt start select dpad) centred in `rect`.
+static func draw(ci: CanvasItem, button: String, rect: Rect2) -> void:
+	var c := rect.get_center()
+	var d := PixelDraw.snap(minf(rect.size.x, rect.size.y))
+	match button:
+		"a", "b", "x", "y":
+			PixelDraw.disc(ci, c + Vector2(0, P), d / 2.0, UIKit.KEYLINE)
+			PixelDraw.disc(ci, c, d / 2.0, UIKit.KEYLINE)
+			PixelDraw.disc(ci, c, d / 2.0 - P, FACE[button])
+			PixelDraw.disc(ci, c + Vector2(-P, -P), d / 2.0 - 3 * P, Color(FACE[button]).lightened(0.18))
+			_word(ci, button.to_upper(), c, Color.WHITE)
+		"lb", "rb", "lt", "rt":
+			var r := Rect2(c - Vector2(d / 2.0, d * 0.34), Vector2(d, PixelDraw.snap(d * 0.68)))
+			_pill(ci, r)
+			_word(ci, button.to_upper(), r.get_center(), LETTER_DARK)
+		"start", "select":
+			var r := Rect2(c - Vector2(d * 0.42, d * 0.34), Vector2(PixelDraw.snap(d * 0.84), PixelDraw.snap(d * 0.68)))
+			_pill(ci, r)
+			var m := PixelDraw.snap_rect(r).get_center()
+			if button == "start":
+				for i in 3:
+					ci.draw_rect(Rect2(PixelDraw.snap(m.x - 2 * P), PixelDraw.snap(m.y - 2.5 * P) + i * 2 * P, 4 * P, P), LETTER_DARK)
+			else:
+				var o := Vector2(PixelDraw.snap(m.x - 2.5 * P), PixelDraw.snap(m.y - 2.5 * P))
+				PixelDraw.ring(ci, Rect2(o, Vector2(3 * P, 3 * P)), P, 0, LETTER_DARK)
+				PixelDraw.ring(ci, Rect2(o + Vector2(2 * P, 2 * P), Vector2(3 * P, 3 * P)), P, 0, LETTER_DARK)
+		_:
+			# D-pad: a light cross with a dark keyline and a darker centre.
+			var arm := PixelDraw.snap(d / 3.0)
+			var o := Vector2(PixelDraw.snap(c.x - d / 2.0), PixelDraw.snap(c.y - d / 2.0))
+			ci.draw_rect(Rect2(o + Vector2(arm, 0), Vector2(arm, d)).grow(P), UIKit.KEYLINE)
+			ci.draw_rect(Rect2(o + Vector2(0, arm), Vector2(d, arm)).grow(P), UIKit.KEYLINE)
+			ci.draw_rect(Rect2(o + Vector2(arm, 0), Vector2(arm, d)), PILL)
+			ci.draw_rect(Rect2(o + Vector2(0, arm), Vector2(d, arm)), PILL)
+			ci.draw_rect(Rect2(o + Vector2(arm, arm), Vector2(arm, arm)).grow(-P), Color("8d9aa2"))
+
+static func _pill(ci: CanvasItem, r: Rect2) -> void:
+	PixelDraw.fill(ci, Rect2(r.position + Vector2(0, P), r.size), 1, UIKit.KEYLINE)
+	PixelDraw.panel(ci, r, PILL, UIKit.KEYLINE, 1)
+
+## Pixel letters (3x5 blocks, one block apart) centred on `c`.
+static func _word(ci: CanvasItem, word: String, c: Vector2, color: Color) -> void:
+	var w := word.length() * 4 - 1
+	var x0 := PixelDraw.snap(c.x - w * P / 2.0)
+	var y0 := PixelDraw.snap(c.y - 2.5 * P)
+	for i in word.length():
+		var rows: Array = LETTERS.get(word[i], [])
+		for row in rows.size():
+			var bits: int = rows[row]
+			for col in 3:
+				if bits & (4 >> col):
+					ci.draw_rect(Rect2(x0 + (i * 4 + col) * P, y0 + row * P, P, P), color)

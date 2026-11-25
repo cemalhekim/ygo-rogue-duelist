@@ -78,7 +78,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, r.position.y, r.position.x, r.size.y), dim)
 	draw_rect(Rect2(r.end.x, r.position.y, 1920 - r.end.x, r.size.y), dim)
 	var glow := 0.6 + 0.3 * sin(_t2 * 4.0)
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(14)
 	sb.set_border_width_all(4)

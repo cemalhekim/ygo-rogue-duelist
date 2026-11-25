@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if in_deck:
-		var glow := StyleBoxFlat.new()
+		var glow := PixelBox.new()
 		glow.bg_color = Color(0, 0, 0, 0)
 		glow.shadow_color = Color("e8c36590")
 		glow.shadow_size = 12
@@ -113,7 +113,7 @@ func _draw() -> void:
 func _draw_over() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if in_deck:
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(4)

@@ -1,6 +1,6 @@
 class_name GameButton
 extends Control
-## A game button (handheld design §4): chunky rounded panel with a lip, the gold focus frame, a press squash and a
+## A game button (handheld design §4): chunky pixel key (stepped corners, keyline, block lip), the gold focus frame, a press squash and a
 ## spring back. Focus and presses come from the screen's pad handling, never from a mouse.
 
 var text := ""
@@ -44,36 +44,43 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	# Lip under the face, then the face: reads as a physical button.
-	draw_style_box(UIKit.panel(UIKit.INK.darkened(0.3), 16, Color(0, 0, 0, 0)), Rect2(r.position + Vector2(0, 5), r.size))
+	var r := PixelDraw.snap_rect(Rect2(Vector2.ZERO, size))
 	var face := UIKit.PANEL_HI if focused else UIKit.PANEL
+	var edge := UIKit.EDGE.lightened(0.25) if focused else UIKit.EDGE
 	if active:
-		face = Color("1d6f5f")
-	var edge := Color("72deb1") if active else Color(1, 1, 1, 0.14)
+		face = UIKit.CURRENT.darkened(0.35)
+		edge = UIKit.CURRENT_EDGE
 	if tint.a > 0.0:
 		face = tint.lightened(0.12) if focused else tint
 		edge = tint.lightened(0.35)
 	if disabled:
 		face = Color("2a3338")
-	draw_style_box(UIKit.panel(face, 16, edge), r)
+		edge = Color("3a464d")
+	# Lip under the face (a hard block shadow), the face, a 1-block keyline and a 1-block highlight row: a physical key.
+	PixelDraw.fill(self, Rect2(r.position + Vector2(0, 2 * UIKit.PX), r.size), 2, UIKit.KEYLINE)
+	PixelDraw.panel(self, r, face, UIKit.KEYLINE, 2)
+	PixelDraw.ring(self, r.grow(-UIKit.PX), UIKit.PX, 1, edge)
+	draw_rect(Rect2(r.position + Vector2(3 * UIKit.PX, 2 * UIKit.PX), Vector2(r.size.x - 6 * UIKit.PX, UIKit.PX)), Color(1, 1, 1, 0.12))
 	var f := UIKit.font("display")
 	var ink := UIKit.MUTED if disabled else UIKit.TEXT
-	var fs := font_size if font_size > 0 else int(size.y * 0.55)
-	while fs > 18 and _label_w(f, fs) > size.x - 28:
-		fs -= 1
-	var x := (size.x - _label_w(f, fs)) / 2.0
-	var base := size.y * 0.5 + fs * 0.36
+	var fs := UIKit.size(f, font_size if font_size > 0 else size.y * 0.62)
+	while fs > UIKit.D_S and _label_w(f, fs) > size.x - 28:
+		fs -= UIKit.em(f)
+	if _label_w(f, fs) > size.x - 28:
+		f = UIKit.font("text")
+		fs = UIKit.T_S
+	var x := roundf((size.x - _label_w(f, fs)) / 2.0)
+	var base := roundf(size.y * 0.5 + f.get_ascent(fs) * 0.5 - UIKit.font_px(f, fs))
 	if refresh:
 		_draw_refresh(Vector2(x + fs * 0.35, size.y * 0.5), fs * 0.3, ink)
 		x += fs * 0.7 + 8.0
-	draw_string(f, Vector2(x, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	UIKit.shadow_string(self, f, Vector2(x, base), text, fs, ink)
 	x += f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if icon:
 		var s := fs * 0.8
 		PixelArt.rect(self, icon, Rect2(x + 6.0, size.y * 0.5 - s / 2.0, s, s), Color(1, 1, 1, 0.6) if disabled else Color.WHITE)
 		x += s + 12.0
-	draw_string(f, Vector2(x, base), suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	UIKit.shadow_string(self, f, Vector2(x, base), suffix, fs, ink)
 	if focused:
 		UIKit.draw_focus(self, r, 16, _t)
 
@@ -87,6 +94,8 @@ func _label_w(f: Font, fs: int) -> float:
 
 ## ↻: an open circle with an arrow head.
 func _draw_refresh(c: Vector2, r: float, ink: Color) -> void:
-	draw_arc(c, r, -PI * 0.35, PI * 1.45, 24, ink, maxf(2.0, r * 0.28), true)
-	var tip := c + Vector2.from_angle(-PI * 0.35) * r
-	draw_colored_polygon(PackedVector2Array([tip + Vector2(-r * 0.55, -r * 0.2), tip + Vector2(r * 0.45, -r * 0.45), tip + Vector2(r * 0.1, r * 0.55)]), ink)
+	PixelDraw.circle_ring(self, c, r, 1, ink)
+	# The gap and the arrow head at the top right, in blocks.
+	var tip := Vector2(PixelDraw.snap(c.x + r * 0.5), PixelDraw.snap(c.y - r))
+	draw_rect(Rect2(tip + Vector2(-UIKit.PX, -UIKit.PX), Vector2(UIKit.PX, 3 * UIKit.PX)), ink)
+	draw_rect(Rect2(tip + Vector2(-UIKit.PX, UIKit.PX), Vector2(3 * UIKit.PX, UIKit.PX)), ink)

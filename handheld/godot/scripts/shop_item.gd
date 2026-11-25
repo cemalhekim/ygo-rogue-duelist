@@ -74,7 +74,7 @@ func _draw() -> void:
 	var edge := Color("59616a") if sold else (PICK if picked else Color(1, 1, 1, 0.16))
 	draw_style_box(UIKit.panel(Color("0b1c26"), 10, edge), r)
 	if picked:
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(12)
 		sb.set_border_width_all(3)

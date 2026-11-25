@@ -23,7 +23,7 @@ func draw_header() -> void:
 		if not _acting(i):
 			continue
 		var r := Rect2(tiles[i].position, tiles[i].size).grow(5.0)
-		var rim := StyleBoxFlat.new()
+		var rim := PixelBox.new()
 		rim.bg_color = Color("fff4b8", 0.18)
 		rim.set_corner_radius_all(10)
 		rim.set_border_width_all(3)

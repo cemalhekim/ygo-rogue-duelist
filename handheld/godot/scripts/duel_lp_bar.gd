@@ -145,7 +145,7 @@ func _draw() -> void:
 	var theirs := _countdowns.size() - mine
 	_life(own_r, Color("568ee5"), Color("1b3d7c"), Color("80b2e4"), _own_name, DuelLook.lp_text(roundi(_shown(0))), false, mine * 90.0)
 	_life(enemy_r, Color("bc4f65"), Color("60112d"), Color("c96777"), _enemy_name, DuelLook.lp_text(roundi(_shown(1))), true, theirs * 90.0)
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.bg_color = Color("16375c")
 	sb.set_border_width_all(3)
 	sb.border_color = Color("aed1e0")
@@ -200,7 +200,7 @@ func _face(p: int, slot: Rect2) -> void:
 		return
 	draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
 	PixelArt.region(self, f.tex, slot.grow(-4), f.region)
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(8)
 	sb.set_border_width_all(4)
@@ -210,7 +210,7 @@ func _face(p: int, slot: Rect2) -> void:
 const SIDE := [Color(119 / 255.0, 185 / 255.0, 214 / 255.0), Color(214 / 255.0, 120 / 255.0, 110 / 255.0)]
 
 func _turn_glow(p: int, r: Rect2) -> void:
-	var g := StyleBoxFlat.new()
+	var g := PixelBox.new()
 	g.bg_color = Color(SIDE[p], 0.35)
 	g.set_corner_radius_all(10)
 	g.shadow_color = Color(SIDE[p], 0.75)
@@ -221,7 +221,7 @@ func _turn_glow(p: int, r: Rect2) -> void:
 ## danger stroke.
 func _rims(p: int, r: Rect2, framed: bool) -> void:
 	if not framed and p == turn_player:
-		var t := StyleBoxFlat.new()
+		var t := PixelBox.new()
 		t.draw_center = false
 		t.set_corner_radius_all(10)
 		t.set_border_width_all(3)
@@ -230,7 +230,7 @@ func _rims(p: int, r: Rect2, framed: bool) -> void:
 		t.shadow_size = 12
 		draw_style_box(t, r)
 	if danger[p] > 0.01:
-		var d := StyleBoxFlat.new()
+		var d := PixelBox.new()
 		d.draw_center = false
 		d.set_corner_radius_all(8)
 		d.set_border_width_all(4)
@@ -244,7 +244,7 @@ func _chip(x: float, left: int, right_edge: bool) -> float:
 	var w := 34.0 + f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x + 12.0
 	var r := Rect2(x - w if right_edge else x, 10, w, 44)
 	var urgent := left <= 3
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.set_corner_radius_all(10)
 	sb.bg_color = Color("6b1020") if urgent else Color("0b1d2b")
 	sb.set_border_width_all(2)

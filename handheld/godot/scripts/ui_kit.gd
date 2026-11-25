@@ -3,26 +3,91 @@ class_name UIKit
 
 ## Wrapped text never starts a line with the space it broke on.
 const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
-const GOLD := Color("ffd54a")
+## Colour roles (Task 8F palette). Gold is the focus frame's alone; no screen uses it for anything else.
+const FOCUS := Color("ffd54a")
+const GOLD := FOCUS
 const INK := Color("081923")
 const PANEL := Color("10252f")
 const PANEL_HI := Color("17394a")
+const PANEL_LO := Color("0b1b23")
+## Dark pixel outline / keyline (panel edges, card outlines, the focus frame's rims).
+const KEYLINE := Color("03080b")
+## A panel's visible 1-block border.
+const EDGE := Color("2b4a59")
 const TEXT := Color("f2efe6")
 const MUTED := Color("9fb4bf")
+## Primary action (OPEN PACK, START RUN, START DUEL, BUY …): a strong coral red, never gold.
+const PRIMARY := Color("cf4a3c")
+const PRIMARY_EDGE := Color("ff8a72")
+## The current one of a group: selected tab, current phase, chosen option.
+const CURRENT := Color("2f9fb3")
+const CURRENT_EDGE := Color("8fe6f2")
+## Highlighted text that used to be gold: card and duelist names, headings, bonuses.
+const NAME := Color("a9dcff")
+const GOOD := Color("62d17a")
+const BAD := Color("ef5f5f")
+## A gain / stat-up / bonus value (was amber).
+const BOOST := Color("ff9de2")
+## Rarity tiers: a tier colour for pills and sparkle (never a solid gold frame).
+const TIER := {"rare": Color("7fb6ff"), "super": Color("c792ff"), "ultra": Color("ff7ad0")}
+const SHADOW := Color(0, 0, 0, 0.55)
 const FRAME := {
 	"spell": Color("1d9a7f"), "trap": Color("b2477f"), "effect": Color("c7692e"),
 	"normal": Color("c9a24a"), "fusion": Color("7a4fa3"), "ritual": Color("3f6fb5"),
 }
+## The pixel grid: one block = 3 stage px (the "Soft" picture block).
+const PX := 3.0
+
+## Pixel fonts (SIL OFL, handheld/godot/fonts): Jersey 10 for headings and numbers, Pixelify Sans for body, card text
+## and names. Each is rasterised once at its native pixel size (`em`: one font pixel = one texel, no anti-aliasing,
+## no hinting, whole-pixel positions) and drawn at whole multiples of it, so a font pixel is always a square of 2 or
+## 3 stage px: text sizes 22 / 33 / 44, display sizes 38 / 57 / 76 / 95. The smallest step of each face (22, 38)
+## uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole multiple of 2 px.
+const FACES := {"display": ["res://fonts/Jersey10-Regular.ttf", 19], "text": ["res://fonts/PixelifySans.ttf", 11]}
+const T_S := 22
+const T_M := 33
+const T_L := 44
+const D_S := 38
+const D_M := 57
+const D_L := 76
 
 static var _fonts := {}
+static var _em := {}
 static func font(name: String) -> Font:
 	if _fonts.has(name):
 		return _fonts[name]
-	var files := {"display": "BebasNeue-Regular.ttf", "name": "SpectralSC-SemiBold.ttf", "text": "Spectral-Medium.ttf"}
-	var f := FontFile.new()
-	f.load_dynamic_font(Backend.asset("assets/fonts/" + files.get(name, files.text)))
+	var spec: Array = FACES.get(name, FACES.text)
+	var f: FontFile = load(spec[0])
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	f.generate_mipmaps = false
+	f.fixed_size = spec[1]
+	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	# Symbols the two faces lack (→ ∞ ★ ☆ ♥ ● α …) come from DotGothic16, also a pixel font (16 px grid, OFL).
+	var sym: FontFile = load("res://fonts/DotGothic16-Regular.ttf")
+	sym.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	sym.hinting = TextServer.HINTING_NONE
+	sym.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	sym.fixed_size = 16
+	sym.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	f.fallbacks = [sym]
 	_fonts[name] = f
+	_em[f] = spec[1]
 	return f
+
+## A pixel font's native size (0 for any other font).
+static func em(f: Font) -> int:
+	if f is FontVariation:
+		f = (f as FontVariation).base_font
+	return _em.get(f, 0)
+
+## The largest on-grid size of `f` not above `want` (never under two font pixels per glyph pixel).
+static func size(f: Font, want: float) -> int:
+	var e := em(f)
+	if e == 0:
+		return int(want)
+	return e * maxi(2, floori(want / e))
 
 static var _spaced := {}
 ## A font with extra space between letters (CSS letter-spacing), e.g. the pack theatre's "BOOSTER 1 / 4".
@@ -36,7 +101,8 @@ static func spaced(name: String, px: int) -> Font:
 	return _spaced[key]
 
 static var _glyphs := {}
-## Xbox button glyph (Kenney Input Prompts, CC0, shipped with the game): a b x y lb rb select start dpad.
+## Xbox button glyph texture (Kenney Input Prompts, CC0) — kept for any caller that needs a texture; prompts on screen
+## are drawn as pixel icons by draw_prompt.
 static func glyph(button: String) -> Texture2D:
 	if _glyphs.has(button):
 		return _glyphs[button]
@@ -48,65 +114,64 @@ static func glyph(button: String) -> Texture2D:
 	_glyphs[button] = tex
 	return tex
 
-## A button prompt in `rect`: the controller glyph, or, for a button without a glyph file (the triggers: the shipped
-## Kenney set has no xbox-lt / xbox-rt), a dark pill with the button's name in the same size.
+## A button prompt in `rect`: the pixel controller icon (PixelGlyphs).
 static func draw_prompt(ci: CanvasItem, button: String, rect: Rect2) -> void:
-	var tex := glyph(button)
-	if tex:
-		ci.draw_texture_rect(tex, rect, false)
-		return
-	var pill := rect.grow_individual(4, 0, 4, 0)
-	var sb := panel(Color("e8eef2"), int(rect.size.y / 2.0), Color(0, 0, 0, 0))
-	sb.shadow_size = 0
-	ci.draw_style_box(sb, pill)
-	var f := font("display")
-	var label := button.to_upper()
-	var fs := fit_line(f, label, pill.size.x - 8, int(rect.size.y * 0.72), 12)
-	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	ci.draw_string(f, Vector2(pill.get_center().x - w / 2.0, pill.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("1b2328"))
+	PixelGlyphs.draw(ci, button, rect)
 
-## A panel style: rounded, inner border, drop shadow.
-static func panel(color: Color = PANEL, radius: int = 16, border: Color = Color(1, 1, 1, 0.08)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+## A panel style: a pixel box (stepped corners, 1-block border, hard shadow), see PixelBox.
+static func panel(color: Color = PANEL, radius: int = 16, border: Color = EDGE) -> PixelBox:
+	var s := PixelBox.new()
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
 	s.set_border_width_all(2)
 	s.border_color = border
 	s.shadow_color = Color(0, 0, 0, 0.55)
 	s.shadow_size = 10
-	s.shadow_offset = Vector2(0, 5)
-	s.anti_aliasing = true
+	s.shadow_offset = Vector2(0, 6)
 	return s
 
-## Draws the breathing gold focus frame around a rect (used by every focusable control).
-static func draw_focus(ci: CanvasItem, rect: Rect2, radius: float, t: float) -> void:
-	var glow := 0.55 + 0.25 * sin(t * 4.0)
-	for i in 4:
-		var grow := 3.0 + i * 3.0
-		var sb := StyleBoxFlat.new()
-		sb.draw_center = false
-		sb.set_corner_radius_all(int(radius + grow))
-		sb.set_border_width_all(2)
-		sb.border_color = Color(GOLD, glow * (0.5 - i * 0.12))
-		sb.anti_aliasing = true
-		sb.draw(ci.get_canvas_item(), rect.grow(grow))
-	var core := StyleBoxFlat.new()
-	core.draw_center = false
-	core.set_corner_radius_all(int(radius + 2))
-	core.set_border_width_all(4)
-	core.border_color = GOLD
-	core.anti_aliasing = true
-	core.draw(ci.get_canvas_item(), rect.grow(2))
+## The focus frame (one look for every focusable thing): a thick gold block ring with a dark keyline on both sides,
+## gold corner brackets, breathing in two steps of one block (still under Reduce Motion). Drawn on top by its caller.
+static func draw_focus(ci: CanvasItem, rect: Rect2, _radius: float, t: float) -> void:
+	var b := 0.0 if GameSettings.still() else (PX if fmod(t * 1.5, 1.0) < 0.5 else 0.0)
+	var r := PixelDraw.snap_rect(rect).grow(3 * PX + b)
+	PixelDraw.ring(ci, r.grow(PX), PX, 2, KEYLINE)
+	PixelDraw.ring(ci, r, 2 * PX, 1, FOCUS)
+	PixelDraw.ring(ci, r.grow(-2 * PX), PX, 0, Color(KEYLINE, 0.85))
+	var o := r.grow(3 * PX)
+	var arm := minf(6 * PX, PixelDraw.snap(minf(o.size.x, o.size.y) * 0.3))
+	for corner in 4:
+		var x := o.position.x if corner % 2 == 0 else o.end.x - arm
+		var y := o.position.y if corner < 2 else o.end.y - 2 * PX
+		var vx := o.position.x if corner % 2 == 0 else o.end.x - 2 * PX
+		var vy := o.position.y if corner < 2 else o.end.y - arm
+		ci.draw_rect(Rect2(x, y, arm, 2 * PX).grow(PX), KEYLINE)
+		ci.draw_rect(Rect2(vx, vy, 2 * PX, arm).grow(PX), KEYLINE)
+	for corner in 4:
+		var x := o.position.x if corner % 2 == 0 else o.end.x - arm
+		var y := o.position.y if corner < 2 else o.end.y - 2 * PX
+		var vx := o.position.x if corner % 2 == 0 else o.end.x - 2 * PX
+		var vy := o.position.y if corner < 2 else o.end.y - arm
+		ci.draw_rect(Rect2(x, y, arm, 2 * PX), FOCUS)
+		ci.draw_rect(Rect2(vx, vy, 2 * PX, arm), FOCUS)
 
-## Largest font size (from `start` down to `smallest`) at which one line of `text` fits `width`.
+## Largest on-grid font size (from `start` down to `smallest`) at which one line of `text` fits `width`. A pixel font
+## steps through whole multiples of its native size only (never an in-between size) and never below two font pixels.
 static func fit_line(f: Font, text: String, width: float, start: int, smallest: int = 12) -> int:
-	var fs := start
-	while fs > smallest and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
-		fs -= 1
-	return fs
+	var e := em(f)
+	if e == 0:
+		var fs := start
+		while fs > smallest and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+			fs -= 1
+		return fs
+	var k := maxi(2, floori(start / float(e)))
+	var low := mini(k, maxi(2, ceili(smallest / float(e))))
+	while k > low and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, e * k).x > width:
+		k -= 1
+	return e * k
 
-## Largest font size at which wrapped `text` fits a width x height box, its longest word included (a word wider than
-## the box would otherwise be cut, not wrapped).
+## Largest on-grid font size at which wrapped `text` fits a width x height box, its longest word included (a word wider
+## than the box would otherwise be cut, not wrapped).
 static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest: int = 12) -> int:
 	var longest := ""
 	var widest := 0.0
@@ -115,26 +180,52 @@ static func fit_block(f: Font, text: String, box: Vector2, start: int, smallest:
 		if w > widest:
 			widest = w
 			longest = part
-	var fs := start
-	while fs > smallest and (f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y \
+	var e := em(f)
+	var fs := start if e == 0 else e * maxi(2, floori(start / float(e)))
+	var low := smallest if e == 0 else mini(fs, e * maxi(2, ceili(smallest / float(e))))
+	var step := 1 if e == 0 else e
+	while fs > low and (f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, fs, -1, WRAP).y > box.y \
 			or f.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > box.x):
-		fs -= 1
+		fs -= step
 	return fs
 
-## Draws wrapped text centred (or `align`ed across) inside `rect`, shrunk until it fits. Nothing ever spills out of its box.
-## `top` starts the text at the top of the box instead of centring it (card text); `smallest` is the size it never
-## shrinks below (callers that size their box for it pass 18, the stage's minimum).
+## Draws wrapped text centred (or `align`ed across) inside `rect`, at the largest on-grid size that fits. `top` starts
+## the text at the top of the box instead of centring it (card text); `smallest` is the size it never shrinks below.
 static func draw_block(ci: CanvasItem, f: Font, rect: Rect2, text: String, start: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER, top: bool = false, smallest: int = 12) -> void:
 	var fs := fit_block(f, text, rect.size, start, smallest)
 	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, -1, WRAP).y
 	var y := rect.position.y + (0.0 if top else (rect.size.y - h) / 2.0) + f.get_ascent(fs)
-	ci.draw_multiline_string(f, Vector2(rect.position.x, y), text, align, rect.size.x, fs, -1, color, WRAP)
+	ci.draw_multiline_string(f, Vector2(roundf(rect.position.x), roundf(y)), text, align, rect.size.x, fs, -1, color, WRAP)
+
+## The stage px of one font pixel at size `fs` (2 or 3 and multiples; 1 for other fonts).
+static func font_px(f: Font, fs: int) -> float:
+	var e := em(f)
+	return 1.0 if e == 0 else float(maxi(1, roundi(fs / float(e))))
+
+const _OX := [-1, 0, 1, -1, 1, -1, 0, 1]
+const _OY := [-1, -1, -1, 0, 0, 1, 1, 1]
+## One line of text with a hard pixel outline one font pixel wide (8 offset copies in `outline`), then the text.
+static func outline_string(ci: CanvasItem, f: Font, at: Vector2, text: String, fs: int, color: Color, outline: Color = KEYLINE, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1) -> void:
+	var k := font_px(f, fs)
+	at = at.round()
+	var o := Color(outline, outline.a * color.a)
+	for d in 8:
+		var off := Vector2(_OX[d], _OY[d]) * k
+		ci.draw_string(f, at + off, text, align, width, fs, o)
+	ci.draw_string(f, at, text, align, width, fs, color)
+
+## One line of text with a hard drop shadow one font pixel down-right (headings, numbers on art).
+static func shadow_string(ci: CanvasItem, f: Font, at: Vector2, text: String, fs: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1) -> void:
+	var k := font_px(f, fs)
+	at = at.round()
+	ci.draw_string(f, at + Vector2(k, k), text, align, width, fs, Color(KEYLINE, 0.9 * color.a))
+	ci.draw_string(f, at, text, align, width, fs, color)
 
 ## Challenge level colours (mobile.css level-badge / completed portrait): [gradient from, gradient to, border].
 const LEVEL := {
 	-1: ["5d7283", "2b3948", "c5d6e3"], 0: ["31966c", "104a36", "72deb1"], 1: ["368cd0", "173c89", "85c9ff"],
 	2: ["9860cf", "4b2379", "d5a5ff"], 3: ["d14f70", "7d183c", "ff95b1"], 4: ["dc853d", "8b3c12", "ffc18c"],
-	5: ["fff0a0", "bc791c", "ffe182"], 6: ["ff4f8b", "45c8ff", "ffffff"],
+	5: ["e9eef3", "7f8f9c", "ffffff"], 6: ["ff4f8b", "45c8ff", "ffffff"],
 }
 
 ## Fill and border of a challenge level box; level 6 cycles through the rainbow like the web badge.
@@ -170,18 +261,15 @@ static func draw_clipped(ci: CanvasItem, tex: Texture2D, dest: Rect2, clip: Rect
 	var k := tex.get_size() / dest.size
 	PixelArt.region(ci, tex, shown, Rect2((shown.position - dest.position) * k, shown.size * k), modulate)
 
-## Vertical fade from transparent to `color`, e.g. under a name written on a picture.
+## Vertical fade from transparent to `color` in flat bands (pixel look: no smooth gradient).
 static func draw_fade(ci: CanvasItem, rect: Rect2, color: Color) -> void:
-	var clear := Color(color, 0.0)
-	ci.draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]), PackedColorArray([clear, clear, color, color]))
+	PixelDraw.fade(ci, rect, color)
 
-## Text with a dark outline (the web roster's stroked names), one line, shrunk to `width` and centred on `center_x`.
+## Text with a dark pixel outline (the web roster's stroked names), one line, shrunk to `width` and centred on `center_x`.
 static func draw_outlined(ci: CanvasItem, f: Font, text: String, center_x: float, baseline: float, width: float, start: int, color: Color, smallest: int = 12) -> void:
 	var fs := fit_line(f, text, width, start, smallest)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var at := Vector2(center_x - w / 2.0, baseline)
-	ci.draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(3, fs / 6), Color("061014"))
-	ci.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
+	outline_string(ci, f, Vector2(center_x - w / 2.0, baseline), text, fs, color)
 
 static var _grey: ShaderMaterial
 ## Greyscale material for locked pictures (web: filter grayscale(1)).

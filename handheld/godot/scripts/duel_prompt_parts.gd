@@ -87,7 +87,7 @@ static func draw_tiles(ci: Control, tiles: Array, picked: Dictionary, first: int
 				ci.draw_string(tf, pic.position + Vector2(10, 23), str(e.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIKit.TEXT)
 			UIKit.draw_block(ci, tf, Rect2(r.position.x - 6, pic.end.y + 4, r.size.x + 12, 50), str(e.label), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if picked.has(i):
-			var sb := StyleBoxFlat.new()
+			var sb := PixelBox.new()
 			sb.draw_center = false
 			sb.set_corner_radius_all(4)
 			sb.set_border_width_all(5)

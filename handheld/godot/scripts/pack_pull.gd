@@ -141,7 +141,7 @@ func _draw() -> void:
 	var border: Color = BORDER[t]
 	if t == "ultra":
 		border = border.lerp(Color("d7adff"), 0.5 + 0.5 * sin(_t * 2.1))
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.draw_center = false
 	sb.set_border_width_all(bw)
 	sb.set_corner_radius_all(6)
@@ -176,8 +176,8 @@ func _draw() -> void:
 	if focused:
 		UIKit.draw_focus(self, r, 6, _t)
 
-func _soft(c: Color, radius: float) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+func _soft(c: Color, radius: float) -> PixelBox:
+	var s := PixelBox.new()
 	s.bg_color = c
 	s.set_corner_radius_all(int(radius))
 	s.anti_aliasing = true

@@ -118,14 +118,14 @@ func draw_rim(r: Rect2) -> void:
 	# Drawn over the card, so the glow is rings outside it (a StyleBox shadow would fill the card).
 	var glow := 0.6 + 0.25 * sin(_t * 4.0)
 	for i in 3:
-		var sb := StyleBoxFlat.new()
+		var sb := PixelBox.new()
 		sb.draw_center = false
 		sb.set_corner_radius_all(6 + i * 3)
 		sb.set_border_width_all(2)
 		sb.border_color = Color(RIM, glow * (0.55 - i * 0.17))
 		sb.anti_aliasing = true
 		draw_style_box(sb, r.grow(5.0 + i * 3.0))
-	var rim := StyleBoxFlat.new()
+	var rim := PixelBox.new()
 	rim.draw_center = false
 	rim.set_corner_radius_all(6)
 	rim.set_border_width_all(3)
@@ -136,7 +136,7 @@ func draw_rim(r: Rect2) -> void:
 ## reads at a glance under the gold focus frame outside the card.
 func draw_picked(r: Rect2, number: int = 0) -> void:
 	draw_rect(r, Color(PICKED, 0.22))
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(4)
 	sb.set_border_width_all(5)

@@ -154,7 +154,7 @@ func _draw() -> void:
 	for i in targets.size():
 		if targets[i].kind != "choose":
 			draw_rim(targets[i].rect)
-	var src := StyleBoxFlat.new()
+	var src := PixelBox.new()
 	src.draw_center = false
 	src.set_corner_radius_all(6)
 	src.set_border_width_all(4)

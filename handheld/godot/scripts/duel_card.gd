@@ -174,7 +174,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, turn.value * PI / 2.0, Vector2(squash, 1.0))
 	var r := Rect2(-pic / 2.0, pic)
 	if glow:
-		var rim := StyleBoxFlat.new()
+		var rim := PixelBox.new()
 		rim.bg_color = Color(0, 0, 0, 0)
 		rim.set_corner_radius_all(4)
 		rim.set_border_width_all(3)

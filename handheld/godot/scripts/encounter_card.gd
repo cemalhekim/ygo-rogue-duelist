@@ -169,8 +169,8 @@ func _draw() -> void:
 	elif focus.begins_with("curse:"):
 		UIKit.draw_focus(self, _curses[int(focus.substr(6))], 8, _t)
 
-func _fill(c: Color, radius: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+func _fill(c: Color, radius: int) -> PixelBox:
+	var s := PixelBox.new()
 	s.bg_color = c
 	s.set_corner_radius_all(radius)
 	s.anti_aliasing = true
@@ -202,7 +202,7 @@ func _draw_hero(r: Dictionary) -> void:
 	_draw_tier(_hero, RouteRules.tier(r))
 
 func _draw_tier(rect: Rect2, t: int) -> void:
-	var sb := StyleBoxFlat.new()
+	var sb := PixelBox.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(10)
 	sb.set_border_width_all(5 if t == 4 else (4 if t == 2 else 3))
@@ -210,7 +210,7 @@ func _draw_tier(rect: Rect2, t: int) -> void:
 	sb.anti_aliasing = true
 	draw_style_box(sb, rect)
 	if t == 3:
-		var inner := StyleBoxFlat.new()
+		var inner := PixelBox.new()
 		inner.draw_center = false
 		inner.set_corner_radius_all(6)
 		inner.set_border_width_all(1)
@@ -248,7 +248,7 @@ func _draw_mystery(r: Dictionary) -> void:
 	if icon:
 		PixelArt.rect(self, icon, Rect2(x + lw, base - 27, 28, 28), Color(1, 1, 1, dim))
 	draw_string(f, Vector2(x + lw + iw, base), amount, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
-	var border := StyleBoxFlat.new()
+	var border := PixelBox.new()
 	border.draw_center = false
 	border.set_corner_radius_all(10)
 	border.set_border_width_all(2)
