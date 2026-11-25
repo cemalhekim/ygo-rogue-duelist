@@ -10,8 +10,9 @@ extends Control
 ## run's next stage); `note` a toast for the next screen (a beaten relicless challenge).
 signal done(to: String, note: String)
 
-## Columns 3 to 7 of the mat with a margin: the phase row's full width.
-const BAND := Rect2(845, 340, 690, 260)
+## The phase row's pills (DP to EP) with a 6-px margin, so none shows beside the band; the pile labels in columns 2
+## and 8 stay clear.
+static var BAND := Rect2(DuelBoard.phase_rect(0).position.x - 6.0, 340, DuelBoard.phase_rect(5).end.x - DuelBoard.phase_rect(0).position.x + 12.0, 260)
 
 var session: DuelSession
 var winner := -1
@@ -210,7 +211,7 @@ func _draw() -> void:
 	var f := UIKit.font("display")
 	var cx := BAND.get_center().x
 	if lost:
-		# An opaque band behind the title over the whole phase row (columns 3 to 7, 850-1530), so no phase pill shows
+		# An opaque band behind the title over the whole phase row (every pill, columns 3 to 7), so no phase pill shows
 		# through or beside it; the piles' labels in columns 2 and 8 stay whole.
 		draw_rect(BAND, Color(0.06, 0.0, 0.02, 0.96 * a))
 		UIKit.draw_outlined(self, f, "DUEL LOST", cx, 400, 1200, 46, Color(1.0, 0.75, 0.75, a), 46)

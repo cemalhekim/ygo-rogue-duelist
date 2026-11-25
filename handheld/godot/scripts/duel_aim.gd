@@ -150,14 +150,6 @@ func _draw() -> void:
 	var title := str(info.get("notice", ""))
 	if mode != "target" or title == "":
 		title = "Attack directly?" if mode != "target" else "Choose the attack target"
-	# The arrow crosses the strip between the mat's columns 3 and 7, so the strip's words keep to its two ends: the
-	# request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
-	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
-	var tf := UIKit.font("text")
-	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-	# The status under columns 8-9 only (the arrow crosses columns 3-7), two lines of 22 in the strip's full height.
-	var sx := DuelBoard.cell(8, 3).position.x
-	UIKit.draw_block(self, tf, Rect2(sx, STRIP.position.y, STRIP.end.x - 6 - sx, STRIP.size.y), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for i in targets.size():
 		if targets[i].kind != "choose":
 			draw_rim(targets[i].rect)
@@ -169,13 +161,29 @@ func _draw() -> void:
 	src.shadow_color = Color(TRAIL_B, 0.6)
 	src.shadow_size = 14
 	draw_style_box(src, _source.grow(3))
+	if not t.is_empty() and t.kind != "choose":
+		_arrow(_from, _tip.value, t.kind == "direct")
+	# The strip and its words lie over the arrow (a direct attack from column 7 crosses columns 8-9), the words at its
+	# two ends: the request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
+	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
+	var tf := UIKit.font("text")
+	UIKit.draw_block(self, tf, Rect2(STRIP.position.x + 10, STRIP.position.y + 3, 256, STRIP.size.y - 6), title, 22, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	# The status under columns 8-9 only (the arrow crosses columns 3-7), two lines of 22 in the strip's full height.
+	var sx := DuelBoard.cell(8, 3).position.x
+	UIKit.draw_block(self, tf, Rect2(sx, STRIP.position.y, STRIP.end.x - 6 - sx, STRIP.size.y), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	# An opponent's pile name the arrow crosses on its way to their LP is drawn again over it.
+	if not t.is_empty() and t.kind == "direct":
+		for kind in DuelBoard.PILE_NAMES:
+			var strip := DuelBoard.pile_label_rect(1, kind).grow(6.0)
+			for k in 33:
+				if strip.has_point(_from.lerp(_tip.value, k / 32.0)):
+					DuelBoard.draw_pile_label(self, 1, kind)
+					break
 	for i in targets.size():
 		if targets[i].kind == "choose":
 			var b: Rect2 = targets[i].rect
 			draw_style_box(UIKit.box(UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.2)), b)
 			UIKit.draw_block(self, UIKit.font("display"), b.grow(-6), "No — choose monster", 24, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-	if not t.is_empty() and t.kind != "choose":
-		_arrow(_from, _tip.value, t.kind == "direct")
 	if live() and not t.is_empty():
 		UIKit.draw_focus(self, Rect2(_frame_pos.value, _frame_size.value).grow(4 if t.kind != "choose" else 0), 8.0, _t)
 

@@ -51,10 +51,12 @@ func _init(owner: DuelScreen, cue: Dictionary) -> void:
 	if coin and cue.get("wheel", false) == true:
 		wheel = DuelWheel.new(results[0] == 1)
 	var w := maxf(results.size() * (SIZE + 40.0) + 80.0, 480.0)
-	super(DuelWheel.panel_size() + Vector2(60, 0) if wheel else Vector2(w, SIZE + 150.0), "")
-	card.position = (CENTER - card.size / 2.0).round()
-	# Never over the opponent's hand (its fan ends at ENEMY_CENTER.y + ENEMY_H / 2).
-	card.position.y = maxf(card.position.y, DuelHand.ENEMY_CENTER.y + DuelHand.ENEMY_H / 2.0 + UIKit.PX)
+	# The coins / dice sit between the opponent's hand and the phase row, so every phase pill stays visible; the taller
+	# wheel keeps its place below the hand.
+	var top := DuelHand.ENEMY_CENTER.y + DuelHand.ENEMY_H / 2.0 + UIKit.PX
+	super(DuelWheel.panel_size() + Vector2(60, 0) if wheel else Vector2(w, minf(SIZE + 150.0, DuelBoard.ROW_Y[2] - 8.0 - top)), "")
+	card.position = (Vector2(DuelBoard.CENTER.x, CENTER.y) - card.size / 2.0).round()
+	card.position.y = maxf(card.position.y, top) if wheel else top
 	_rolling = 0.65 + randf() * 0.5
 	_landing = 0.52 + randf() * 0.24
 	for r in results:

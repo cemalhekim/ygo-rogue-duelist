@@ -323,13 +323,21 @@ func _draw_pile(p: int, kind: String) -> void:
 	if p == 0 and kind == "deck" and deck_warn != "":
 		ink = UIKit.WARN if deck_warn == "warn" else UIKit.BAD
 	UIKit.outline_string(self, f, at, text, cs, ink)
+	draw_pile_label(self, p, kind)
+
+static func pile_label_rect(p: int, kind: String) -> Rect2:
+	var r := pile_rect(p, kind)
+	return Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
+
+## A pile's name strip along its cell's bottom edge (the aim layer draws the opponent's again over its arrow).
+static func draw_pile_label(ci: CanvasItem, p: int, kind: String) -> void:
 	var name: String = PILE_NAMES[kind]
-	var strip := Rect2(r.position.x, r.end.y - 28, r.size.x, 28)
-	draw_rect(strip, Color("03151bdf"))
+	var strip := pile_label_rect(p, kind)
+	ci.draw_rect(strip, Color("03151bdf"))
 	var tf := UIKit.font("text")
 	var fs := UIKit.fit_line(tf, name, strip.size.x - 6, 20, 18)
 	var nw := tf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(tf, Vector2(strip.get_center().x - nw / 2.0, strip.position.y + 21), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+	ci.draw_string(tf, Vector2(strip.get_center().x - nw / 2.0, strip.position.y + 21), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
 ## web .phases: DP SP MP1 BP MP2 EP, the current phase lit (the Battle Phase covers its steps 8-128).
 func _draw_phases() -> void:
