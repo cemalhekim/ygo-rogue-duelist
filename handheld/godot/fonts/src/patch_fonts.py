@@ -1,0 +1,126 @@
+"""Builds the game's two pixel faces from the vendored originals (SIL OFL 1.1, modified versions under new names).
+
+    uv run -q --with fonttools python handheld/godot/fonts/src/patch_fonts.py
+
+Pixelify Sans (variable) is pinned to its default instance (wght 400) and saved as "Pixelify Sans HH"; Jersey 10 is
+saved as "Jersey 10 HH". Both get the symbols the game draws as text (stars, heart, arrow, counters, chain, keys,
+bullet …) drawn on the face's own pixel grid, so nothing needs a fallback font. Glyphs are bitmaps, rows top to
+bottom, "#" = one font pixel. This folder has a .gdignore: Godot never imports the originals.
+"""
+from pathlib import Path
+
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent
+
+STAR = ["...#...", "...#...", "..###..", "#######", ".#####.", "..###..", ".##.##.", "##...##"]
+STAR_OUTLINE = ["...#...", "...#...", "..#.#..", "###.###", ".#...#.", "..#.#..", ".##.##.", "##...##"]
+SYMBOLS = {
+    0x2605: STAR,  # ★
+    0x2606: STAR_OUTLINE,  # ☆
+    0x2665: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],  # ♥
+    0x2192: ["...#..", "...##.", "######", "...##.", "...#.."],  # →
+    0x25F7: [".#####.", "#..#..#", "#..#..#", "#..##.#", "#.....#", "#.....#", ".#####."],  # ◷
+    0x2726: ["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."],  # ✦
+    0x26D3: ["###....", "#.#....", "#####..", "..#.#..", "..#####", "....#.#", "....###"],  # ⛓
+    0x232B: ["...######", "..#.....#", ".#..#.#.#", "#....#..#", ".#..#.#.#", "..#.....#", "...######"],  # ⌫
+    0x21BB: [".###.#.", "#...##.", "#..###.", "#......", "#.....#", ".#...#.", "..###.."],  # ↻
+    0x2715: ["##...##", ".##.##.", "..###..", "...#...", "..###..", ".##.##.", "##...##"],  # ✕
+    0x25CF: [".###.", "#####", "#####", "#####", ".###."],  # ●
+    0x221E: [".##...##.", "#..#.#..#", "#...#...#", "#..#.#..#", ".##...##."],  # ∞
+    0x03B1: [".##..#", "#..#.#", "#...#.", "#...#.", "#..#.#", ".##..#"],  # α
+    0x2265: ["#....", ".##..", "...##", ".##..", "#....", ".....", "#####"],  # ≥
+    0x03A9: [".#####.", "#.....#", "#.....#", "#.....#", ".#...#.", "..#.#..", "###.###"],  # Ω
+}
+# Placement: "cap" centres the bitmap on the cap height; "x" centres it on the x-height; "base" sits it on the baseline.
+PLACE = {0x25CF: "x", 0x03B1: "base", 0x2265: "base", 0x03A9: "base", 0x221E: "x"}
+# The text caret ▏: one pixel wide, from the descender to the cap top (handled apart).
+CARET = 0x258F
+
+FACES = [
+    # source, output, family, ps name, units per font pixel, grid origin (x, y), cap / x-height in pixels, advance pad
+    ("PixelifySans.ttf", "PixelifySansHH.ttf", "Pixelify Sans HH", "PixelifySansHH", 1000 / 11, (60, -12), 7, 5, 71),
+    ("Jersey10-Regular.ttf", "Jersey10HH.ttf", "Jersey 10 HH", "Jersey10HH", 75.0, (0, 0), 10, 7, 75),
+]
+NOTE = "Modified by the YGO Rogue Duelist handheld client: added pixel symbols; renamed (SIL OFL 1.1)."
+
+
+def glyph(rows, u, ox, oy, bottom):
+    """A TrueType glyph from bitmap `rows`; `bottom` is the bitmap's lowest row in pixels above the grid origin."""
+    pen = TTGlyphPen(None)
+    h = len(rows)
+    for r, row in enumerate(rows):
+        y0 = oy + (bottom + h - 1 - r) * u
+        k = 0
+        while k < len(row):
+            if row[k] != "#":
+                k += 1
+                continue
+            s = k
+            while k < len(row) and row[k] == "#":
+                k += 1
+            x0, x1, y1 = ox + s * u, ox + k * u, y0 + u
+            # Clockwise outer contour (TrueType).
+            pen.moveTo((round(x0), round(y0)))
+            pen.lineTo((round(x0), round(y1)))
+            pen.lineTo((round(x1), round(y1)))
+            pen.lineTo((round(x1), round(y0)))
+            pen.closePath()
+    return pen.glyph()
+
+
+def patch(src, out, family, ps, u, origin, cap, xh, pad):
+    f = TTFont(HERE / src)
+    if "fvar" in f:
+        f = instancer.instantiateVariableFont(f, {"wght": 400})
+    ox, oy = origin
+    cmap_tables = [t for t in f["cmap"].tables if t.isUnicode()]
+    order = f.getGlyphOrder()
+    glyf, hmtx = f["glyf"], f["hmtx"]
+    items = dict(SYMBOLS)
+    items[CARET] = ["#"] * (cap + 2)
+    for cp, rows in items.items():
+        if any(cp in t.cmap for t in cmap_tables) and cp not in (0x2192, 0x2715):
+            continue
+        name = "uni%04X" % cp
+        h, w = len(rows), max(len(r) for r in rows)
+        if cp == CARET:
+            bottom = -2
+        elif PLACE.get(cp) == "base":
+            bottom = 0
+        elif PLACE.get(cp) == "x":
+            bottom = (xh - h) // 2
+        else:
+            bottom = (cap - h) // 2 if h <= cap else cap - h
+        if name not in order:
+            order.append(name)
+        glyf[name] = glyph(rows, u, ox, oy, bottom)
+        glyf[name].recalcBounds(glyf)
+        adv = round(ox + w * u + pad)
+        hmtx[name] = (adv, glyf[name].xMin if hasattr(glyf[name], "xMin") else 0)
+        for t in cmap_tables:
+            t.cmap[cp] = name
+    f.setGlyphOrder(order)
+    if "post" in f and f["post"].formatType == 2.0:
+        f["post"].extraNames = []
+        f["post"].mapping = {}
+    for rec in f["name"].names:
+        if rec.nameID in (1, 16):
+            rec.string = family
+        elif rec.nameID == 4:
+            rec.string = family + " Regular"
+        elif rec.nameID == 6:
+            rec.string = ps + "-Regular"
+        elif rec.nameID == 3:
+            rec.string = "1.000;HH;" + ps + "-Regular"
+    f["name"].setName(NOTE, 10, 3, 1, 0x409)
+    f.save(OUT / out)
+    print(out, len(order), "glyphs")
+
+
+if __name__ == "__main__":
+    for spec in FACES:
+        patch(*spec)

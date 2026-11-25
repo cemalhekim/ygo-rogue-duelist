@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://dejlmaxbvr8lb"
-path="res://.godot/imported/Jersey10-Regular.ttf-2bf0d37d15e5634f8f45422a282f4af2.fontdata"
+path="res://.godot/imported/Jersey10HH.ttf-db2dab4a5934e5c93927e5be62c0173b.fontdata"
 
 [deps]
 
-source_file="res://fonts/Jersey10-Regular.ttf"
-dest_files=["res://.godot/imported/Jersey10-Regular.ttf-2bf0d37d15e5634f8f45422a282f4af2.fontdata"]
+source_file="res://fonts/Jersey10HH.ttf"
+dest_files=["res://.godot/imported/Jersey10HH.ttf-db2dab4a5934e5c93927e5be62c0173b.fontdata"]
 
 [params]
 
@@ -19,7 +19,7 @@ disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8
 msdf_size=48
-allow_system_fallback=true
+allow_system_fallback=false
 force_autohinter=false
 modulate_color_glyphs=false
 hinting=0

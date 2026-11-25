@@ -170,4 +170,4 @@ func _draw() -> void:
 	UIKit.draw_block(self, f, Rect2(BOX.position.x + 4, BOX.position.y + 80, BOX.size.x - 8, 34), word.to_upper(), 32, Color("8ff3ff") if lit else Color(UIKit.TEXT, 0.55 if dim else 1.0), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	if dim:
 		PixelDraw.line(self, Vector2(BOX.position.x + 30, BOX.position.y + 52), Vector2(BOX.end.x - 30, BOX.position.y + 14), Color(1.0, 0.45, 0.45, 0.9), maxi(1, roundi((4.0) / 3.0)))
-	UIKit.draw_prompt(self, "select", Rect2(BOX.get_center().x - 13, BOX.end.y - 26, 26, 22))
+	UIKit.draw_prompt(self, "select", Rect2(BOX.get_center().x - 21, BOX.end.y - 31, 42, 30))

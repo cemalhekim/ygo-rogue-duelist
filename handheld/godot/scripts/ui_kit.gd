@@ -45,12 +45,12 @@ const FRAME := {
 ## The pixel grid: one block = 3 stage px (the "Soft" picture block).
 const PX := 3.0
 
-## Pixel fonts (SIL OFL, handheld/godot/fonts): Jersey 10 for headings and numbers, Pixelify Sans for body, card text
-## and names. FreeType rasterises every used size directly (no anti-aliasing, no hinting, whole-pixel positions, no
+## Pixel fonts (SIL OFL, handheld/godot/fonts; patched copies "Jersey 10 HH" / "Pixelify Sans HH" built by
+## fonts/src/patch_fonts.py): Jersey 10 for headings and numbers, Pixelify Sans for body, card text and names. FreeType rasterises every used size directly (no anti-aliasing, no hinting, whole-pixel positions, no
 ## system fallback) at whole multiples of the face's design grid, so a font pixel is a hard-edged square of 2 or 3
 ## stage px (never a scaled, filtered texture): text 22 / 33 / 44, display 37 / 56 / 75 / 93. The smallest step of
 ## each face (22, 37) uses 2-px font pixels; every larger step is on the PX grid (3 px) or a whole multiple.
-const FACES := {"display": ["res://fonts/Jersey10-Regular.ttf", 18.6667], "text": ["res://fonts/PixelifySans.ttf", 11.0]}
+const FACES := {"display": ["res://fonts/Jersey10HH.ttf", 18.6667], "text": ["res://fonts/PixelifySansHH.ttf", 11.0]}
 const T_S := 22
 const T_M := 33
 const T_L := 44
@@ -70,13 +70,8 @@ static func font(name: String) -> Font:
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	f.generate_mipmaps = false
 	f.allow_system_fallback = false
-	# Symbols the two faces lack (→ ∞ ★ ☆ ♥ ● α …) come from DotGothic16, also a pixel font (16 px grid, OFL).
-	var sym: FontFile = load("res://fonts/DotGothic16-Regular.ttf")
-	sym.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	sym.hinting = TextServer.HINTING_NONE
-	sym.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-	sym.allow_system_fallback = false
-	f.fallbacks = [sym]
+	# No fallback font: the symbols the game draws as text (★ ☆ ♥ → ◷ ✦ ⛓ ⌫ ↻ ✕ ● ∞ α ≥ Ω ▏) are part of both faces,
+	# drawn on each face's own pixel grid by fonts/src/patch_fonts.py.
 	_fonts[name] = f
 	_em[f] = spec[1]
 	return f
