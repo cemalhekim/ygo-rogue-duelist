@@ -165,6 +165,6 @@ func _draw_chain() -> void:
 	draw_string(tf, Vector2(x, r.position.y + 34), head, HORIZONTAL_ALIGNMENT_LEFT, room, hs, Color(UIKit.CURRENT_EDGE, k))
 	var name := str(chain.text)
 	# The display face stepped down, then the body face, then a visible "…": never wider than the panel's room.
-	var one := UIKit.fit_one(f, name, room, UIKit.D_S)
+	var one := TextFit.fit_one(f, name, room, UIKit.D_S)
 	draw_string(one[0], Vector2(x, r.position.y + 72), one[2], HORIZONTAL_ALIGNMENT_LEFT, room, one[1], Color(UIKit.TEXT, k))
 	draw_string(tf, Vector2(x, r.position.y + 104), str(chain.stage), HORIZONTAL_ALIGNMENT_LEFT, room, 22, Color(UIKit.MUTED, k))

@@ -64,8 +64,8 @@ static func name_height(titles: Array, card_w: float) -> float:
 		var box := Vector2(card_w, lines_h - 4.0)
 		var ok := true
 		for t in titles:
-			var fs := UIKit.fit_block(f, str(t), box, NAME_START, NAME_MIN)
-			if UIKit.block_height(f, str(t), box.x, fs) > box.y:
+			var fs := TextFit.fit_block(f, str(t), box, NAME_START, NAME_MIN)
+			if TextFit.block_height(f, str(t), box.x, fs) > box.y:
 				ok = false
 				break
 		if ok:

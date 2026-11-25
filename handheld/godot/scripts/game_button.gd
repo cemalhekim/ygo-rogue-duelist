@@ -75,7 +75,7 @@ func _draw() -> void:
 	var fs: int = ff[1]
 	var shown := _shown_text(f, fs)
 	var x := roundf((size.x - _label_w(f, fs, shown)) / 2.0)
-	var base := roundf(size.y * 0.5 + f.get_ascent(fs) * 0.5 - UIKit.font_px(f, fs))
+	var base := roundf(size.y * 0.5 + f.get_ascent(fs) * 0.5 - TextFit.font_px(f, fs))
 	if refresh:
 		_draw_refresh(Vector2(x + fs * 0.35, size.y * 0.5), fs * 0.3, ink)
 		x += fs * 0.7 + 8.0

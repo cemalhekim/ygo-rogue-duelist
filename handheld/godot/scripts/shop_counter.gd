@@ -145,7 +145,7 @@ func _draw_next() -> void:
 func _draw_bubble() -> void:
 	var a := clampf(minf(_bubble_age / 0.18, (4.2 - _bubble_age) / 0.2), 0.0, 1.0)
 	var f := UIKit.font("text")
-	var fs := UIKit.fit_block(f, bubble, Vector2(380, 70), 24, 18)
+	var fs := TextFit.fit_block(f, bubble, Vector2(380, 70), 24, 18)
 	var w := minf(f.get_string_size(bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 380.0) + 32.0
 	var h := f.get_multiline_string_size(bubble, HORIZONTAL_ALIGNMENT_CENTER, w - 32, fs, -1, UIKit.WRAP).y + 22.0
 	# Clear of the coin pill (top right of the counter) and under the header's LP line (y 96).

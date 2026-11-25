@@ -79,7 +79,7 @@ func _fit_art() -> void:
 ## [face, size] of the name and the height its second line adds to the bar.
 func _extra_lines() -> Array:
 	var name := DisplayNames.of(title)
-	var ff: Array = peer_face if not peer_face.is_empty() else UIKit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
+	var ff: Array = peer_face if not peer_face.is_empty() else TextFit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
 	var f: Font = ff[0]
 	var n: int = UIKit.fit_lines(f, name, size.x - 14, ff[1], ff[1], 2)[1].size()
 	return [ff, roundf(f.get_height(ff[1])) * (n - 1)]
@@ -108,7 +108,7 @@ func _draw() -> void:
 func _draw_overlay() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var name := DisplayNames.of(title)
-	var ff: Array = peer_face if not peer_face.is_empty() else UIKit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
+	var ff: Array = peer_face if not peer_face.is_empty() else TextFit.fit_face(UIKit.font("display"), name, size.x - 14, UIKit.D_S, 18)
 	var f: Font = ff[0]
 	# A name too long for the tile wraps to two lines in the roster's one face (the name bar grows upward).
 	var fit := UIKit.fit_lines(f, name, size.x - 14, ff[1], ff[1], 2)
@@ -155,6 +155,6 @@ static func share_face(tiles: Array, width: float) -> void:
 		if w > widest:
 			widest = w
 			longest = name
-	var ff: Array = UIKit.fit_face(d, longest, width, UIKit.D_S, 18)
+	var ff: Array = TextFit.fit_face(d, longest, width, UIKit.D_S, 18)
 	for t in tiles:
 		t.peer_face = ff

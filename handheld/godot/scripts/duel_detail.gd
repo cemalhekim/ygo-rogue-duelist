@@ -152,7 +152,7 @@ func _layout_text() -> void:
 	var full := CardFacts.text(_card) if not _card.is_empty() else str(shown.get("text", ""))
 	var f := UIKit.font("text")
 	var box := _text_rect().size
-	_text_fs = UIKit.fit_block(f, full, box, 24, 18)
+	_text_fs = TextFit.fit_block(f, full, box, 24, 18)
 	if _height(full, box.x) <= box.y:
 		_text = full
 		return

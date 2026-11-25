@@ -60,7 +60,7 @@ static func run() -> void:
 			var lines: PackedStringArray
 			var fs: int
 			if kind == "fit_one":
-				var one := UIKit.fit_one(UIKit.font("display"), t, s[2], s[3], s[4])
+				var one := TextFit.fit_one(UIKit.font("display"), t, s[2], s[3], s[4])
 				f = one[0]
 				fs = one[1]
 				lines = PackedStringArray([one[2]])
@@ -68,8 +68,8 @@ static func run() -> void:
 				var box := _summary_box(t)
 				s[2] = box.x
 				s[7] = box.y
-				fs = UIKit.fit_block(f, t, box, s[3], s[4])
-				lines = UIKit.wrap_lines(f, t, box.x, fs)
+				fs = TextFit.fit_block(f, t, box, s[3], s[4])
+				lines = TextFit.wrap_lines(f, t, box.x, fs)
 			else:
 				var fit := UIKit.fit_lines(f, t, s[2], s[3], s[4], s[5])
 				fs = fit[0]
@@ -80,7 +80,7 @@ static func run() -> void:
 			var tall := roundf(f.get_height(fs)) * lines.size()
 			if kind == "summary":
 				# draw_block's own wrap decides the height there (Godot's wrap when every word fits).
-				tall = UIKit.block_height(f, t, s[2], fs)
+				tall = TextFit.block_height(f, t, s[2], fs)
 			if lines.size() > 1:
 				wrapped += 1
 			var fails: bool = widest > s[2] + 0.5 or (s[7] > 0.0 and tall > s[7]) or lines.size() > s[5] \

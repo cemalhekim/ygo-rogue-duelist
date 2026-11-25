@@ -145,8 +145,8 @@ static func _layout(titles: Array, gc: int, cc: int, w: float, lh: float, f: Fon
 		for t in g:
 			var key := "%s|%d" % [t, int(w)]
 			if not memo.has(key):
-				var fs := UIKit.fit_block(f, str(t), Vector2(w, 1e6), PackPull.NAME_START, PackPull.NAME_MIN)
-				memo[key] = roundi(UIKit.block_height(f, str(t), w, fs) / lh) if str(t) != "" else 0
+				var fs := TextFit.fit_block(f, str(t), Vector2(w, 1e6), PackPull.NAME_START, PackPull.NAME_MIN)
+				memo[key] = roundi(TextFit.block_height(f, str(t), w, fs) / lh) if str(t) != "" else 0
 			gl.append(memo[key])
 			two = two or memo[key] >= 2
 		lines.append(gl)

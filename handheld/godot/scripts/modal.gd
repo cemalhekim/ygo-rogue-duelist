@@ -82,7 +82,7 @@ func _draw_card_frame() -> void:
 	draw_card_background()
 	var f := UIKit.font("display")
 	# Display face stepped down, then the body face, then a visible "…": never wider than the card.
-	var one := UIKit.fit_one(f, title, card.size.x - 80, 54)
+	var one := TextFit.fit_one(f, title, card.size.x - 80, 54)
 	var w: float = one[0].get_string_size(one[2], HORIZONTAL_ALIGNMENT_LEFT, -1, one[1]).x
 	card.draw_string(one[0], Vector2(roundf((card.size.x - w) / 2.0), 66), one[2], HORIZONTAL_ALIGNMENT_LEFT, -1, one[1], UIKit.TEXT)
 	draw_card(_t)

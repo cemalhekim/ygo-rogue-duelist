@@ -40,7 +40,7 @@ static func draw(ci: CanvasItem, box: Rect2, key: String, opts: Dictionary = {})
 	var extra_lines: Array = []
 	for e in extras:
 		var tw := box.size.x - 16.0 - (44.0 if str(e.get("art", "")) != "" else 0.0)
-		var lines := UIKit.wrap_lines(f, str(e.text), tw, UIKit.T_S)
+		var lines := TextFit.wrap_lines(f, str(e.text), tw, UIKit.T_S)
 		extra_lines.append(lines)
 		extra_h += 22.0 + 24.0 * lines.size() + 8.0
 	var text_box := Rect2(box.position.x, y + 4, box.size.x, box.end.y - y - 4 - extra_h)

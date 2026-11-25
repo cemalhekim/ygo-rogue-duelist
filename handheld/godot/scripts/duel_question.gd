@@ -111,10 +111,10 @@ func _layout() -> void:
 	_wrapped = PackedStringArray()
 	if _line2 != "" and tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _text_w:
 		var joined := _line1 + ": " + _line2
-		_wrapped = UIKit.wrap_lines(tf, joined, _text_w, fs)
+		_wrapped = TextFit.wrap_lines(tf, joined, _text_w, fs)
 		while _wrapped.size() > 2 and _text_w < STRIP.size.x * 0.7:
 			_text_w = minf(_text_w + 30.0, STRIP.size.x * 0.7)
-			_wrapped = UIKit.wrap_lines(tf, joined, _text_w, fs)
+			_wrapped = TextFit.wrap_lines(tf, joined, _text_w, fs)
 	_extra = maxf(0.0, (_wrapped.size() - 2) * 24.0)
 	var x0 := STRIP.position.x + PAD / 2.0 + _text_w + GAP
 	var room := STRIP.end.x - x0 - 64.0
@@ -291,7 +291,7 @@ func _draw() -> void:
 	if wide:
 		pass
 	elif _line2 == "":
-		var one := UIKit.fit_one(tf, _line1, _text_w, UIKit.T_S)
+		var one := TextFit.fit_one(tf, _line1, _text_w, UIKit.T_S)
 		draw_string(tf, Vector2(tx, STRIP.get_center().y + roundf(one[1] * 0.36)), one[2], HORIZONTAL_ALIGNMENT_LEFT, _text_w, one[1], Color(UIKit.NAME, k))
 	elif not _wrapped.is_empty():
 		# Too long for one line: heading and text share the lines, wrapped (24 px apart).
