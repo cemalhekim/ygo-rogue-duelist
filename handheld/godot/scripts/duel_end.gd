@@ -83,7 +83,7 @@ func _record() -> void:
 		_route = "title"
 		_show("result", {"debug": result_text})
 		return
-	var relicless := str(session.run().get("secret_challenge", "")) == "relicless"
+	_relicless = str(session.run().get("secret_challenge", "")) == "relicless"
 	await Game.command("finish", {"winner": winner, "lp": int(lp[0]) if lp.size() > 0 else 0, "reason": int(fin.get("reason", 0)) if fin is Dictionary else 0, "events": events})
 	if _quitting():
 		return
@@ -92,7 +92,11 @@ func _record() -> void:
 		result_text = "The duel result could not be recorded: " + Game.last_error
 		_show("failed", {"failed": result_text})
 		return
-	await _recorded(relicless)
+	await _recorded(_relicless)
+
+## Whether the duel being recorded was the relicless challenge, taken before "finish" clears it; kept for a retry
+## that finds the result already processed.
+var _relicless := false
 
 ## The run has the result: the engine duel goes, the result screen shows the rewards and where A leads.
 func _recorded(relicless: bool) -> void:
@@ -119,7 +123,7 @@ func _retry() -> void:
 		stage = "left"
 		done.emit("title", "")
 	elif str(session.run().get("stage", "")) != "duel":
-		await _recorded(false)
+		await _recorded(_relicless)
 	else:
 		await _record()
 
