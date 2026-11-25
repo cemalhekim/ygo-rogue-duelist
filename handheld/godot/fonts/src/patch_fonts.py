@@ -35,6 +35,24 @@ SYMBOLS = {
     0x2265: ["#....", ".##..", "...##", ".##..", "#....", ".....", "#####"],  # ≥
     0x03A9: [".#####.", "#.....#", "#.....#", "#.....#", ".#...#.", "..#.#..", "###.###"],  # Ω
 }
+# Body-face digits redrawn (Task 8F I7): Pixelify's own 5 read as S, 2 as a reversed S, 7 and 0 / O were
+# ambiguous at 22 px. These are 5x7 on the cap height with the face's own advance: a slashed 0, a flagged 1 with a
+# foot, flat-topped 5 and 7, a round-topped 2, an open 4; S, Z and B redrawn too (Pixelify's Z read as 2, its B as 8).
+DIGITS = {
+    "0": [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+    "1": ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+    "3": ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."],
+    "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+    "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+    "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+    "7": ["#####", "....#", "...#.", "..#..", "..#..", "..#..", "..#.."],
+    "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+    "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+    "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+    "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+    "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+}
 # Placement: "cap" centres the bitmap on the cap height; "x" centres it on the x-height; "base" sits it on the baseline.
 PLACE = {0x25CF: "x", 0x03B1: "base", 0x2265: "base", 0x03A9: "base", 0x221E: "x"}
 # The text caret ▏: one pixel wide, from the descender to the cap top (handled apart).
@@ -103,6 +121,13 @@ def patch(src, out, family, ps, u, origin, cap, xh, pad):
         hmtx[name] = (adv, glyf[name].xMin if hasattr(glyf[name], "xMin") else 0)
         for t in cmap_tables:
             t.cmap[cp] = name
+    if src.startswith("Pixelify"):
+        cmap = f.getBestCmap()
+        for ch, rows in DIGITS.items():
+            name = cmap[ord(ch)]
+            glyf[name] = glyph(rows, u, ox, oy, 0)
+            glyf[name].recalcBounds(glyf)
+            hmtx[name] = (hmtx[name][0], glyf[name].xMin)
     f.setGlyphOrder(order)
     if "post" in f and f["post"].formatType == 2.0:
         f["post"].extraNames = []
