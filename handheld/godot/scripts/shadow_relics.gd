@@ -79,17 +79,20 @@ func _draw() -> void:
 	var foot: Array = [["Reroll · Rerolls: %d" % rerolls, "lb", rerolls > 0]]
 	if not picked.is_empty():
 		foot.append(["Skip third relic" if picked.size() > 1 else "Skip second relic", "y", true])
+	# Each enabled button has its prompt glyph BESIDE it (48 px to its left), never on its edge.
 	var total := 0.0
 	for e in foot:
-		total += d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0 + 30.0
+		total += d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0 + 30.0 + (48.0 if e[2] else 0.0)
 	var x := 960.0 - (total - 30.0) / 2.0
 	for e in foot:
 		var w := d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
+		if e[2]:
+			x += 48.0
 		var rb := Rect2(x, 916, w, 60)
 		draw_style_box(UIKit.box(UIKit.PANEL if e[2] else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
 		draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if e[2] else UIKit.MUTED)
 		if e[2]:
-			UIKit.draw_prompt(self, e[1], Rect2(rb.position.x - 12, rb.position.y - 14, 40, 40))
+			UIKit.draw_prompt(self, e[1], Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))
 		x += w + 30.0
 
 func pad_dir(dv: Vector2i) -> void:
