@@ -51,6 +51,8 @@ var _placeholder: Texture2D
 var _closed := false
 ## Probe fault hook: a file whose path contains one of these is read as broken.
 var fault: Array = []
+## Decode jobs started this session (probe check: bounded per card, never per frame).
+var decodes := 0
 
 ## The picture of `rel` (a card scan path or "random-cards/<id>.png"); null when the card has no picture file.
 func get_texture(rel: String) -> Texture2D:
@@ -59,7 +61,7 @@ func get_texture(rel: String) -> Texture2D:
 		var hit: Texture2D = _cards[rel]
 		_cards.erase(rel)
 		_cards[rel] = hit
-		if (not hit.has_meta("ready") or hit.has_meta("fallback")) and not _jobs.has(rel) and not _closed:
+		if (not hit.has_meta("ready") or hit.has_meta("fallback")) and not hit.has_meta("failed") and not _jobs.has(rel) and not _closed:
 			# Still loading, or showing a fallback after a timeout: (re)queued at the front, so it upgrades when it
 			# arrives.
 			_queue.erase(rel)
@@ -179,7 +181,7 @@ func tick(tree: SceneTree) -> void:
 		if now - int(_asked[rel]) > TIMEOUT_MSEC:
 			var c = _live(rel)
 			if c is CanvasTexture and not c.has_meta("ready"):
-				_give_up(rel, c, "not loaded within %d s" % (TIMEOUT_MSEC / 1000))
+				_give_up(rel, c, "not loaded within %d s" % (TIMEOUT_MSEC / 1000), true)
 				uploaded += 1
 			_asked.erase(rel)
 	if uploaded > 0:
@@ -226,6 +228,7 @@ func placeholder() -> Texture2D:
 func _start(rel: String, c: CanvasTexture, file: String) -> void:
 	if _closed:
 		return
+	decodes += 1
 	var fail := false
 	for f in fault:
 		fail = fail or file.contains(str(f))
@@ -269,7 +272,11 @@ func _next(rel: String, c: CanvasTexture) -> bool:
 	return false
 
 ## The card back, shown as `rel`'s picture (ready; a later picture still replaces it).
-func _give_up(rel: String, c: CanvasTexture, why: String) -> void:
+## `retry`: a timeout (the request stays queued and upgrades when its picture arrives); any other cause is final
+## ("failed": never queued again, so a broken file is not decoded again every frame).
+func _give_up(rel: String, c: CanvasTexture, why: String, retry: bool = false) -> void:
+	if not retry:
+		c.set_meta("failed", true)
 	if not c.has_meta("warned"):
 		push_warning("Card picture %s: %s; showing the card back" % [rel, why])
 		c.set_meta("warned", true)

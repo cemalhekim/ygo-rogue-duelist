@@ -13,6 +13,7 @@ extends Node
 ##   settings:<key>=<json>  changes a setting as the Settings window does and saves it (cmd "settings")
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
+##   decodes             prints how many card picture decode jobs have started (also printed at quit)
 ##   texmem              prints the texture memory in use and the card cache's size
 ##   fps:<seconds>       prints the frame time over that long with no frame cap and no vsync
 ##   framewatch:on / framewatch:off  prints the longest frame between the two (and how many took over 20 ms)
@@ -143,6 +144,8 @@ func _ready() -> void:
 		elif step == "framewatch:off":
 			get_tree().process_frame.disconnect(_frame_tick)
 			print("probe: %d frames, longest %.1f ms, %d over 20 ms" % [_frames.n, _frames.max / 1000.0, _frames.over])
+		elif step == "decodes":
+			print("probe: %d card picture decode job(s) started so far" % Backend.cards.decodes)
 		elif step == "texmem":
 			var cache: Array = Backend.card_cache()
 			print("probe: texture memory %.1f MB (video memory %.1f MB), card cache %d textures %.1f MB" % [
@@ -191,6 +194,7 @@ func _frame_tick() -> void:
 ## The audio server lets go of a stream only on a later mix; quitting while one plays leaks it. The host goes first (as
 ## on a window close), so requests still on their way are answered before the screens are freed.
 func _quit(code: int) -> void:
+	print("probe: %d card picture decode job(s) started" % Backend.cards.decodes)
 	Backend.shutdown()
 	Sfx.release()
 	Music.release()

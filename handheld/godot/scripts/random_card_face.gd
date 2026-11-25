@@ -176,7 +176,7 @@ func _exit_tree() -> void:
 	_wait_job()
 	_wait_saves()
 
-## A finished picture (composed, or the fallback scan) goes to the disk cache on a worker (FaceDisk.save).
+## A composed picture goes to the disk cache on a worker (FaceDisk.save).
 func _store(id: int, f: Dictionary, img: Image) -> void:
 	var save := FaceDisk.job(img, FaceDisk.file(id, f.sig))
 	var task := WorkerThreadPool.add_task(FaceDisk.save.bind(save), false, "randomized card face save")
