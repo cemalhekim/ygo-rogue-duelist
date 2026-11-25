@@ -176,7 +176,8 @@ def main() -> None:
     if args.dry_run:
         return
 
-    if send or prune or not old:
+    # Even with no file to send, a new build's manifest (commit, build time) replaces the Ally's.
+    if send or prune or old.get('built') != local['built'] or old.get('commit') != local['commit']:
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp) / 'upload.tar.gz'
             check = Path(tmp) / 'check.txt'
