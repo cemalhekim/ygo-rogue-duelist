@@ -102,33 +102,43 @@ var _extra := 0.0
 
 func _layout() -> void:
 	var tf := UIKit.font("text")
-	var df := UIKit.font("display")
-	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+	var fs := UIKit.T_S
+	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	_text_w = clampf(need + 8.0, 220.0, STRIP.size.x * 0.42)
-	# Pixel text never shrinks below 22: a heading and text too long for two lines take more lines, the band growing
-	# upward over the field by one 24 px line each (it is opaque, so nothing under it shows through).
+	# Pixel text never shrinks below 22. Heading and text too long for their two lines share the lines, wrapped; the
+	# block widens (up to 70 % of the strip) until they fit two lines, so the strip keeps its height and never covers
+	# the pile labels or cards above and below it. Only a text too long for even that grows the band upward.
 	_wrapped = PackedStringArray()
-	if _line2 != "" and tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x > _text_w:
-		_wrapped = UIKit.wrap_lines(tf, _line1 + ": " + _line2, _text_w, UIKit.T_S)
+	if _line2 != "" and tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _text_w:
+		var joined := _line1 + ": " + _line2
+		_wrapped = UIKit.wrap_lines(tf, joined, _text_w, fs)
+		while _wrapped.size() > 2 and _text_w < STRIP.size.x * 0.7:
+			_text_w = minf(_text_w + 30.0, STRIP.size.x * 0.7)
+			_wrapped = UIKit.wrap_lines(tf, joined, _text_w, fs)
 	_extra = maxf(0.0, (_wrapped.size() - 2) * 24.0)
 	var x0 := STRIP.position.x + PAD / 2.0 + _text_w + GAP
 	var room := STRIP.end.x - x0 - 64.0
 	var page: Array = []
 	var x := x0
+	var lh := roundf(tf.get_height(fs))
 	for i in rows.size():
+		# Each button is as wide as its label at the size it is drawn (body face, 22); a label wider than the room left
+		# beside the text gets a page of its own across the strip, wrapped there if it must, its button as tall as its
+		# lines.
 		var label := str(rows[i].label)
-		if _lines(df, label, room - 20.0) > 2:
+		var w := maxf(120.0, tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0)
+		if w > room:
 			if not page.is_empty():
 				_pages.append(page)
 				page = []
 				x = x0
 			var full := STRIP.size.x - PAD - 64.0
-			var h := maxf(BUTTON_H, _lines(df, label, full - 20.0) * df.get_height(18) + 8.0)
+			var n: int = UIKit.fit_lines(tf, label, full - 20.0, fs, fs, 4)[1].size()
+			var h := maxf(BUTTON_H, n * lh + 12.0)
 			_rects[i] = Rect2(STRIP.position.x + PAD / 2.0, STRIP.get_center().y - h / 2.0, full, h)
 			_wide[i] = true
 			_pages.append([i])
 			continue
-		var w := clampf(df.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 37).x + 36.0, 120.0, room)
 		if not page.is_empty() and x + w > x0 + room:
 			_pages.append(page)
 			page = []
@@ -138,11 +148,6 @@ func _layout() -> void:
 		x += w + GAP
 	if not page.is_empty():
 		_pages.append(page)
-
-## Lines a label wraps to at 18 px in a width.
-static func _lines(f: Font, text: String, width: float) -> int:
-	var h := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, 18, -1, UIKit.WRAP).y
-	return maxi(1, roundi(h / f.get_height(18)))
 
 ## The card concerned: the focused choice's card in a chain window (none for the pass), the effect's card otherwise;
 ## for a question that names no card (a yes/no, an option list), the resolving effect's card face up on the field.
@@ -293,16 +298,19 @@ func _draw() -> void:
 		for i in _wrapped.size():
 			draw_string(tf, Vector2(tx, STRIP.position.y - _extra + 24.0 + i * 24.0), _wrapped[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, Color(UIKit.TEXT, k))
 	else:
-		var fs1 := UIKit.fit_line(tf, _line1, _text_w, 20, 18)
+		var fs1 := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
 		draw_string(tf, Vector2(tx, STRIP.position.y + 24), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color(UIKit.NAME, k))
-		var fs2 := UIKit.fit_line(tf, _line2, _text_w, 18, 18)
+		var fs2 := UIKit.fit_line(tf, _line2, _text_w, 22, 18)
 		draw_string(tf, Vector2(tx, STRIP.position.y + 47), _line2, HORIZONTAL_ALIGNMENT_LEFT, _text_w, fs2, Color(UIKit.TEXT, k))
-	var df := UIKit.font("display")
 	for i in shown:
 		var b: Rect2 = _rects[i]
 		var decline := _is_decline(rows[i])
 		draw_style_box(UIKit.panel(Color("4a2630") if decline else UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.18 * k)), b)
-		UIKit.draw_block(self, df, b.grow_individual(-10, -2, -10, -2), str(rows[i].label), 22, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		# The label at the size its button was measured for (body face, 22), centred in the button.
+		var fit := UIKit.fit_lines(tf, str(rows[i].label), b.size.x - 20.0, UIKit.T_S, UIKit.T_S, 4)
+		var lh := roundf(tf.get_height(UIKit.T_S))
+		var top: float = b.get_center().y - lh * fit[1].size() / 2.0 + tf.get_ascent(UIKit.T_S)
+		UIKit.draw_lines(self, tf, Vector2(b.position.x + 10.0, roundf(top)), fit, b.size.x - 20.0, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_CENTER)
 		if i == sel and live():
 			UIKit.draw_focus(self, b, 8.0, _t)
 	if pages() > 1:
