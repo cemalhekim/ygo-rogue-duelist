@@ -83,7 +83,8 @@ func run(what: String) -> void:
 			return
 		var choices = await Backend.duel("choices")
 		for c in choices if choices is Array else []:
-			if str(c.get("label", "")).begins_with(arg):
+			var label := str(c.get("label", ""))
+			if label.begins_with(arg) or label.begins_with(arg.replace("Activate · ", "Chain · ")):
 				print("probe: send ", c.label)
 				flow.answer(c.response)
 				return

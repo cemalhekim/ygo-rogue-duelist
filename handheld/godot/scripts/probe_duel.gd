@@ -361,7 +361,8 @@ func _until(screen: DuelScreen, what: String) -> void:
 			"destroy-flight":
 				hit[0] = hit[0] or (kind == "move" and int(cue.get("reason", 0)) & 1 != 0 and int(to.get("location", 0)) == DuelSession.GRAVE)
 			_:
-				hit[0] = hit[0] or kind == what
+				# cue:<kind> names a cue kind that is also an effect name (cue:summon, cue:chain).
+				hit[0] = hit[0] or kind == what.trim_prefix("cue:")
 	screen.motion.cue_started.connect(watch)
 	var deadline := Time.get_ticks_msec() + 90000
 	while not hit[0] and Time.get_ticks_msec() < deadline:

@@ -93,7 +93,15 @@ export async function statForecast(d, p, loc, seq, negated) {
 // web playDuelCues: after each answer the screen animates the engine's presentation cues (MobileDuel.visuals, filled
 // by its message handler) and empties that queue as it takes them (engine.visuals.splice(0)). Only the presentation
 // queue is touched; plain data (the host turns BigInt codes into numbers).
-export const takeCues = d => (Array.isArray(d.visuals) ? d.visuals.splice(0) : []);
+// The material moves of a Fusion Summon often come out with an earlier answer than the summon itself (the position
+// prompt sits between them), so they are kept for ensureFusionCue (the last ten, forgotten at a new turn).
+export const takeCues = d => {
+  const cues = Array.isArray(d.visuals) ? d.visuals.splice(0) : [];
+  if (cues.some(c => c.kind === 'turn')) d.handheldMaterialMoves = [];
+  for (const c of cues) if (c.kind === 'move' && (Number(c.reason) & 0x8)) (d.handheldMaterialMoves ??= []).push(c);
+  if (d.handheldMaterialMoves?.length > 10) d.handheldMaterialMoves.splice(0, d.handheldMaterialMoves.length - 10);
+  return cues;
+};
 
 // 'off' is the web's rightClickNoChain (hold B): only a forced window is offered.
 const CHAIN_MODES = new Set(['always', 'sometimes', 'never', 'off']);
@@ -216,4 +224,62 @@ export async function activationReason(d, loc, seq) {
   const c = d.cards.get(code), f = loc === L.SZONE ? live : null, names = content();
   const setTurnException = !!(f?.status & 0x10) && [...(me.spells || []), ...(me.monsters || [])].some(x => x && x.position & 5 && SET_TURN_TEXT.test(d.cards.get(Number(x.code))?.desc || ''));
   return activationBlock({setTurnException, type: c?.data?.type, desc: c?.desc, loc, seq, faceDown: !!f && !(f.position & 5), status: f?.status, pending: d.pending, turnPlayer: d.player, phase: d.phase, lp: snap.lp?.[0] ?? d.lp?.[0], spells: me.spells, modifiers: d.aiModifiers, relicName: k => names.artifacts?.[k]?.[0], curseName: k => names.curses?.[k]?.[0], M, L});
+}
+
+// mobile.js ensureFusionCue, run after every respond() as the web does: when a Fusion Monster has just reached your
+// Monster Zone and the engine's fusion-summon cue names fewer than two materials (or is missing), its materials are
+// filled in from the material moves, then the Graveyard / banished difference, then the hand / field difference, and
+// the cue is created when missing. Only the presentation queue (d.visuals) changes.
+export async function ensureFusionCue(d, before, after) {
+  const {L} = await web('duel.js');
+  const oldPlayer = before?.players?.[0], newPlayer = after?.players?.[0];
+  if (!oldPlayer || !newPlayer || Number(newPlayer.extra) >= Number(oldPlayer.extra)) return;
+  const oldMonsters = new Set(oldPlayer.monsters.filter(Boolean).map(c => `${c.sequence}:${c.code}`));
+  const summoned = newPlayer.monsters.find(c => c && !oldMonsters.has(`${c.sequence}:${c.code}`) && (Number(d.data?.[c.code]?.type) & 0x40));
+  if (!summoned) return;
+  const existing = d.visuals.find(c => c.kind === 'fusion-summon' && Number(c.code) === Number(summoned.code));
+  const isMonster = code => !!(Number(d.data?.[Number(code)]?.type) & 1);
+  const keyOf = c => `${c.controller}:${c.location}:${c.sequence}:${c.code}`;
+  let materialCards = (existing?.materialCards || []).filter(c => isMonster(c.code));
+  if (materialCards.length < 2) {
+    // The web reads only the moves still queued; here the ones taken with the answers just before count too.
+    const moved = [...(d.handheldMaterialMoves || []), ...d.visuals].filter(c => c.kind === 'move' && (Number(c.reason) & 0x8) && Number(c.code) > 0 && isMonster(c.code)
+      && [L.HAND, L.MZONE, L.GRAVE, L.REMOVED].includes(c.from?.location) && [L.GRAVE, L.REMOVED, L.EXTRA, L.DECK].includes(c.to?.location))
+      .map(c => ({code: Number(c.code), controller: c.from.controller, location: c.from.location, sequence: c.from.sequence}));
+    // Each move is one card even when two left the same place (the hand closes up, so materials taken one after another
+    // all leave from the same slot); a move only stands for an already listed material once.
+    // The engine's own entry may name only the code: the first move of that code takes its place.
+    const listed = new Map(), bare = new Map();
+    for (const c of materialCards) {
+      if (c.location == null) bare.set(Number(c.code), (bare.get(Number(c.code)) || 0) + 1);
+      else listed.set(keyOf(c), (listed.get(keyOf(c)) || 0) + 1);
+    }
+    materialCards = materialCards.filter(c => c.location != null);
+    for (const c of moved) {
+      const k = keyOf(c), n = listed.get(k) || 0, b = bare.get(c.code) || 0;
+      if (n) { listed.set(k, n - 1); continue; }
+      if (b) bare.set(c.code, b - 1);
+      materialCards.push({...c, move: true});
+    }
+    for (const [code, n] of bare) for (let i = 0; i < n; i++) materialCards.push({code, controller: 0});
+  }
+  if (materialCards.length < 2) {
+    const oldCounts = new Map();
+    for (const c of oldPlayer.grave || []) if (c?.code && isMonster(c.code)) oldCounts.set(Number(c.code), (oldCounts.get(Number(c.code)) || 0) + 1);
+    for (const c of newPlayer.grave || []) if (c?.code && isMonster(c.code)) {
+      const code = Number(c.code), count = oldCounts.get(code) || 0;
+      if (count) oldCounts.set(code, count - 1); else materialCards.push({code, controller: 0, location: L.GRAVE, sequence: c.sequence});
+    }
+    for (const c of newPlayer.banished || []) if (c?.code && isMonster(c.code) && !(oldPlayer.banished || []).some(x => x?.code === c.code)) materialCards.push({code: Number(c.code), controller: 0, location: L.REMOVED, sequence: c.sequence});
+  }
+  if (materialCards.length < 2) {
+    const afterHeld = new Set([...newPlayer.hand, ...newPlayer.monsters].filter(Boolean).map(c => `${c.location}:${c.sequence}:${c.code}`));
+    for (const c of oldPlayer.hand.filter(Boolean).concat(oldPlayer.monsters.filter(Boolean))) if (isMonster(c.code) && !afterHeld.has(`${c.location}:${c.sequence}:${c.code}`)) materialCards.push({code: Number(c.code), controller: 0, location: c.location, sequence: c.sequence});
+  }
+  const unique = new Set();
+  materialCards = materialCards.filter(c => { const k = keyOf(c); if (!isMonster(c.code) || (!c.move && unique.has(k))) return false; unique.add(k); return true; }).slice(0, 5).map(({move, ...c}) => c);
+  const materials = materialCards.map(c => Number(c.code));
+  d.handheldMaterialMoves = [];
+  if (existing) { existing.materials = materials; existing.materialCards = materialCards; }
+  else d.visuals.push({kind: 'fusion-summon', code: Number(summoned.code), materials, materialCards, card: {controller: 0, location: L.MZONE, sequence: summoned.sequence}});
 }

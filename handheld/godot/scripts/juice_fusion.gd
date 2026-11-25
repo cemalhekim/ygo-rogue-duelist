@@ -15,6 +15,7 @@ var _materials: Array[Texture2D] = []
 var _result: Texture2D
 var _radius := 165.0
 var _w := 112.0
+var _sb := StyleBoxFlat.new()
 
 func _init(cue: Dictionary, is_reduced: bool) -> void:
 	reduced = is_reduced
@@ -41,14 +42,13 @@ func _card(tex: Texture2D, at: Vector2, w: float, a: float, squash: float = 1.0,
 		return
 	var size := Vector2(w * squash, w * 614.0 / 421.0)
 	var r := Rect2(at - size / 2.0, size)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.set_corner_radius_all(5)
-	sb.set_border_width_all(2)
-	sb.border_color = Color(EDGE, a)
-	sb.shadow_color = Color(131 / 255.0, 237 / 255.0, 1.0, 0.8 * a) if glow else Color(0, 0, 0, 0.7 * a)
-	sb.shadow_size = 38 if glow else 22
-	draw_style_box(sb, r)
+	_sb.bg_color = Color(0, 0, 0, 0)
+	_sb.set_corner_radius_all(5)
+	_sb.set_border_width_all(2)
+	_sb.border_color = Color(EDGE, a)
+	_sb.shadow_color = Color(131 / 255.0, 237 / 255.0, 1.0, 0.8 * a) if glow else Color(0, 0, 0, 0.7 * a)
+	_sb.shadow_size = 38 if glow else 22
+	draw_style_box(_sb, r)
 	draw_texture_rect(tex, r, false, Color(1, 1, 1, a))
 	draw_rect(r, Color(EDGE, a), false, 2.0)
 

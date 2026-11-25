@@ -28,11 +28,13 @@ var flames: JuiceFlames
 var _under: Control
 var _over: Node2D
 var _top: Node2D
+var _clip: Control
+var _clip_top: Control
 var _finisher: JuiceFinisher
 ## [{at, call}] — effects that start a moment later (the summon's dust, a finisher's voice), dropped with the screen.
 var _later: Array = []
 var _t := 0.0
-## "p:loc:seq" -> [code, attack] for the stat pop-ups.
+## "p:loc:seq" -> (code, attack) for the stat pop-ups.
 var _stats := {}
 ## The most recent defeat line (web defeatVoice never repeats one).
 static var _last_defeat := -1
@@ -57,9 +59,22 @@ func _init(owner: DuelScreen) -> void:
 	_over = Node2D.new()
 	_over.z_index = 14
 	owner.add_child(_over)
+	# Rings are kept to the field (x 460 on): the card panel on the left stays clear.
+	_clip = Control.new()
+	_clip.position = Vector2(460, 0)
+	_clip.size = Vector2(1460, 1080)
+	_clip.clip_contents = true
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.add_child(_clip)
 	_top = Node2D.new()
 	_top.z_index = 16
 	owner.add_child(_top)
+	_clip_top = Control.new()
+	_clip_top.position = _clip.position
+	_clip_top.size = _clip.size
+	_clip_top.clip_contents = true
+	_clip_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(_clip_top)
 	portrait = JuicePortrait.new(owner.lp_bar)
 	owner.add_child(self)
 
@@ -78,17 +93,26 @@ func _process(dt: float) -> void:
 	screen.board.position = off
 	warnings.position = off
 	flames.position = off
+	# The mat's own layers enter and leave with it (DuelScreen._set_shown: its fade and its 0.92 → 1 scale).
+	_under.modulate.a = screen.board.modulate.a
+	_under.pivot_offset = screen.board.pivot_offset
+	_under.scale = screen.board.scale
 	portrait.step(dt)
-	for x in _later.duplicate():
-		if _t >= float(x.at):
-			_later.erase(x)
-			x.call.call()
+	screen.lp_bar.set_turn(int(screen.session.snap.get("player", -1)) if not screen.session.snap.is_empty() else -1)
+	if not _later.is_empty():
+		for x in _later.duplicate():
+			if _t >= float(x.at):
+				_later.erase(x)
+				x.call.call()
 	_watch_stats()
 
 func _soon(seconds: float, call: Callable) -> void:
 	_later.append({"at": _t + seconds, "call": call})
 
 func _spawn(fx: Node, layer: Node = null) -> void:
+	if fx is JuiceRing:
+		layer = _clip_top if layer == _top else _clip
+		fx.position = -_clip.position
 	(layer if layer else _over).add_child(fx)
 	_log(fx.get_script().get_global_name())
 
@@ -246,12 +270,36 @@ func chain_link(link: int) -> void:
 		fired.emit("chain")
 
 ## web playFusionSummonAnimation: the duel waits for it.
-func fusion(cue: Dictionary) -> void:
+## `kept_back`: the places of the material moves left to the animation (their cards still stand there); the Fusion
+## Monster's own zone is hidden too.
+func fusion(cue: Dictionary, kept_back: Array = []) -> void:
 	var fx := JuiceFusion.new(cue, reduced())
 	_spawn(fx, _top)
 	print("duel: fusion cut-in %d with %d material card(s)" % [fx.code, fx.material_count()])
+	# web: the materials and the target zone's picture are hidden while it plays, so the result is revealed once.
+	var hidden: Array[DuelCard] = []
+	var places: Array = kept_back.duplicate()
+	places.append(cue.get("card", {}))
+	for c in places:
+		if not c is Dictionary:
+			continue
+		var node: DuelCard = null
+		var p := int(c.get("controller", 0))
+		var loc := int(c.get("location", 0))
+		var seq := int(c.get("sequence", 0))
+		if loc == DuelSession.HAND:
+			var list := screen.hand.own if p == 0 else screen.hand.enemy
+			node = list[seq] if seq >= 0 and seq < list.size() else null
+		elif loc == DuelSession.MZONE or loc == DuelSession.SZONE:
+			node = screen.board.node_at(p, loc, seq)
+		if node and node.visible:
+			node.visible = false
+			hidden.append(node)
 	fired.emit("fusion")
 	await screen.wait(fx.life)
+	for node in hidden:
+		if is_instance_valid(node):
+			node.visible = true
 
 ## web playLegendarySummon: 3 s, waited for. Its music turns the duel's to the summon theme.
 func legendary(code: int) -> void:
@@ -278,18 +326,19 @@ func signature(cue: Dictionary) -> void:
 ## web presentation-polish.js polishDuel → statPop: a face-up monster whose ATK changes where it stands pops "+N ATK";
 ## its card bobs (up for a raise, down for a cut).
 func _watch_stats() -> void:
-	var seen := {}
 	for key in screen.board.cards:
 		var node: DuelCard = screen.board.cards[key]
 		if not is_instance_valid(node):
 			continue
-		seen[key] = true
 		var atk := int(node.stats.get("attack", -1))
-		var was: Array = _stats.get(key, [])
-		_stats[key] = [node.code, atk]
-		if was.is_empty() or int(was[0]) != node.code or int(was[1]) < 0 or atk < 0 or int(was[1]) == atk:
+		var now := Vector2i(node.code, atk)
+		var was: Vector2i = _stats.get(key, Vector2i(-1, -1))
+		if was == now:
 			continue
-		var delta := atk - int(was[1])
+		_stats[key] = now
+		if was.x != node.code or was.y < 0 or atk < 0:
+			continue
+		var delta := atk - was.y
 		if not GameSettings.effect_on("stat"):
 			continue
 		# Over the top of the card (its name; the panel on the left shows it), rising to the zone's top edge: clear of
@@ -299,6 +348,8 @@ func _watch_stats() -> void:
 		if not reduced():
 			node.pos.kick(Vector2(0, -150 if delta > 0 else 90))
 		fired.emit("stat")
-	for key in _stats.keys():
-		if not seen.has(key):
-			_stats.erase(key)
+	# Places that emptied are forgotten (only when there are more remembered than there are cards).
+	if _stats.size() > screen.board.cards.size():
+		for key in _stats.keys():
+			if not screen.board.cards.has(key):
+				_stats.erase(key)

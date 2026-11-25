@@ -15,7 +15,8 @@ extends Node
 ##   hold:<button> / release:<button>   presses / lets go of a button without waiting (hold LT to peek)
 ##   duel:ready / duel:wait  waits until you hold a prompt the screen shows (the CPU's turns play by themselves)
 ##   duel:until=<cue>    waits until a cue starts and its card is a moment into its flight: flight, cpu-flight, draw,
-##                       destroy-flight, lp, attack, turn
+##                       destroy-flight, lp, attack, turn, any cue kind (cue:<kind> for a kind that is also an
+##                       effect name); a duel effect (probe_juice.gd: hit, heal, finisher, summon, stat, cutin, …)
 ##   duel:chain=<always|sometimes|never>  debug: the chain mode (web chain toggle) for this duel
 ##   duel:toss=manual|auto  your own coin toss / dice roll waits for a pad A (manual) or is started by the probe (auto)
 ##   duel:setting=<key>=<true|false>  debug: a gameplay setting for this run only (autoPlacement, autoPickSingle)

@@ -69,12 +69,16 @@ func play(cues: Array, player_action: bool) -> void:
 	quick = player_action and GameSettings.flag("fasterAnimations")
 	var cutins := GameSettings.effect_on("cutins")
 	var fusion_code := -1
+	var fusion_cue := {}
 	for cue in cues:
 		if cutins and cue is Dictionary and str(cue.get("kind", "")) == "fusion-summon":
 			fusion_code = int(cue.get("code", 0))
+			fusion_cue = cue
 			break
 	var legendary := {}
 	var merged := {}
+	# The places of the moves left to the Fusion cut-in: their cards are still there, hidden while it plays.
+	var kept_back: Array = []
 	for i in cues.size():
 		var cue = cues[i]
 		if not cue is Dictionary or not is_instance_valid(screen) or merged.has(i):
@@ -83,6 +87,11 @@ func play(cues: Array, player_action: bool) -> void:
 		if kind in ["fusion-summon", "signature-summon"] and not cutins:
 			continue
 		if kind == "summon" and int(cue.get("code", 0)) == fusion_code:
+			continue
+		# web playDuelCues: the Fusion Monster's move out of the Extra Deck and its materials' moves are left to the
+		# cut-in (the screen reads the snapshot afterwards).
+		if kind == "move" and not fusion_cue.is_empty() and _fusion_move(cue, fusion_cue):
+			kept_back.append(cue.get("from", {}))
 			continue
 		# Any other board action takes the stage back from the chain panel (web retireChainPanel).
 		if kind not in ["chain", "effect-action", "flip-reveal", "flip-hide", "relic", "relic-ask"]:
@@ -136,7 +145,7 @@ func play(cues: Array, player_action: bool) -> void:
 				await _wait(0.3 if int(cue.get("player", 0)) == 1 else 0.5)
 			"fusion-summon":
 				fx.clear_banner()
-				await juice.fusion(cue)
+				await juice.fusion(cue, kept_back)
 				var code := int(cue.get("code", 0))
 				if JuiceCutin.legendary(code) and not legendary.has(code):
 					legendary[code] = true
@@ -152,6 +161,19 @@ func play(cues: Array, player_action: bool) -> void:
 		await screen.wait(0.05)
 	playing = false
 	quick = false
+
+## A move the Fusion cut-in stands for: the Fusion Monster from the Extra Deck to a Monster Zone, or one of its
+## materials leaving the place it was taken from.
+static func _fusion_move(cue: Dictionary, fusion: Dictionary) -> bool:
+	var from: Dictionary = cue.get("from") if cue.get("from") is Dictionary else {}
+	var to: Dictionary = cue.get("to") if cue.get("to") is Dictionary else {}
+	var code := int(cue.get("code", 0))
+	if code == int(fusion.get("code", 0)) and int(from.get("location", 0)) == DuelSession.EXTRA and int(to.get("location", 0)) == DuelSession.MZONE:
+		return true
+	for m in fusion.get("materialCards", []):
+		if m is Dictionary and int(m.get("code", 0)) == code and int(m.get("controller", -1)) == int(from.get("controller", -2)) and int(m.get("location", -1)) == int(from.get("location", -2)) and int(m.get("sequence", -1)) == int(from.get("sequence", -2)):
+			return true
+	return false
 
 ## web lethal-hit: the blow that follows lands now as one impact (exact lethal: no shake), its LP count pulses for
 ## 0.52 s; without a following LP cue the board takes a single heavy shake.

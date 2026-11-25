@@ -94,8 +94,10 @@ func _draw_hearts() -> void:
 		draw_string_outline(f, Vector2(x, y), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color("ff329b", 0.4 * ha))
 		draw_string(f, Vector2(x, y), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffacd9", ha))
 
+var _sb := StyleBoxFlat.new()
+
 func _frame(a: float) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
+	var sb := _sb
 	sb.bg_color = Color(0, 0, 0, 0.5 * a)
 	sb.set_corner_radius_all(12)
 	sb.set_border_width_all(2)

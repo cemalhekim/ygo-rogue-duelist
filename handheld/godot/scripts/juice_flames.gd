@@ -28,38 +28,49 @@ static func power(atk: int) -> int:
 func _process(dt: float) -> void:
 	_t += dt
 	var on := GameSettings.effect_on("flames")
-	var seen := {}
+	var still := GameSettings.still()
+	# A still flame redraws only when something it shows changed (a card moved, an ATK changed, a flame came or went).
+	var look := 0.0
+	var flaring := false
 	for key in board.cards:
 		var node: DuelCard = board.cards[key]
 		if not is_instance_valid(node):
 			continue
-		var atk := int(node.stats.get("attack", -1)) if str(key).split(":")[1] == str(DuelSession.MZONE) else -1
+		# Only a face-up monster carries stats (DuelBoard._dress).
+		var atk := int(node.stats.get("attack", -1))
 		var was := node.power
 		node.power = power(atk) if on else 0
 		if (was == 0) != (node.power == 0):
 			board.queue_redraw()
-		if not on or atk < 2000:
-			continue
-		seen[key] = true
 		var b: Dictionary = _burning.get(key, {})
+		if not on or atk < 2000:
+			if not b.is_empty():
+				_burning.erase(key)
+				look += 1.0
+			continue
 		if b.is_empty():
-			b = {"atk": atk, "flare": -1.0, "phase": _burning.size() % 3}
+			b = {"atk": atk, "flare": -1.0, "phase": _burning.size() % 3, "seen": 0}
 			_burning[key] = b
 		elif atk > int(b.atk) and not GameSettings.reduced_motion():
 			b.flare = 0.0
 		b.atk = atk
+		b.seen = Engine.get_process_frames()
 		if float(b.flare) >= 0.0:
+			flaring = true
 			b.flare = float(b.flare) + dt
 			if b.flare > 0.46:
 				b.flare = -1.0
+		look += node.position.x * 0.37 + node.position.y * 1.13 + atk + node.picture_size().x
 	for key in _burning.keys():
-		if not seen.has(key):
+		if int(_burning[key].seen) != Engine.get_process_frames():
 			_burning.erase(key)
-	if not _burning.is_empty() or _drawn:
+			look += 1.0
+	look += _burning.size() * 7.0
+	if (not _burning.is_empty() and (not still or flaring)) or look != _look:
 		queue_redraw()
-	_drawn = not _burning.is_empty()
+	_look = look
 
-var _drawn := false
+var _look := -1.0
 
 func _draw() -> void:
 	var still := GameSettings.still()

@@ -103,13 +103,14 @@ func _draw() -> void:
 		draw_string_outline(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0, 0, 0, col.a * 0.9))
 		draw_string(f, at - Vector2(w / 2.0, 0), x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
-## The banner wipes open from its middle and closes back, always opaque: nothing under it (the phase row) ever shows
-## through its text, and the text shows only while the band is wide enough to hold it.
+## The banner wipes open from its middle (its text shows once the band is wide enough to hold it), then band and
+## text fade out together over the last 0.2 s, so no empty band is ever left on screen.
 func _draw_banner() -> void:
 	var life: float = _banner.life
 	var age: float = _banner.age
-	var k := clampf(minf(age / 0.12, (life - age) / 0.2), 0.0, 1.0)
+	var k := clampf(age / 0.12, 0.0, 1.0)
 	var open := 1.0 - pow(1.0 - k, 3.0)
+	var fade := clampf((life - age) / 0.2, 0.0, 1.0)
 	var f := UIKit.font("display")
 	var turn: bool = _banner.turn
 	var fs := 72 if turn else 36
@@ -124,17 +125,20 @@ func _draw_banner() -> void:
 		var pill := DuelBoard.phase_rect(i)
 		if band.intersects(pill) and not band.encloses(pill):
 			band = band.merge(Rect2(pill.position.x - 3, band.position.y, pill.size.x + 6, bh))
-	draw_rect(band, Color(0.02, 0.05, 0.08))
-	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
-	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3))
-	if open < 0.97:
+	draw_rect(band, Color(0.02, 0.05, 0.08, fade))
+	draw_rect(Rect2(band.position, Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, fade))
+	draw_rect(Rect2(Vector2(band.position.x, band.end.y - 3), Vector2(band.size.x, 3)), Color(1.0, 0.84, 0.3, fade))
+	# The text comes in as soon as the band can hold it.
+	var room := full.size.x * open - w - 16.0
+	if room < 0.0:
 		return
+	fade *= clampf(room / 40.0, 0.0, 1.0)
 	if turn and not GameSettings.still():
 		var sweep := fmod(age / maxf(life, 0.01), 1.0)
-		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12))
+		draw_rect(Rect2(band.position.x + band.size.x * sweep - 40, band.position.y + 3, 80, band.size.y - 6), Color(1, 1, 1, 0.12 * fade))
 	var base := Vector2(FIELD_CENTER.x - w / 2.0, FIELD_CENTER.y + fs * 0.36)
-	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9))
-	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8))
+	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0, 0, 0, 0.9 * fade))
+	draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.95, 0.8, fade))
 
 func _draw_chain() -> void:
 	var k := clampf(_chain_in.value, 0.0, 1.0)

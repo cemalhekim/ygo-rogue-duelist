@@ -4,7 +4,8 @@ extends Control
 ## reddens as that player's LP drains against the most LP they have had this duel — a red gradient from their edge
 ## (yours from the bottom, theirs from the top) whose strength is lost^1.6 and whose reach grows from 55 % to 100 % of
 ## 58 % of the height; both ease over 0.9 s when the LP changes. At 1000 LP or less (and at most 15 % of the start) the
-## side beats like a heartbeat every 1.14 s and that LP count turns red (DuelLpBar.critical). It sits under the mat,
+## side beats like a heartbeat every 1.14 s (held at .35 under Reduce Motion or Performance Mode) and that LP count
+## turns red (DuelLpBar.critical). It sits under the mat,
 ## under the hands and the LP bar, so it never tints a card or a number.
 
 const FIELD := Rect2(460, 0, 1460, 1080)
@@ -47,13 +48,25 @@ func _process(dt: float) -> void:
 			_opacity[p] = lerpf(_opacity[p], want, k)
 			_reach[p] = lerpf(_reach[p], reach, k)
 			moving = true
-		critical[p] = on and top[p] > 0.0 and lp > 0.0 and lp <= minf(1000.0, start * 0.15)
-		lp_bar.set_critical(p, critical[p])
-	if moving or critical[0] or critical[1] or _opacity[0] > 0.0 or _opacity[1] > 0.0:
+		var crit: bool = on and top[p] > 0.0 and lp > 0.0 and lp <= minf(1000.0, start * 0.15)
+		if crit != critical[p]:
+			critical[p] = crit
+			moving = true
+		lp_bar.set_critical(p, crit)
+		# The portrait's rim reddens with the field (web --danger).
+		lp_bar.set_danger(p, _opacity[p])
+	# Static between LP changes: redrawn while easing and on each heartbeat step (none under Reduce Motion or
+	# Performance Mode, where the beat holds still).
+	var beat := -1 if GameSettings.still() or not (critical[0] or critical[1]) else int(_t / 0.06) % BEAT.size()
+	if moving or beat != _beat:
+		_beat = beat
 		queue_redraw()
 
+var _beat := -2
+
 func _draw() -> void:
-	var beat: float = BEAT[int(_t / 0.06) % BEAT.size()]
+	# Reduce Motion and Performance Mode: no loop, the beat holds at .35 (mobile.css).
+	var beat: float = 0.35 if GameSettings.still() else BEAT[int(_t / 0.06) % BEAT.size()]
 	for p in 2:
 		if _opacity[p] <= 0.002 and not critical[p]:
 			continue

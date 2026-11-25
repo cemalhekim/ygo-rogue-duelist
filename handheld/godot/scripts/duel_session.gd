@@ -66,9 +66,29 @@ func start(resume: bool, fresh: bool = false) -> bool:
 				error = Backend.last_error
 				return false
 	snap = s
+	var sig = await Backend.duel("setSignatures", [signature_monsters()])
+	print("duel: %d signature monster(s) for the signature-summon cue" % int(sig if sig != null else 0))
 	await _read_extras()
 	changed.emit()
 	return true
+
+## web duelSignatureMonsters: the monsters among both duelists' signature cards (their own and their variant's).
+func signature_monsters() -> Array:
+	var r := run()
+	var ids: Array = []
+	for who in [r.get("character"), r.get("opponent")]:
+		if not (who is int or who is float):
+			continue
+		var c := Game.character(int(who))
+		var names: Array = (c.get("cards", []) as Array).duplicate()
+		if c.get("alternate") is Dictionary:
+			names.append_array(c.alternate.get("cards", []))
+		for name in names:
+			var card := Game.card_named(str(name))
+			var data = card.get("data")
+			if not card.is_empty() and data is Dictionary and int(data.get("type", 0)) & 1 and int(card.id) not in ids:
+				ids.append(int(card.id))
+	return ids
 
 ## web prepareEngine: the engine learns the run's randomized cards before the duel starts. A deck holding one the
 ## host could not install is refused rather than started as a different duel.

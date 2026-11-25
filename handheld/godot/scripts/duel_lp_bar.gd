@@ -46,6 +46,21 @@ func set_pose(p: int, d: Dictionary) -> void:
 		pose[p] = d
 		_dirty = true
 
+## Low LP Warning (JuiceDanger): how far the side's portrait rim has reddened (web --danger, 0..0.9).
+var danger: Array = [0.0, 0.0]
+## The turn player (web portraitTurn): their portrait carries a rim in their side's colour (-1: none).
+var turn_player := -1
+
+func set_danger(p: int, v: float) -> void:
+	if absf(v - danger[p]) > 0.004 or (v == 0.0 and danger[p] != 0.0):
+		danger[p] = v
+		_dirty = true
+
+func set_turn(p: int) -> void:
+	if p != turn_player:
+		turn_player = p
+		_dirty = true
+
 func set_critical(p: int, v: bool) -> void:
 	if v != critical[p]:
 		critical[p] = v
@@ -168,13 +183,20 @@ func _figure(p: int, box: Rect2, sprite: Texture2D, old: Rect2, ay: float) -> vo
 		draw_texture_rect(sprite, UIKit.contain(sprite, old, ay), false, Color(1, 1, 1, 0.92 * tint.a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame.
+## A side's face slot: a portrait at its own size (frame included), or a head cut from full art in a drawn frame. The
+## turn player's portrait glows in its side's colour (web .field-character.fx-turn, blue for you, red for them; never
+## the focus frame's gold), and its rim mixes toward red as that side's LP drains (web --danger → #ff3a3a). A duelist
+## without a face slot shows both on its sprite's box.
 func _face(p: int, slot: Rect2) -> void:
 	var f: Dictionary = _faces[p]
 	if f.is_empty():
+		_rims(p, OWN_PORTRAIT if p == 0 else ENEMY_PORTRAIT, false)
 		return
+	if p == turn_player:
+		_turn_glow(p, slot)
 	if f.framed:
 		draw_texture_rect_region(f.tex, slot, f.region)
+		_rims(p, slot, true)
 		return
 	draw_style_box(UIKit.panel(Color("0b1d2b"), 8, Color("e9eef2")), slot)
 	draw_texture_rect_region(f.tex, slot.grow(-4), f.region)
@@ -182,8 +204,38 @@ func _face(p: int, slot: Rect2) -> void:
 	sb.draw_center = false
 	sb.set_corner_radius_all(8)
 	sb.set_border_width_all(4)
-	sb.border_color = Color("e9eef2")
+	sb.border_color = Color("e9eef2").lerp(Color("ff3a3a"), clampf(danger[p], 0.0, 1.0))
 	draw_style_box(sb, slot)
+
+const SIDE := [Color(119 / 255.0, 185 / 255.0, 214 / 255.0), Color(214 / 255.0, 120 / 255.0, 110 / 255.0)]
+
+func _turn_glow(p: int, r: Rect2) -> void:
+	var g := StyleBoxFlat.new()
+	g.bg_color = Color(SIDE[p], 0.35)
+	g.set_corner_radius_all(10)
+	g.shadow_color = Color(SIDE[p], 0.75)
+	g.shadow_size = 18
+	draw_style_box(g, r.grow(3.0))
+
+## The rims over a framed portrait or a sprite's box: the turn glow (sprites only; a face slot has it behind) and the
+## danger stroke.
+func _rims(p: int, r: Rect2, framed: bool) -> void:
+	if not framed and p == turn_player:
+		var t := StyleBoxFlat.new()
+		t.draw_center = false
+		t.set_corner_radius_all(10)
+		t.set_border_width_all(3)
+		t.border_color = Color(SIDE[p], 0.9)
+		t.shadow_color = Color(SIDE[p], 0.5)
+		t.shadow_size = 12
+		draw_style_box(t, r)
+	if danger[p] > 0.01:
+		var d := StyleBoxFlat.new()
+		d.draw_center = false
+		d.set_corner_radius_all(8)
+		d.set_border_width_all(4)
+		d.border_color = Color("ff3a3a", clampf(danger[p], 0.0, 1.0))
+		draw_style_box(d, r)
 
 ## One Final Countdown chip: an hourglass and the turns left; `right_edge` grows it leftwards from x. Returns its width.
 func _chip(x: float, left: int, right_edge: bool) -> float:

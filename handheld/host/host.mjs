@@ -17,7 +17,7 @@ import readline from 'node:readline';
 import crypto from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid, announceCards, activationReason} from './duel_extras.mjs';
+import {encode, decode, ANSWER_METHODS, prepareRandom, statForecast, takeCues, playerPlan, promptInfo, sumValid, announceCards, activationReason, ensureFusionCue} from './duel_extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -63,7 +63,8 @@ const DUEL_METHODS = new Set(['start', 'respond', 'auto', 'snapshot', 'summary',
 // module's smartContext), and the duel loop's reads (duel_extras.mjs): takeCues empties the presentation queue the web
 // animates (engine.visuals.splice(0)), playerPlan is scheduleAI's automatic answer for your prompt, promptInfo the
 // prompt's texts and labelled choices (and the Type / Attribute icon choices), sumValid a Sum prompt's check,
-// announceCards a page of the names a card-name declaration may take, activationReason the greyed Activate's reason. Arguments are validated; all return plain data
+// announceCards a page of the names a card-name declaration may take, activationReason the greyed Activate's reason,
+// setSignatures the duelists' signature monsters (engine.signatureCards). Arguments are validated; all return plain data
 // and none can change cards or scripts.
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const at = (obj, dotted) => String(dotted).split('.').reduce((o, k) => {
@@ -88,11 +89,23 @@ async function handle(msg) {
       if (msg.method === 'sumValid') return sumValid(d, ...(msg.args || []));
       if (msg.method === 'announceCards') return announceCards(d, ...(msg.args || []));
       if (msg.method === 'activationReason') return activationReason(d, ...(msg.args || []));
+      // mobile.js startDuel: engine.signatureCards = duelSignatureMonsters() (the duelists' signature monsters, whose
+      // summons get the signature-summon cue). Presentation only; whole card ids.
+      if (msg.method === 'setSignatures') {
+        const ids = msg.args?.[0];
+        if (!Array.isArray(ids) || ids.length > 64 || !ids.every(Number.isInteger)) throw new Error('setSignatures: ids must be whole numbers');
+        d.signatureCards = new Set(ids);
+        return ids.length;
+      }
       const args = decode(msg.args || []);
       if (!DUEL_METHODS.has(msg.method)) throw new Error(`duel method not allowed: ${msg.method}`);
       const fn = d[msg.method];
       if (typeof fn !== 'function') throw new Error(`no duel method ${msg.method}`);
+      // web respond(): your answer is followed by ensureFusionCue on the snapshots before and after it.
+      const yours = msg.method === 'respond' && d.pending?.player === 0;
+      const before = yours ? d.snapshot() : null;
       const result = fn.apply(d, args);
+      if (yours) await ensureFusionCue(d, before, result && result.players ? result : d.snapshot());
       // An answer goes back to respond() and into the save as it is: its BigInts stay "123n" (mobile.js encode).
       return ANSWER_METHODS.has(msg.method) ? encode(result) : result;
     }
