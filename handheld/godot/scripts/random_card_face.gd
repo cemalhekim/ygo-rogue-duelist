@@ -7,17 +7,11 @@ extends Node
 ## (RandomCardPaint). Every screen gets it through Game.card_image(): the picture is served by Backend.texture() under
 ## its own path ("random-cards/<id>.png"), so all screens switch at once.
 ##
-## A composed picture is saved to a disk cache (FaceDisk: under the saves root, named by the composer version and the
-## card's data) and served like a scan by the card cache (CardCache: one texture per path, in its memory budget,
-## reloaded from the disk cache when it comes back; a transparent placeholder until it is there). A randomized card
-## never shows another card's scan as its picture: one that cannot be made after RETRIES attempts (no frame donor,
-## no card data, a read-back failure) shows the card back with its name, with one warning. A composed picture whose
-## disk save fails is still shown from memory (it is the right picture) and made again only if it is needed after
-## being dropped. Game queues the run's pool and shop stock ahead of display (web drawInBackground / drawShopStock), and a
-## screen's own request jumps that queue; the pack theatre holds a card's flip until it is_ready(). The scan work
-## (decoding the 600x875 scans, blits and fills, ~7 ms a card) runs on a worker thread, one card at a time; the text
-## is drawn into a SubViewport and read back after that frame. Pictures stay for the run (Game.sync_random clears them
-## when the run changes); the scans read for composing are let go once the queue is empty.
+## Composed pictures go to a disk cache (FaceDisk) and are served like scans by the card cache (CardCache). A card that
+## cannot be made after RETRIES attempts shows the card back with its name and one warning (never another card's
+## scan); one whose disk save fails is shown from memory. Game composes the pool and shop stock ahead (web
+## drawInBackground); a screen's request jumps that queue. The scan work runs on a worker thread, one card at a time;
+## the text is drawn into a SubViewport and read back. Pictures stay for the run (Game.sync_random clears them).
 
 ## Composed at the high-resolution scans' size (handheld/assets/cards-hd, 600x875), so a composed face is as sharp
 ## as the scans beside it; a donor without an HD scan (a custom card) is scaled up to it.
