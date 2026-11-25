@@ -78,10 +78,14 @@ func _draw() -> void:
 		_draw_bubble()
 
 ## Top right: the coins (∞ beyond the cap) and, under them, the LP (web header LP beside the shop).
+## The coin wallet chip (top right of the counter).
+func balance_rect() -> Rect2:
+	var w := UIKit.font("display").get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	return Rect2(area.end.x - w - 92, area.position.y + 14, w + 80, 70)
+
 func _draw_balance() -> void:
 	var d := UIKit.font("display")
-	var w := d.get_string_size(gold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
-	var box := Rect2(area.end.x - w - 92, area.position.y + 14, w + 80, 70)
+	var box := balance_rect()
 	draw_style_box(UIKit.panel(Color("10232cdd"), 10, Color(0, 0, 0, 0)), box)
 	var coin := Backend.texture("assets/ui/coins.png")
 	if coin:

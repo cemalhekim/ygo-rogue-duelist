@@ -87,7 +87,9 @@ func _draw() -> void:
 	# The bubble sits below the part, else above, else beside it, else (a part as big as the stock) inside it near its
 	# foot; it is always wholly on the stage. The hand points from the bubble at the part (not when inside).
 	var bw := 600.0
-	var bh := 200.0
+	# As tall as its text needs (title line + wrapped text), so it stays clear of the counter's buttons.
+	var tf := UIKit.font("text")
+	var bh := 76.0 + tf.get_multiline_string_size(str(steps[index][2]), HORIZONTAL_ALIGNMENT_LEFT, bw - 48.0, 26, -1, UIKit.WRAP).y
 	var side := "below"
 	var bubble := Rect2()
 	if r.end.y + 70.0 + bh < 1000.0:
@@ -106,6 +108,10 @@ func _draw() -> void:
 	else:
 		side = "inside"
 		bubble = Rect2(clampf(r.get_center().x - bw / 2.0, 24.0, 1896.0 - bw), clampf(r.end.y - bh - 40.0, 24.0, 980.0 - bh), bw, bh)
+	# Never over the header (run strip, LP, coin wallet): a bubble that would touch one moves below it.
+	for h in shop.header_rects():
+		if bubble.intersects((h as Rect2).grow(10)):
+			bubble.position.y = (h as Rect2).end.y + 12.0
 	bubble.position.y += (1.0 - _move.value) * 20.0
 	draw_style_box(UIKit.panel(Color(Color("fff6dc"), k), 16, Color(Color("2b1a0e"), k)), bubble)
 	var d := UIKit.font("display")
@@ -114,7 +120,7 @@ func _draw() -> void:
 	var count := "%d / %d" % [index + 1, steps.size()]
 	var cw := f.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string(f, Vector2(bubble.end.x - cw - 20, bubble.position.y + 40), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Color("6b5130"), k))
-	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, 130), str(steps[index][2]), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, bh - 68), str(steps[index][2]), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 	var dirs := {"below": Vector2(0, -1), "above": Vector2(0, 1), "right": Vector2(-1, 0), "left": Vector2(1, 0)}
 	var side_y := clampf(bubble.get_center().y, r.position.y + 20.0, r.end.y - 20.0)
 	var tips := {"below": Vector2(r.get_center().x, r.end.y + 6.0), "above": Vector2(r.get_center().x, r.position.y - 6.0), "right": Vector2(r.end.x + 6.0, side_y), "left": Vector2(r.position.x - 6.0, side_y)}

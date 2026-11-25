@@ -20,9 +20,8 @@ func _draw() -> void:
 	var d := UIKit.font("display")
 	if s.shadow:
 		return
-	var lp := RouteRules.thousands(int(r.get("lp", 0))) + " LP"
-	var w := d.get_string_size(lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-	draw_string(d, Vector2(1872 - w, 74), lp, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.TEXT)
+	var lp := lp_rect()
+	draw_string(d, Vector2(lp.position.x, 74), RouteRules.thousands(int(r.get("lp", 0))) + " LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, UIKit.TEXT)
 	if not ShopRules.relic_only(r):
 		var stock := ShopRules.shop(r)
 		var favs := stock.filter(func(x): return str(x.kind) == "pack" and not x.get("sold", false) and PackFacts.favourite(str(x.id))).size()
@@ -41,6 +40,11 @@ func _draw() -> void:
 		var text := "Page %d/%d" % [s.page + 1, s.pages()]
 		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 		draw_string(d, Vector2(ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw, ShopLayout.SHELF_Y[0] - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
+
+## The header's LP readout (right of the strip).
+func lp_rect() -> Rect2:
+	var w := UIKit.font("display").get_string_size(RouteRules.thousands(int(s.run().get("lp", 0))) + " LP", HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+	return Rect2(1872 - w, 28, w, 56)
 
 ## bounty-banner.js: the Bounty List objective (a fixed deck has no deck editor to show it in).
 func _draw_bounty(box: Rect2, r: Dictionary) -> void:

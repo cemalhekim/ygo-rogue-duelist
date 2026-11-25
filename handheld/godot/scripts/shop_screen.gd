@@ -23,6 +23,7 @@ static var picked: Array = []
 static var _inventory_key := ""
 
 var counter: ShopCounter
+var chrome: ShopChrome
 var strip: RunStrip
 var items: Array[ShopItem] = []
 var buttons := {}
@@ -52,7 +53,8 @@ var _t := 0.0
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(Backdrop.new())
-	add_child(ShopChrome.new(self))
+	chrome = ShopChrome.new(self)
+	add_child(chrome)
 	strip = RunStrip.new()
 	strip.position = Vector2(48, 24)
 	strip.size = Vector2(1150, 66)
@@ -222,6 +224,10 @@ func show_item(index: int) -> void:
 				break
 	focus = {"kind": "item", "index": index}
 	_apply_focus()
+
+## The header's parts no tour bubble may cover: the run strip, the LP readout and the coin wallet.
+func header_rects() -> Array:
+	return [Rect2(strip.position, strip.size), chrome.lp_rect(), counter.balance_rect()]
 
 func _item(index: int) -> ShopItem:
 	for it in items:
