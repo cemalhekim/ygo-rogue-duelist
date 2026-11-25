@@ -11,6 +11,7 @@ extends Node
 ##                       the saves are the probe's own YGO_SAVES directory); a JSON value ({…}, […], a number) is sent
 ##                       parsed, whole numbers as integers
 ##   settings:<key>=<json>  changes a setting as the Settings window does and saves it (cmd "settings")
+##   device:<key>=<json>    sets a device preference (handheld-device.json), e.g. device:ygo-deck-stacks="1"
 ##   pixel:<off|soft|strong>  the Pixel look setting (saved in the probe's device settings), applied at once
 ##   fault:read=<text> / fault:facesave / fault:facecorrupt / fault:facehold / fault:facego / fault:nodonor  debug fault hooks for card pictures
 ##   decodes             prints how many card picture decode jobs have started (also printed at quit)
@@ -104,6 +105,10 @@ func _ready() -> void:
 		elif step.begins_with("cmd:"):
 			var parts := step.substr(4).split("=", true, 1)
 			await Game.command(parts[0], _value(parts[1]) if parts.size() > 1 else null)
+		elif step.begins_with("device:"):
+			# A device preference (handheld-device.json, e.g. device:ygo-deck-stacks="1" for Stack Duplicate Cards).
+			var dv := step.substr(7).split("=", true, 1)
+			GameSettings.set_device(dv[0], _value(dv[1]))
 		elif step.begins_with("settings:"):
 			var kv := step.substr(9).split("=", true, 1)
 			GameSettings.put(kv[0], _value(kv[1]))
