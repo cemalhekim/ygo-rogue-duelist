@@ -38,14 +38,21 @@ func _row(i: int) -> Rect2:
 	return Rect2(LIST.position + Vector2(0, i * 72.0), Vector2(LIST.size.x, 64))
 
 ## The host lists the declarable names containing the typed text (web announce-search); a reply to older text is
-## dropped.
+## dropped. The request runs in a static function holding only a weak reference, so a window freed (or a game quit)
+## while it is on its way leaves nothing pending behind.
 func _search() -> void:
 	_asked += 1
-	var asked := _asked
 	loading = true
-	var reply = await Backend.duel("announceCards", [kb.text, page * PER_PAGE, PER_PAGE])
-	if asked != _asked or not is_instance_valid(self):
+	_ask(weakref(self), kb.text, page * PER_PAGE, _asked)
+
+static func _ask(me: WeakRef, text: String, offset: int, asked: int) -> void:
+	var reply = await Backend.duel("announceCards", [text, offset, PER_PAGE])
+	var ui = me.get_ref()
+	if ui == null or not is_instance_valid(ui) or asked != ui._asked:
 		return
+	ui._got(reply)
+
+func _got(reply: Variant) -> void:
 	loading = false
 	results = reply.get("cards", []) if reply is Dictionary else []
 	total = int(reply.get("total", 0)) if reply is Dictionary else 0

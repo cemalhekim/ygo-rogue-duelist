@@ -11,12 +11,16 @@ extends RefCounted
 ##   duel:seekui=<type>  plays on with the engine's own choices until a prompt window of that type is open
 ##                       (15 card, 16 chain, 18 place, 19 position, …); seekui=16=<name>: a chain window offering
 ##                       that card; at most 300 answers
+##   duel:previewq=<kind>  layout check only: opens a question window with the worst-case texts no pool card raises
+##                       (long option list: options; rock-paper-scissors: rps); the next previewq closes it unanswered
+##                       (never press A on it)
 ##   duel:saving         plays on with the engine's own choices until the duel is over (the end overlay shows); a
 ##                       following quit drains the end-of-duel save against a host that has already left
 
-const STEPS := ["deal", "do", "seekui", "saving"]
+const STEPS := ["deal", "do", "seekui", "saving", "previewq"]
 
 var tree: SceneTree
+var _preview_ui: DuelQuestion
 
 func _init(scene_tree: SceneTree) -> void:
 	tree = scene_tree
@@ -89,6 +93,14 @@ func run(what: String) -> void:
 		var shown = screen.modals[-1] if not screen.modals.is_empty() else null
 		print("probe: seekui ", arg, " found ", found, " (", shown.get_script().get_global_name() if shown else "", ") turn ", session.snap.get("turn"))
 
+	elif what.begins_with("previewq="):
+		# A second previewq closes the open preview (it is never answered).
+		if _preview_ui != null and is_instance_valid(_preview_ui):
+			_preview_ui.close()
+			_preview_ui = null
+			await tree.create_timer(0.3).timeout
+		else:
+			await _preview(screen, arg)
 	elif what == "saving":
 		# The answer that ends the duel only returns once the result is recorded, so answers are not awaited here.
 		for i in 3000:
@@ -113,6 +125,21 @@ static func _offers(ui: DuelPromptUI, name: String) -> bool:
 		if label.begins_with("Activate · " + name) or label.begins_with("Chain · " + name):
 			return true
 	return false
+
+## A question window from a made-up prompt (never answered): the layout's worst cases on the real screen.
+func _preview(screen: DuelScreen, which: String) -> void:
+	var m := {"type": DuelActions.M_OPTION, "player": 0}
+	var labels: Array = ["1: Special Summon 1 monster from your hand, Deck or Graveyard in face-up Defense Position, but its effects are negated until the end of this turn.", "2: Add 1 Spell Card from your Deck to your hand.", "3: Inflict 800 damage to your opponent.", "4: Destroy 1 card your opponent controls."]
+	if which == "rps":
+		m = {"type": DuelActions.M_RPS, "player": 0}
+		labels = ["Rock", "Paper", "Scissors"]
+	var choices: Array = []
+	for i in labels.size():
+		choices.append({"label": labels[i], "response": {"type": 4, "index": i}})
+	var info := {"choices": choices, "notice": "Activate 1 of these effects, chosen by the card's controller as it resolves; the others are lost." if which != "rps" else ""}
+	var ui := DuelQuestion.new(screen, m, info)
+	screen.push(ui)
+	_preview_ui = ui
 
 static func _codes(text: String) -> Array:
 	var out: Array = []

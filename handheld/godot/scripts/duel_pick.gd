@@ -64,7 +64,10 @@ func label(hint: String) -> String:
 ## How far you are: "1/2" while a fixed number (above one) is asked, "2 selected" otherwise ("" before the first mark
 ## and for a one-card pick).
 func count_text() -> String:
-	if kind == DuelActions.M_SUM or kind == DuelActions.M_UNSELECT:
+	# web: a select/unselect prompt stages each card instead of marking it, so it never shows a count.
+	if kind == DuelActions.M_UNSELECT:
+		return ""
+	if kind == DuelActions.M_SUM:
 		return "%d selected" % picked.size() if not picked.is_empty() else ""
 	var lo := int(m.get("min", 1))
 	var hi := int(m.get("max", 1))
@@ -137,12 +140,18 @@ func _check_sum(indices: Array, asked: int) -> void:
 		var y := (a >> 16) if a >> 16 else x
 		low += mini(x, y)
 		high += maxi(x, y)
+	_ask_sum(weakref(self), indices, asked, "%d" % low if low == high else "%d–%d" % [low, high])
+
+## The engine's answer arrives in a static function holding only a weak reference, so a pick dropped (or a game quit)
+## while the question is on its way is not kept alive by it.
+static func _ask_sum(me: WeakRef, indices: Array, asked: int, levels: String) -> void:
 	var ok = await Backend.duel("sumValid", [indices])
-	if asked != _asked:
+	var pick: DuelPick = me.get_ref()
+	if pick == null or asked != pick._asked:
 		return
-	valid = ok == true
-	status = "Selected Levels: %s / %d%s. %s" % [str(low) if low == high else "%d–%d" % [low, high], int(m.get("amount", 0)), " or more" if m.get("select_max", false) else "", "Valid materials." if valid else "Choose a valid combination; extra unnecessary materials cannot be used."]
-	changed.emit()
+	pick.valid = ok == true
+	pick.status = "Selected Levels: %s / %d%s. %s" % [levels, int(pick.m.get("amount", 0)), " or more" if pick.m.get("select_max", false) else "", "Valid materials." if pick.valid else "Choose a valid combination; extra unnecessary materials cannot be used."]
+	pick.changed.emit()
 
 ## A sum card's value line under its tile ("Value 3", "Value 4 / 6").
 func value_text(e: Dictionary) -> String:

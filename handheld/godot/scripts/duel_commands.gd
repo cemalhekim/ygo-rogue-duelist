@@ -20,9 +20,16 @@ func your_prompt() -> void:
 		glow()
 		s._apply_focus()
 		return
+	# The chain panel is gone before an answer window opens, so their texts never overlap mid-animation.
+	for i in 20:
+		if s.fx.chain.is_empty() or s.closing:
+			break
+		await s.wait(0.03)
 	var info = await Backend.duel("promptInfo")
 	var ui := DuelPrompts.ui_for(s, s.session.pending(), info if info is Dictionary else {}, s.flow.refusals)
 	ui.answer.connect(_prompt_answer.bind(ui))
+	if not ui.dim:
+		s.fx.clear_banner()
 	s.busy = false
 	s.push(ui)
 

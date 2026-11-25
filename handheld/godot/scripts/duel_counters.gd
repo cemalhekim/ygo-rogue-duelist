@@ -35,6 +35,8 @@ func _moved() -> void:
 	if sel < _cards().size():
 		show_detail(_cards()[sel], true)
 	var list: Array = [["dpad", "Change"]]
+	if _code() > 0:
+		list.append(["x", "Inspect"])
 	if _total() == int(m.get("count", 0)):
 		list.append(["start", "Confirm counters"])
 	set_legend(list)
@@ -60,8 +62,18 @@ func pad_dir(d: Vector2i) -> void:
 	Pad.rumble(0.2, 0.05, 0.04)
 	_moved()
 
+## The focused card X inspects (cards holding counters lie face up on the field).
+func _code() -> int:
+	return int(_cards()[sel].get("code", 0)) if sel < _cards().size() else 0
+
 func pad_button(name: String) -> void:
-	if not live() or name != "start":
+	if not live():
+		return
+	if name == "x" and _code() > 0:
+		Sfx.play("open")
+		screen.push(CardDialog.new(_code()))
+		return
+	if name != "start":
 		return
 	if _total() != int(m.get("count", 0)):
 		Sfx.play("back")

@@ -51,7 +51,7 @@ func _refresh() -> void:
 	if int(_focused().get("code", 0)) > 0:
 		list.append(["x", "Inspect"])
 	if _confirmable():
-		list.append(["start", "Confirm materials" if kind == DuelActions.M_UNSELECT else "Confirm"])
+		list.append(["start", "Confirm materials" if kind == DuelActions.M_UNSELECT else ("Confirm selection · none" if pick.picked.is_empty() else "Confirm selection")])
 	if pick.can_cancel():
 		list.append(["b", "Cancel"])
 	set_legend(list)
@@ -59,7 +59,17 @@ func _refresh() -> void:
 func _confirmable() -> bool:
 	if kind == DuelActions.M_UNSELECT:
 		return pick.can_finish()
-	return pick.valid and not pick.single()
+	# A one-card pick answers on A; Start still sends the empty answer where the engine allows none (min 0, web
+	# "Confirm selection" with nothing selected).
+	return pick.valid and (not pick.single() or pick.picked.is_empty())
+
+## web promptMarkup's field selection: the status line shows only for a pick that includes your hand (a sum always,
+## its running total being the point), never for select/unselect materials or a one-card pick.
+func _status() -> String:
+	if kind == DuelActions.M_UNSELECT or (kind == DuelActions.M_CARD and pick.single()):
+		return ""
+	var from_hand := items.any(func(e): return int(e.c.get("location", 0)) == DuelSession.HAND)
+	return pick.status if from_hand or kind == DuelActions.M_SUM else ""
 
 func pad_dir(d: Vector2i) -> void:
 	if not live():
@@ -113,7 +123,7 @@ func _go(response: Dictionary) -> void:
 func _draw() -> void:
 	var title := pick.label(str(info.get("notice", "")))
 	var count := pick.count_text()
-	draw_strip(title + (" · " + count if count != "" else ""), pick.status if kind != DuelActions.M_CARD or not pick.single() else "")
+	draw_strip(title + (" · " + count if count != "" else ""), _status())
 	var rects := _rects()
 	for i in items.size():
 		var r: Rect2 = rects[i]

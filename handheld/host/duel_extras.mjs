@@ -1,10 +1,14 @@
 // Host-side helpers for the Godot client's duel (handheld/host/host.mjs): the JSON form of duel answers, and two host
 // methods that do what the web client does in its own process (mobile.js) but the Godot client cannot reach on the
 // engine object through the method allowlist.
+import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+// The web's content.cards (mobile.js iconChoices(kind, content.cards, …)), read once.
+let contentList = null;
+const contentCards = () => (contentList ??= JSON.parse(fs.readFileSync(path.join(repo, 'android/web/content.json'), 'utf8').replace(/^\uFEFF/, '')).cards);
 const web = rel => import(path.join(repo, 'android/web', rel));
 
 // mobile.js encode / decode: a duel answer keeps its BigInt values (ANNOUNCE_RACE races, …) as "123n" strings, so the
@@ -144,11 +148,11 @@ export async function promptInfo(d) {
   const known = c => !!c?.code && !!(d.handRevealed?.(0, c) || d.knownFieldCard?.(0, c) || c.controller === 0 || c.location === L.GRAVE || c.location === L.DECK || (c.location !== L.HAND && c.location !== L.DECK && c.location !== L.EXTRA && c.position & 5));
   const cards = m.type === M.SELECT_UNSELECT_CARD ? [...(m.select_cards || []), ...(m.unselect_cards || [])] : (m.selects || m.cards || []);
   const material = [M.SELECT_SUM, M.SELECT_UNSELECT_CARD, M.SELECT_TRIBUTE].includes(m.type);
-  // A Type / Attribute declaration offers the web's icon choices (type-attribute-icons.js iconChoices over the card
-  // list the web passes: the content cards, tokens left out). ANNOUNCE_CARD would list the whole card pool; the
+  // A Type / Attribute declaration offers the web's icon choices (type-attribute-icons.js iconChoices over the list
+  // the web passes: content.cards, read from the same file). ANNOUNCE_CARD would list the whole card pool; the
   // keyboard asks announceCards for the names instead.
   const declare = [M.ANNOUNCE_RACE, M.ANNOUNCE_ATTRIB].includes(m.type);
-  const icons = declare ? iconChoices(m.type === M.ANNOUNCE_RACE ? 'race' : 'attribute', [...d.cards.values()].filter(c => !(c.data?.type & 0x4000)), m.available, m.count).map(x => ({bit: x.bit, name: x.name, icon: x.icon})) : [];
+  const icons = declare ? iconChoices(m.type === M.ANNOUNCE_RACE ? 'race' : 'attribute', contentCards(), m.available, m.count).map(x => ({bit: x.bit, name: x.name, icon: x.icon})) : [];
   return {
     notice,
     context: [M.SELECT_CHAIN, M.SELECT_EFFECTYN].includes(m.type) ? promptContext(d, m) : '',
@@ -163,6 +167,8 @@ export async function promptInfo(d) {
     // The card whose effect is resolving (MobileDuel.effect), for a question that names no card of its own.
     effect: Number(d.effect?.code) || 0,
     effectPlayer: Number(d.effect?.player) || 0,
+    // The card a zone prompt places (MobileDuel.placementCode: the card you summon, set or activate).
+    placement: Number(d.placementCode) || 0,
   };
 }
 

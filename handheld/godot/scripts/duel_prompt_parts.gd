@@ -87,8 +87,13 @@ static func draw_tiles(ci: Control, tiles: Array, picked: Dictionary, first: int
 				ci.draw_string(tf, pic.position + Vector2(10, 23), str(e.badge), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UIKit.TEXT)
 			UIKit.draw_block(ci, tf, Rect2(r.position.x - 6, pic.end.y + 4, r.size.x + 12, 50), str(e.label), 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if picked.has(i):
-			ci.draw_style_box(UIKit.panel(Color(0, 0, 0, 0), 8, UIKit.GOLD), pic.grow(3))
-			ci.draw_circle(pic.position + Vector2(pic.size.x - 20, 20), 16, UIKit.GOLD)
-			ci.draw_polyline(PackedVector2Array([pic.position + Vector2(pic.size.x - 29, 20), pic.position + Vector2(pic.size.x - 22, 28), pic.position + Vector2(pic.size.x - 10, 12)]), UIKit.INK, 4.0, true)
+			var sb := StyleBoxFlat.new()
+			sb.draw_center = false
+			sb.set_corner_radius_all(4)
+			sb.set_border_width_all(5)
+			sb.border_color = DuelPromptUI.PICKED
+			ci.draw_rect(pic, Color(DuelPromptUI.PICKED, 0.22))
+			ci.draw_style_box(sb, pic)
+			DuelPromptUI.draw_badge(ci, pic)
 	if focus.size != Vector2.ZERO:
 		UIKit.draw_focus(ci, focus.grow(6), 10, t)

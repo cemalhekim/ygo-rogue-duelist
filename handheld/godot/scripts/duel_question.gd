@@ -1,24 +1,28 @@
 class_name DuelQuestion
 extends DuelPromptUI
 ## A question the engine asks you (web reactionMarkup / promptMarkup for chain windows, "Activate effect?", "Confirm
-## effect", option lists and rock-paper-scissors): a small panel beside the card concerned, never over it and never
-## dimming the board, with the web's heading, the chain context line, the effect's own text and the engine's labelled
-## choices as buttons (a decline in red). The card concerned carries a gold rim and the card panel shows it (for a
-## chain window, the card of the focused effect). Up / down move (LT/RT page a long list), A answers, B declines where
-## a decline exists, X inspects the card. The focus starts on the safe choice: "Do not chain" / "Do not activate" in a
-## chain window that can be passed, else the first choice (the web's order: Yes before No, option 1 first).
+## effect", option lists and rock-paper-scissors). It never hides a card: it lies in the prompt strip over the phase
+## row, the only band of the mat with no zone in it (the web puts its reaction controls there too). On the left the
+## web's heading with the chain context and the effect's own text; on the right the engine's labelled choices side by
+## side (a decline in red), as many as fit, the rest on further pages. The card concerned carries the selectable rim
+## and the card panel shows it (for a chain window, the card of the focused effect). Left / right move (and turn the
+## page at its end), LT/RT page, A answers, B declines where a decline exists, X inspects the card. The focus starts
+## on the safe choice: "Do not chain" / "Do not activate" in a chain window that can be passed, else the first choice
+## (the web's order: Yes before No, option 1 first).
 
-const W := 600.0
-const ROW := 64.0
-const PER_PAGE := 6
+const GAP := 10.0
+const BUTTON_H := 46.0
+const PAD := 30.0
 
 ## [{label, response, code, source}] (source: the card the choice is about, for the rim and the panel).
 var rows: Array = []
 var sel := 0
-var page := 0
-var buttons: Array[GameButton] = []
-var _lines: Array = []
-var _top := 0.0
+## Row indices per page, and each row's rect in the strip.
+var _pages: Array = []
+var _rects := {}
+var _line1 := ""
+var _line2 := ""
+var _text_w := 0.0
 
 func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> void:
 	var t := int(prompt.get("type", 0))
@@ -38,19 +42,16 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 		if coin and label.find(": ") > 0:
 			label = label.substr(label.find(": ") + 2)
 		rows.append({"label": label, "response": r, "code": int(c.get("code", 0)), "source": source})
-	super(owner, prompt, prompt_info, Vector2(W, 200), "")
-	title = _heading(t, coin)
-	for line in [str(prompt_info.get("context", "")), str(prompt_info.get("notice", ""))]:
-		if line != "" and not _lines.has(line):
-			_lines.append(line)
+	super(owner, prompt, prompt_info, Vector2(10, 10), "")
+	var context := str(prompt_info.get("context", ""))
+	_line1 = _heading(t, coin) + (" · " + context if context != "" else "")
+	_line2 = str(prompt_info.get("notice", ""))
 	_layout()
 	sel = 0
 	if t == DuelActions.M_CHAIN:
 		for i in rows.size():
 			if _is_decline(rows[i]):
 				sel = i
-	page = sel / PER_PAGE
-	_build()
 	_moved()
 
 ## web promptMarkup's names (reaction heading for chain windows).
@@ -80,27 +81,35 @@ func _decline() -> int:
 	return -1
 
 func pages() -> int:
-	return maxi(1, ceili(rows.size() / float(PER_PAGE)))
+	return maxi(1, _pages.size())
 
-## The panel's height from its text lines and rows, and its place beside the card concerned.
+func _page() -> int:
+	for p in _pages.size():
+		if (_pages[p] as Array).has(sel):
+			return p
+	return 0
+
+## The text block takes what its two lines need (at most 42 % of the strip; a longer text wraps over both lines); the choices share the rest, each as wide
+## as its label, as many to a page as fit. A label wider than the whole area wraps onto two lines in its button.
 func _layout() -> void:
 	var tf := UIKit.font("text")
-	var y := 92.0
-	for line in _lines:
-		var fs := UIKit.fit_block(tf, line, Vector2(W - 60, 64), 24, 18)
-		y += minf(64.0, tf.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, W - 60, fs, -1, UIKit.WRAP).y) + 8.0
-	_top = y + 4.0
-	var n := mini(rows.size(), PER_PAGE)
-	card.size = Vector2(W, _top + n * ROW + (40.0 if pages() > 1 else 16.0))
-	card.pivot_offset = card.size / 2.0
-	var anchor := _anchor()
-	var at := Vector2(1190 - W / 2.0, 462 - card.size.y / 2.0)
-	if anchor.size != Vector2.ZERO:
-		at.x = anchor.end.x + 24.0 if anchor.end.x + 24.0 + W <= 1910.0 else anchor.position.x - 24.0 - W
-		at.y = anchor.get_center().y - card.size.y / 2.0
-	at.x = clampf(at.x, 410.0, 1910.0 - W)
-	at.y = clampf(at.y, 70.0, 990.0 - card.size.y)
-	card.position = at
+	var need := maxf(tf.get_string_size(_line1, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+	_text_w = clampf(need + 8.0, 220.0, STRIP.size.x * 0.42)
+	var x0 := STRIP.position.x + PAD / 2.0 + _text_w + GAP
+	var room := STRIP.end.x - x0 - 64.0
+	var page: Array = []
+	var x := x0
+	for i in rows.size():
+		var w := clampf(tf.get_string_size(str(rows[i].label), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 36.0, 120.0, room)
+		if not page.is_empty() and x + w > x0 + room:
+			_pages.append(page)
+			page = []
+			x = x0
+		_rects[i] = Rect2(x, STRIP.get_center().y - BUTTON_H / 2.0, w, BUTTON_H)
+		page.append(i)
+		x += w + GAP
+	if not page.is_empty():
+		_pages.append(page)
 
 ## The card concerned: the focused effect's card in a chain window, the effect's card otherwise; for a question that
 ## names no card (a yes/no, an option list), the resolving effect's card where it lies face up on the field.
@@ -129,19 +138,6 @@ func _anchor() -> Rect2:
 	var c := _source()
 	return place_rect(c) if not c.is_empty() else Rect2()
 
-func _build() -> void:
-	for b in buttons:
-		b.queue_free()
-	buttons.clear()
-	var shown := rows.slice(page * PER_PAGE, (page + 1) * PER_PAGE)
-	for i in shown.size():
-		var b := GameButton.make(str(shown[i].label), Vector2(24, _top + i * ROW), Vector2(W - 48, ROW - 10))
-		b.font_size = 26
-		if _is_decline(shown[i]):
-			b.tint = Color("4a2630")
-		buttons.append(b)
-		card.add_child(b)
-
 func _moved() -> void:
 	var r: Dictionary = rows[sel] if sel < rows.size() else {}
 	var src := _source()
@@ -166,15 +162,10 @@ func _code() -> int:
 	var code := int(rows[sel].code) if sel < rows.size() else 0
 	return code if code > 0 else int(info.get("effect", 0))
 
-func _process(dt: float) -> void:
-	super(dt)
-	for i in buttons.size():
-		buttons[i].focused = live() and page * PER_PAGE + i == sel
-
 func pad_dir(d: Vector2i) -> void:
-	if not live() or d.y == 0:
+	if not live() or d.x == 0:
 		return
-	var to := clampi(sel + d.y, page * PER_PAGE, mini(rows.size(), (page + 1) * PER_PAGE) - 1)
+	var to := clampi(sel + d.x, 0, rows.size() - 1)
 	if to != sel:
 		sel = to
 		Sfx.play("tick")
@@ -187,7 +178,6 @@ func pad_button(name: String) -> void:
 	match name:
 		"a":
 			if sel < rows.size():
-				buttons[sel - page * PER_PAGE].punch()
 				_answer(sel)
 		"b":
 			if _decline() >= 0:
@@ -199,12 +189,10 @@ func pad_button(name: String) -> void:
 				Sfx.play("open")
 				screen.push(CardDialog.new(code))
 		"lt", "rt":
-			var next := clampi(page + (1 if name == "rt" else -1), 0, pages() - 1)
-			if next != page:
-				page = next
-				sel = page * PER_PAGE
+			var next := clampi(_page() + (1 if name == "rt" else -1), 0, pages() - 1)
+			if next != _page():
+				sel = _pages[next][0]
 				Sfx.play("tick")
-				_build()
 				_moved()
 
 func _answer(i: int) -> void:
@@ -214,21 +202,35 @@ func _answer(i: int) -> void:
 	Pad.rumble(0.35, 0.25, 0.1)
 	send(rows[i].response)
 
-## The card concerned keeps a gold rim while the question is open.
+## The strip: the text block on the left, the page's choices on the right; the card concerned keeps the rim.
 func _draw() -> void:
-	super()
 	var r := _anchor()
 	if r.size != Vector2.ZERO:
 		draw_rim(r)
-
-func draw_card(_time: float) -> void:
+	var k := clampf(_shown.value * 1.4, 0.0, 1.0)
+	draw_style_box(UIKit.panel(Color(0.02, 0.06, 0.09, 0.97 * k), 10, Color(1.0, 0.84, 0.3, 0.75 * k)), STRIP)
 	var tf := UIKit.font("text")
-	var y := 92.0
-	for line in _lines:
-		var fs := UIKit.fit_block(tf, line, Vector2(W - 60, 64), 24, 18)
-		var h := minf(64.0, tf.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, W - 60, fs, -1, UIKit.WRAP).y)
-		UIKit.draw_block(card, tf, Rect2(30, y, W - 60, h), line, 24, UIKit.GOLD if line == str(info.get("notice", "")) else UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
-		y += h + 8.0
+	var tx := STRIP.position.x + PAD / 2.0
+	if _line2 == "":
+		var fs := UIKit.fit_line(tf, _line1, _text_w, 22, 18)
+		draw_string(tf, Vector2(tx, STRIP.get_center().y + fs * 0.36), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UIKit.GOLD, k))
+	elif tf.get_string_size(_line2, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > _text_w:
+		# Too long for one line: heading and text share both lines, wrapped.
+		UIKit.draw_block(self, tf, Rect2(tx, STRIP.position.y + 3, _text_w, STRIP.size.y - 6), _line1 + ": " + _line2, 20, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	else:
+		var fs1 := UIKit.fit_line(tf, _line1, _text_w, 20, 18)
+		draw_string(tf, Vector2(tx, STRIP.position.y + 24), _line1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs1, Color(UIKit.GOLD, k))
+		var fs2 := UIKit.fit_line(tf, _line2, _text_w, 18, 18)
+		draw_string(tf, Vector2(tx, STRIP.position.y + 47), _line2, HORIZONTAL_ALIGNMENT_LEFT, _text_w, fs2, Color(UIKit.TEXT, k))
+	var df := UIKit.font("display")
+	for i in _pages[_page()] if not _pages.is_empty() else []:
+		var b: Rect2 = _rects[i]
+		var decline := _is_decline(rows[i])
+		draw_style_box(UIKit.panel(Color("4a2630") if decline else UIKit.PANEL_HI, 8, Color(1, 1, 1, 0.18 * k)), b)
+		UIKit.draw_block(self, df, b.grow_individual(-10, -2, -10, -2), str(rows[i].label), 22, Color(UIKit.TEXT, k), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		if i == sel and live():
+			UIKit.draw_focus(self, b, 8.0, _t)
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(tf, Vector2(W - 30 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, card.size.y - 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.MUTED)
+		var text := "%d/%d" % [_page() + 1, pages()]
+		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_string(tf, Vector2(STRIP.end.x - 14 - w, STRIP.get_center().y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UIKit.MUTED, k))

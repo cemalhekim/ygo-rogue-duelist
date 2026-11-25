@@ -42,7 +42,11 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 	var here := owner.focus.current()
 	var at: Vector2 = (here.rect as Rect2).get_center() if not here.is_empty() else DuelBoard.zone_rect(0, DuelSession.MZONE, 2).get_center()
 	sel = maxi(0, FocusNav.closest(zones.map(func(z): return z.rect), at))
-	show_effect()
+	# The card panel shows the card being placed (web placementCode), else the card whose effect asks.
+	if int(prompt_info.get("placement", 0)) > 0 and kind == DuelActions.M_PLACE:
+		owner.detail.show_card({"code": int(prompt_info.placement), "live": {}})
+	else:
+		show_effect()
 	_refresh()
 
 ## web placePromptMarkup: the line names the kind of zone asked for.

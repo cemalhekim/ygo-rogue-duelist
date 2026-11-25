@@ -17,6 +17,9 @@ const FILES := {
 const VOLUME := {"tick": -14.0, "press": -8.0, "open": -6.0, "back": -12.0, "rare-shimmer": -9.0, "card-reveal": -7.0, "pack-rustle": -6.0, "pack-rare": -6.0, "diceroll": -14.0, "specialsummon": -10.0, "nextturn": -10.0, "slot-tick": -12.0}
 
 var _logging := false
+## Set once the game is quitting: a sound asked for after release() (a dialog opened while the duel drains) would hold
+## a playback again and leak it at exit.
+var _released := false
 
 func _ready() -> void:
 	_logging = OS.get_environment("YGO_PROBE") != ""
@@ -45,9 +48,13 @@ func play_asset(path: String, volume_db: float = -2.0) -> void:
 	play(path, volume_db)
 
 func play(name: String, volume_db: float = INF) -> void:
-	# Probe runs are muted; the log shows what would have played.
+	if _released:
+		return
+	# Probe runs are silent (user, 2026-11-24): the log shows what would have played and nothing is played. Under the
+	# Dummy audio driver a playback still held at exit was never freed (the once-seen ObjectDB leak at quit).
 	if _logging:
 		print("sfx: ", name)
+		return
 	if not _streams.has(name):
 		_streams[name] = _load(name)
 	var stream: AudioStream = _streams[name]
@@ -73,6 +80,7 @@ func _exit_tree() -> void:
 	release()
 
 func release() -> void:
+	_released = true
 	for p in _players:
 		p.stop()
 		p.stream = null

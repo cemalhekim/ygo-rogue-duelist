@@ -149,7 +149,11 @@ func draw_card(_time: float) -> void:
 		var i := page * per_page() + slot
 		var r: Rect2 = rects[slot]
 		var e: Dictionary = values[i]
-		card.draw_style_box(UIKit.panel(UIKit.PANEL_HI if picked.has(i) else UIKit.PANEL, 12, UIKit.GOLD if picked.has(i) else Color(1, 1, 1, 0.14)), r)
+		var frame := UIKit.panel(UIKit.PANEL_HI if picked.has(i) else UIKit.PANEL, 12, Color(1, 1, 1, 0.14))
+		if picked.has(i):
+			frame.set_border_width_all(4)
+			frame.border_color = DuelPromptUI.PICKED
+		card.draw_style_box(frame, r)
 		if str(e.icon) != "":
 			if not _textures.has(e.icon):
 				_textures[e.icon] = Backend.texture(str(e.icon))
@@ -160,8 +164,7 @@ func draw_card(_time: float) -> void:
 		else:
 			UIKit.draw_block(card, UIKit.font("display"), r.grow(-12), str(e.label), 40, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if picked.has(i):
-			card.draw_circle(r.position + Vector2(r.size.x - 20, 20), 15, UIKit.GOLD)
-			card.draw_polyline(PackedVector2Array([r.position + Vector2(r.size.x - 28, 20), r.position + Vector2(r.size.x - 21, 27), r.position + Vector2(r.size.x - 10, 13)]), UIKit.INK, 4.0, true)
+			DuelPromptUI.draw_badge(card, r)
 		if slot == sel and live():
 			UIKit.draw_focus(card, r, 12.0, _t)
 	if pages() > 1:

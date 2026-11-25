@@ -10,7 +10,10 @@ signal answer(response: Dictionary)
 
 ## The strip over the phase row, from the mat's first column to its last.
 const STRIP := Rect2(574, 434, 1232, 56)
-const RIM := Color("fff4b8")
+## Gold is the focus frame's alone (controller ruling): a legal choice carries a cyan-white rim (the web's .selectable
+## glow in another hue), a chosen one a green check and a green inner border.
+const RIM := Color("8ff3ff")
+const PICKED := Color("5fe08c")
 
 var screen: DuelScreen
 var m: Dictionary
@@ -128,25 +131,30 @@ func draw_rim(r: Rect2) -> void:
 	rim.border_color = RIM
 	draw_style_box(rim, r.grow(2.0))
 
-## The picked mark: a gold veil, a gold frame and a check in the corner (a number instead of the check when given).
+## The picked mark: a green veil, a green border inside the card and a green check (or number) in its corner, so it
+## reads at a glance under the gold focus frame outside the card.
 func draw_picked(r: Rect2, number: int = 0) -> void:
-	# web .target-picked: a gold outline inside the card (outline-offset -4px), so the focus frame outside stays clear.
-	draw_rect(r, Color(1.0, 0.85, 0.39, 0.18))
+	draw_rect(r, Color(PICKED, 0.22))
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(4)
-	sb.set_border_width_all(4)
-	sb.border_color = Color("ffda64")
+	sb.set_border_width_all(5)
+	sb.border_color = PICKED
 	draw_style_box(sb, r)
+	draw_badge(self, r, number)
+
+## The green check badge (a number for an ordered pick) in a rect's top right corner.
+static func draw_badge(ci: CanvasItem, r: Rect2, number: int = 0) -> void:
 	var c := r.position + Vector2(r.size.x - 20, 20)
-	draw_circle(c, 17, UIKit.GOLD)
+	ci.draw_circle(c, 18, Color(0.02, 0.1, 0.06))
+	ci.draw_circle(c, 15, PICKED)
 	if number > 0:
 		var f := UIKit.font("display")
 		var t := str(number)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		draw_string(f, c + Vector2(-w / 2.0, 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UIKit.INK)
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		ci.draw_string(f, c + Vector2(-w / 2.0, 8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UIKit.INK)
 	else:
-		draw_polyline(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(-2, 8), c + Vector2(10, -8)]), UIKit.INK, 4.0, true)
+		ci.draw_polyline(PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(9, -7)]), UIKit.INK, 4.0, true)
 
 ## Prompt windows that keep the board in view draw no card panel of their own unless they lay one out.
 func _draw_card_frame() -> void:

@@ -73,7 +73,7 @@ func _refresh() -> void:
 	if pages() > 1:
 		list.append([["lt", "rt"], "Page"])
 	if _confirmable():
-		list.append(["start", "Confirm materials" if kind == DuelActions.M_UNSELECT else "Confirm"])
+		list.append(["start", "Confirm materials" if kind == DuelActions.M_UNSELECT else ("Confirm selection · none" if pick.picked.is_empty() else "Confirm selection")])
 	if pick.can_cancel():
 		list.append(["b", "Cancel"])
 	set_legend(list)
@@ -81,7 +81,9 @@ func _refresh() -> void:
 func _confirmable() -> bool:
 	if kind == DuelActions.M_UNSELECT:
 		return pick.can_finish()
-	return pick.valid and not pick.single()
+	# A one-card pick answers on A; Start still sends the empty answer where the engine allows none (min 0, web
+	# "Confirm selection" with nothing selected).
+	return pick.valid and (not pick.single() or pick.picked.is_empty())
 
 func pad_dir(d: Vector2i) -> void:
 	if not live():

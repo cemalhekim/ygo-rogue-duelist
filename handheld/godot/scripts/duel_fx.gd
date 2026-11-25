@@ -43,6 +43,10 @@ func show_chain(code: int, link: int, text: String, stage: String) -> void:
 	chain = {"code": code, "link": link, "text": text, "stage": stage, "tex": Backend.texture(Game.card_image(code)) if code > 0 else null}
 	_chain_in.target = 1.0
 
+## A prompt takes the strip over the phase row: a banner still showing there goes at once.
+func clear_banner() -> void:
+	_banner = {}
+
 ## web retireChainPanel.
 func retire_chain() -> void:
 	_chain_in.target = 0.0

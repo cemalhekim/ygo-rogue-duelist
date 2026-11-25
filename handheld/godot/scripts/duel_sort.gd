@@ -35,7 +35,11 @@ func _moved() -> void:
 	var c: Dictionary = _cards()[order[sel]] if sel < order.size() else {}
 	if int(c.get("code", 0)) > 0:
 		screen.detail.show_card({"code": int(c.code), "live": {}})
-	set_legend([["a", "Put down" if held else "Pick up"], ["x", "Inspect"], ["start", "Confirm order"]])
+	var list: Array = [["a", "Put down" if held else "Pick up"]]
+	if int(c.get("code", 0)) > 0:
+		list.append(["x", "Inspect"])
+	list.append(["start", "Confirm order"])
+	set_legend(list)
 
 func pad_dir(d: Vector2i) -> void:
 	if not live() or d.x == 0:
