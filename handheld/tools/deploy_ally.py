@@ -1,6 +1,6 @@
 """Installs or updates the Windows build (staged by build_windows.py) on the ROG Ally over SSH.
 
-    python3 handheld/tools/deploy_ally.py [--staging DIR] [--host cemal@100.92.201.75] [--verify] [--dry-run]
+    python3 handheld/tools/deploy_ally.py [--staging DIR] [--host user@ally] [--verify] [--dry-run]
 
 Sends only what is new or changed: the Ally's file sizes are compared with the build manifest, and a file is taken as
 current when the manifest the Ally kept from the last deploy has the same SHA-256 for it. The first deploy (no manifest
@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -24,7 +25,7 @@ import time
 from pathlib import Path
 
 DEFAULT_STAGING = Path.home() / 'Workspace/Personal/_build/ygo-handheld-win'
-DEFAULT_HOST = 'cemal@100.92.201.75'
+DEFAULT_HOST = os.environ.get('YGO_ALLY_HOST', '')  # user@host of the device
 ROOT = r'C:\Games\YGO Handheld'
 SHORTCUT = 'YGO Rogue Duelist'
 OLD_SHORTCUT = 'YGO Rogue Duelist (Handheld)'  # created by earlier deploys; removed now
@@ -169,7 +170,8 @@ foreach($dir in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFol
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--staging', type=Path, default=DEFAULT_STAGING)
-    ap.add_argument('--host', default=DEFAULT_HOST)
+    ap.add_argument('--host', default=DEFAULT_HOST, required=not DEFAULT_HOST,
+                    help='SSH target, user@host (default: $YGO_ALLY_HOST)')
     ap.add_argument('--verify', action='store_true', help='hash every file on the Ally instead of trusting its manifest')
     ap.add_argument('--dry-run', action='store_true', help='only print what would be sent')
     args = ap.parse_args()

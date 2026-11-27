@@ -91,7 +91,7 @@ the manifest and sends only new or changed files (one tar.gz over scp, unpacked 
 the Ally's `manifest.json` is replaced); files of the previous build that are gone are removed, nothing else is deleted.
 The first deploy and `--verify` hash every file on the Ally instead of trusting its manifest, so files copied there by
 other means are not sent again. `--dry-run` only lists what would be sent. It refuses to run while the game is open, and
-keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist". SSH target: `--host cemal@100.92.201.75`.
+keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist". SSH target: `--host user@ally` or `YGO_ALLY_HOST`.
 
 The game starts full screen (project setting), uses the Ally's controller through Windows (XInput) and plays sound
 through the default audio driver (WASAPI). The exe carries the game's icon and version (export preset, written by
@@ -146,7 +146,7 @@ It refuses while any Hydra process runs, copies `%APPDATA%\hydralauncher\hydra-d
 in the `games` and `gameShopAssets` sublevels with the bundled Node and classic-level (`tools\hydra\add-entry.mjs`,
 dependencies pinned by `handheld/tools/ally/hydra/package-lock.json`, installed with `npm ci`), and prints it as read
 back. Running it again corrects the same entry (play time kept). Over SSH from the Mac:
-`ssh cemal@100.92.201.75 "powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1"`.
+`ssh user@ally "powershell -ExecutionPolicy Bypass -File C:\Tools\ygo-handheld-hydra-entry.ps1"`.
 
 - `-Show [-Keys custom:<id>,…]` prints only the named records of those two sublevels (default: this entry); schema
   checks are done this way on the device, never by copying the database elsewhere (it holds account data).
