@@ -31,7 +31,8 @@ def reroll(run,rng=random):
  offer=run.get('cursed_offer')
  if not offer or offer['rerolls_left']<=0:raise ValueError('No shadow-relic reroll remains.')
  eligible=[k for k in approved() if k in ARTIFACTS and ar.eligible(run,k) and k not in run.get('artifacts',[]) and k not in offer['options']]
- count=min(len(offer['options']),3) if offer.get('picked') else 3
+ # A full fresh set of 3, also on a Champion Trophy second pick that shows only the 2 relics left over (user, 2026-11-25).
+ count=3
  if len(eligible)<count:raise ValueError('There are not enough different shadow relics to reroll.')
  offer['options']=archetype_relics.sample(eligible,count,run,rng);offer['rerolls_left']-=1
 
@@ -44,6 +45,8 @@ def choose(run,key,rng=random):
  if not offer.get('picked'):offer['extra_picks']=max(ar.copies(run,'champion_trophy'),int(ar.has(run,'champion_trophy')))
  else:offer['extra_picks']-=1
  run['artifacts'].append(key);run.setdefault('cursed_artifacts',[]).append(key)
+ # Singleton Pact takes effect at once: extra copies leave the Deck (they stay owned).
+ if key=='cursed_singleton_pact':ar.trim_to_copy_limit(run)
  import relic_fusions
  relic_fusions.fuse(run)
  ar.reconcile_turn_order(run)
@@ -58,9 +61,10 @@ def finish(run,rng=random):
  campaign.restock(run,rng)
 
 def skip(run,rng=random):
- """Champion Trophy extra picks are optional; the first pick never is."""
+ """Champion Trophy extra picks are optional; the first pick never is, except in Easy mode (easy_mode.py)."""
  offer=run.get('cursed_offer')
- if not offer or not offer.get('picked'):raise ValueError('Choose a shadow relic before continuing to the shop.')
+ import easy_mode
+ if not offer or not (offer.get('picked') or easy_mode.active(run)):raise ValueError('Choose a shadow relic before continuing to the shop.')
  finish(run,rng)
 
 def require_choice(run):

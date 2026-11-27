@@ -15,17 +15,52 @@ def effect(kind,amount,attribute=''):
  from relic_fusions import effect as fused_effect
  result=fused_effect(kind)
  if result is not None:return result
- if kind=='loyalty':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_CHANGE_CONTROL) e:SetTargetRange(LOCATION_MZONE,0) Duel.RegisterEffect(e,0) end'''
+ # Face-down monsters too (Discord 2026-11-24: a Tag opponent's Change of Heart took a face-down monster; field effects skip
+ # Set cards without EFFECT_FLAG_SET_AVAILABLE). Player 0 is the whole team in Tag, so both partners' monsters are covered.
+ # Only monsters you own: a monster you took (Enemy Controller, Change of Heart) still goes back (flag 3080f92a, 2026-11-26).
+ if kind=='loyalty':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_CHANGE_CONTROL) e:SetProperty(EFFECT_FLAG_SET_AVAILABLE) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:GetOwner()==e:GetHandlerPlayer() end) Duel.RegisterEffect(e,0) end'''
  if kind=='this_life_mine':return '''do local used=false local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PAY_LPCOST)
 e:SetCondition(function(e,tp,eg,ep,ev) return not used and ep==0 and ev>0 end)
 e:SetOperation(function(e,tp,eg,ep,ev) if used then return end used=true Duel.Recover(0,ev,REASON_EFFECT) end)
 Duel.RegisterEffect(e,0) end'''
+ # Ra support (user, 2026-11-25). Sun's Judgment: every LP payment of yours, by any card (Ra's, Toon World's, Archfiends').
+ if kind=='sun_judgment':return '''do local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PAY_LPCOST)
+e:SetCondition(function(e,tp,eg,ep,ev) return ep==0 and ev>=2 end)
+e:SetOperation(function(e,tp,eg,ep,ev) Duel.Damage(1,ev//2,REASON_EFFECT) end)
+Duel.RegisterEffect(e,0) end'''
+ if kind=='desert_sunlight':
+  from approved_relic_effects import phase
+  divine='function(c) return c:IsFaceup() and c:IsRace(RACE_DIVINE) end'
+  return phase('STANDBY',f'Duel.Recover(0,{amount}*Duel.GetMatchingGroupCount({divine},0,LOCATION_MZONE,0,nil),REASON_EFFECT)',
+               f'Duel.IsExistingMatchingCard({divine},0,LOCATION_MZONE,0,1,nil)')
+ # Seal of the Sun: each Divine-Beast Summoned to your field (Normal, Tribute, Flip or Special) holds until your next Standby
+ # Phase ends, so it survives the opponent's turn. Summoned during your own Standby Phase, it lasts to the next one.
+ if kind=='seal_of_the_sun':return '''do local function seal(e,tp,eg)
+ for c in eg:Filter(function(c) return c:IsControler(0) and c:IsRace(RACE_DIVINE) end,nil):Iter() do
+  local own=Duel.GetTurnPlayer()==0 and Duel.GetCurrentPhase()==PHASE_STANDBY
+  local e1=Effect.CreateEffect(c) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetProperty(EFFECT_FLAG_SINGLE_RANGE|EFFECT_FLAG_CANNOT_DISABLE)
+  e1:SetRange(LOCATION_MZONE) e1:SetCode(EFFECT_INDESTRUCTABLE_EFFECT) e1:SetValue(1)
+  e1:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_STANDBY|RESET_SELF_TURN,own and 2 or 1) c:RegisterEffect(e1)
+ end end
+ for _,code in ipairs({EVENT_SUMMON_SUCCESS,EVENT_SPSUMMON_SUCCESS,EVENT_FLIP_SUMMON_SUCCESS}) do
+  local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(code) e:SetOperation(seal) Duel.RegisterEffect(e,0)
+ end end'''
+ # A Spell or Trap Card's activation is negated as an activation: negating only the effect still let Snatch Steal equip
+ # and take the monster (Discord, 2026-11-25). Since 2026-11-25 (user) it also destroys the card that activated it, so a
+ # monster effect or a card that stays on the field is dealt with too ("negate that effect, and if you do, destroy that card").
  if kind=='boss_monster':return '''do local used=false local e=Effect.GlobalEffect()
 e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_CHAINING)
 e:SetCondition(function(e,tp,eg,ep,ev,re) if used or ep~=1 or not re or not re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) then return false end
  local g=Duel.GetChainInfo(ev,CHAININFO_TARGET_CARDS) return g and g:IsExists(function(c) return c:IsControler(0) and c:IsMonster() and c:IsLevelAbove(7) end,1,nil) end)
-e:SetOperation(function(e,tp,eg,ep,ev) if not used then used=true Duel.NegateEffect(ev) end end)
+e:SetOperation(function(e,tp,eg,ep,ev,re) if used then return end used=true
+ local rc=re:GetHandler() local loc=Duel.GetChainInfo(ev,CHAININFO_TRIGGERING_LOCATION) local activation=re:IsHasType(EFFECT_TYPE_ACTIVATE)
+ -- NegateEffect returns nothing in this core, so whether it can work is checked first.
+ local negatable=activation and Duel.IsChainNegatable(ev) or not activation and Duel.IsChainDisablable(ev)
+ local negated if activation then negated=Duel.NegateActivation(ev) else negated=Duel.NegateEffect(ev) end
+ -- The card is destroyed while it is still where it activated (field or hand).
+ if negatable and negated~=false and rc and (rc:IsRelateToEffect(re) or loc and loc&(LOCATION_ONFIELD|LOCATION_HAND)~=0 and rc:IsLocation(loc)) then Duel.Destroy(rc,REASON_EFFECT) end end)
 Duel.RegisterEffect(e,0) end'''
  if kind=='swap_base_ad':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_SWAP_BASE_AD)
 e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE) Duel.RegisterEffect(e,0) end'''
@@ -181,6 +216,9 @@ e:SetTarget(function(e,c) return c:IsMonster() and c:IsSetCard({SET_SPHINX}) end
  # Toon Premiere: a Toon World from the Deck goes face-up into the Spell & Trap Zone, so no 1000 LP is paid (no activation).
  if kind=='starting_toon_world':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
 e:SetOperation(function(e) e:Reset() local tc=Duel.GetFirstMatchingCard(Card.IsCode,0,LOCATION_DECK,0,nil,15259703) if tc and Duel.GetLocationCount(0,LOCATION_SZONE)>0 then --[[relic-hint]] Duel.MoveToField(tc,0,0,LOCATION_SZONE,POS_FACEUP,true) end end) Duel.RegisterEffect(e,0) end'''
+ # Final Message (fused Destiny Hourglass + Sealed Fate, user 2026-11-24): Destiny Board from the Deck at the start of the Duel.
+ if kind=='starting_destiny_board':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() local tc=Duel.GetFirstMatchingCard(Card.IsCode,0,LOCATION_DECK,0,nil,94212438) if tc and Duel.GetLocationCount(0,LOCATION_SZONE)>0 then --[[relic-hint]] Duel.MoveToField(tc,0,0,LOCATION_SZONE,POS_FACEUP,true) end end) Duel.RegisterEffect(e,0) end'''
  # Sealed Fate: Destiny Board (94212438) and Spirit Message "I"/"N"/"A"/"L" in our Spell & Trap Zone, face-up or Set.
  if kind=='destiny_untargetable':return '''do local t=Effect.GlobalEffect() t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET) t:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
 t:SetTargetRange(LOCATION_SZONE,0) t:SetTarget(function(e,c) return c:IsCode(94212438,31893528,67287533,94772232,30170981) end) t:SetValue(1) Duel.RegisterEffect(t,0) end'''
@@ -210,7 +248,8 @@ e:SetOperation(function(e) e:Reset() if Duel.IsExistingMatchingCard(Card.IsCode,
   return '\n'.join(f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode({code}) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue({bonus}) Duel.RegisterEffect(e,0) end''' for code in ('EFFECT_UPDATE_ATTACK','EFFECT_UPDATE_DEFENSE'))
  if kind in ('backrow_atk','banished_atk'):
   location='LOCATION_ONFIELD' if kind=='backrow_atk' else 'LOCATION_REMOVED'
-  check='c:IsFaceup() and c:IsSpellTrap()' if kind=='backrow_atk' else 'c:IsFaceup() and c:IsMonster()'
+  # Exile Standard counts every banished monster, face-up or face-down (user, 2026-11-25).
+  check='c:IsFaceup() and c:IsSpellTrap()' if kind=='backrow_atk' else 'c:IsMonster()'
   return f'''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetValue(function() return {amount}*Duel.GetMatchingGroupCount(function(c) return {check} end,0,{location},{location},nil) end) Duel.RegisterEffect(e,0) end'''
  if kind=='hand_level':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY) e:SetCountLimit(1)
 e:SetCondition(function() return Duel.GetTurnPlayer()==0 end)
@@ -242,9 +281,11 @@ local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANN
  # Only an activated card effect counts: relic and curse damage comes from continuous global effects.
  if kind=='first_effect_damage':return '''do local last=-1 local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_DAMAGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0)
 e:SetValue(function(e,re,val,r) if val>0 and (r&REASON_EFFECT)~=0 and re and re:IsActivated() and last~=Duel.GetTurnCount() then last=Duel.GetTurnCount() return 0 end return val end) Duel.RegisterEffect(e,0) end'''
- if kind=='hot_deck':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_DRAW)
-e:SetCondition(function(e,tp,eg,ep,ev) return ep==1 and ev>0 and Duel.GetTurnCount()>0 end)
-e:SetOperation(function(e,tp,eg,ep,ev) Duel.DiscardDeck(1,ev,REASON_EFFECT) end) Duel.RegisterEffect(e,0) end'''
+ # A draw caused by its own mill (the opponent's Parting Gift) re-entered it with no count: "effect went wrong" (flag
+ # da667c60, 2026-11-26). That nested draw is not milled.
+ if kind=='hot_deck':return '''do local busy=false local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_DRAW)
+e:SetCondition(function(e,tp,eg,ep,ev) return not busy and ep==1 and (ev or 0)>0 and Duel.GetTurnCount()>0 end)
+e:SetOperation(function(e,tp,eg,ep,ev) busy=true Duel.DiscardDeck(1,ev,REASON_EFFECT) busy=false end) Duel.RegisterEffect(e,0) end'''
  if kind=='token_defender':return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_END) e:SetCountLimit(1)
 e:SetCondition(function() return Duel.GetTurnPlayer()==0 and Duel.GetFieldGroupCount(0,LOCATION_MZONE,0)==0 and Duel.GetLocationCount(0,LOCATION_MZONE)>0 end)
 e:SetOperation(function() Duel.SpecialSummon(Duel.CreateToken(0,60764582),0,0,0,false,false,POS_FACEUP_DEFENSE) end) Duel.RegisterEffect(e,0) end'''

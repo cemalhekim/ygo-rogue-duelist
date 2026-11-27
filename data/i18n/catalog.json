@@ -15175,7 +15175,7 @@
  },
  {
   "group": "relic",
-  "en": "Monsters you control gain 50 ATK for each face-up banished monster belonging to either player.",
+  "en": "Monsters you control gain 50 ATK for each banished monster belonging to either player.",
   "kind": "exact",
   "ctx": "relic effect (exile_standard)"
  },
@@ -15235,7 +15235,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per Duel, negate the first opponent's effect that targets a Level 7 or higher monster you control.",
+  "en": "Once per Duel, when your opponent activates a card or effect that targets a Level 7 or higher monster you control: Negate that effect, and if you do, destroy that card.",
   "kind": "exact",
   "ctx": "relic effect (boss_monster)"
  },
@@ -26374,5 +26374,545 @@
   "en": "Insect monsters you control gain 800 ATK/DEF. Once per turn, during your Standby Phase, if you control a face-up Insect monster: Special Summon 1 \"Moth Token\" whose ATK/DEF are equal to the combined ATK/DEF of all face-up Insect monsters you control.",
   "kind": "exact",
   "ctx": "relic effect (insect_swarm)"
+ },
+ {
+  "group": "relic",
+  "en": "Every shop and reroll offers one additional random card from this pool: Destiny Board, Spirit Messages, or Final Countdown. When acquired, add 1 random card from this pool to your card pool. \"Destiny Board\" and \"Spirit Message\" cards your card pool is missing come first.",
+  "kind": "exact",
+  "ctx": "relic effect (destiny_hourglass)"
+ },
+ {
+  "group": "relic",
+  "en": "Final Message",
+  "kind": "exact",
+  "ctx": "relic name (final_message)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, place 1 \"Destiny Board\" from your Deck face-up in your Spell & Trap Zone. \"Destiny Board\" and \"Spirit Message\" cards you control cannot be targeted or destroyed by card effects.",
+  "kind": "exact",
+  "ctx": "relic effect (final_message)"
+ },
+ {
+  "group": "relic",
+  "en": "Photosynthesis",
+  "kind": "exact",
+  "ctx": "relic name (photosynthesis)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your Standby Phase: Gain 300 LP for each face-up Plant monster you control.",
+  "kind": "exact",
+  "ctx": "relic effect (photosynthesis)"
+ },
+ {
+  "group": "relic",
+  "en": "Spring Growth",
+  "kind": "exact",
+  "ctx": "relic name (spring_growth)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your Standby Phase: Each face-up Plant monster you control gains 200 ATK.",
+  "kind": "exact",
+  "ctx": "relic effect (spring_growth)"
+ },
+ {
+  "group": "relic",
+  "en": "Pollinator",
+  "kind": "exact",
+  "ctx": "relic name (pollinator)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your End Phase, if you control a face-up Plant monster: Special Summon 1 \"Moth Token\" (Insect/EARTH/Level 1/ATK 300/DEF 300) in Defense Position.",
+  "kind": "exact",
+  "ctx": "relic effect (pollinator)"
+ },
+ {
+  "group": "relic",
+  "en": "Eternal Garden",
+  "kind": "exact",
+  "ctx": "relic name (eternal_garden)"
+ },
+ {
+  "group": "relic",
+  "en": "Plant monsters you control gain 800 ATK. Each time a face-up Plant monster you control is destroyed: Gain LP equal to the ATK it had on the field, then Special Summon 1 \"Dandelion Token\" (Plant/EARTH/Level 3/ATK 1000/DEF 1000).",
+  "kind": "exact",
+  "ctx": "relic effect (eternal_garden)"
+ },
+ {
+  "group": "character",
+  "en": "Overgrown Garden",
+  "kind": "exact",
+  "ctx": "variant title of Weevil Underwood"
+ },
+ {
+  "group": "ui",
+  "en": "Genetic Override",
+  "kind": "exact",
+  "ctx": "relic_fusions.py"
+ },
+ {
+  "group": "ui",
+  "en": "All your monsters are treated as having every Type and Attribute. Monsters you control gain 300 ATK for each monster on the field. At the start of each Duel, select 1 Type and 1 Attribute. All of your opponent's monsters everywhere become the selected Type and Attribute.",
+  "kind": "exact",
+  "ctx": "relic_fusions.py"
+ },
+ {
+  "group": "ui",
+  "en": "Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.",
+  "kind": "exact",
+  "ctx": "android/web/mobile.js persist"
+ },
+ {
+  "group": "relic",
+  "en": "Sun's Judgment",
+  "kind": "exact",
+  "ctx": "relic name (sun_judgment)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you pay LP for an effect, inflict damage to your opponent equal to half the LP you paid (rounded down).",
+  "kind": "exact",
+  "ctx": "relic effect (sun_judgment)"
+ },
+ {
+  "group": "relic",
+  "en": "Desert Sunlight",
+  "kind": "exact",
+  "ctx": "relic name (desert_sunlight)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, during your Standby Phase, if you control a face-up Divine-Beast monster: Gain 1,000 LP for each face-up Divine-Beast monster you control.",
+  "kind": "exact",
+  "ctx": "relic effect (desert_sunlight)"
+ },
+ {
+  "group": "relic",
+  "en": "Seal of the Sun",
+  "kind": "exact",
+  "ctx": "relic name (seal_of_the_sun)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time a Divine-Beast monster is Summoned to your field, it cannot be destroyed by card effects until the end of your next Standby Phase.",
+  "kind": "exact",
+  "ctx": "relic effect (seal_of_the_sun)"
+ },
+ {
+  "group": "ui",
+  "en": "Most played",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Toughest",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Easiest",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "A–Z",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Against each duelist",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "{0} duels",
+  "kind": "pattern",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "relic",
+  "en": "Sun God's Ascension",
+  "kind": "exact",
+  "ctx": "relic name (sun_gods_ascension)"
+ },
+ {
+  "group": "relic",
+  "en": "Divine-Beast monsters you control gain 1,500 ATK and cannot be destroyed by card effects. Once per turn, during your Standby Phase, if you control a face-up Divine-Beast monster: Gain 1,000 LP for each face-up Divine-Beast monster you control.",
+  "kind": "exact",
+  "ctx": "relic effect (sun_gods_ascension)"
+ },
+ {
+  "group": "relic",
+  "en": "Solar Covenant",
+  "kind": "exact",
+  "ctx": "relic name (solar_covenant)"
+ },
+ {
+  "group": "ui",
+  "en": "Best win rate",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Lowest win rate",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Run win rate",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "By Challenge Level",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "Toughest CPUs",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "All CPU records",
+  "kind": "exact",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "ui",
+  "en": "{0} runs",
+  "kind": "pattern",
+  "ctx": "mobile.js"
+ },
+ {
+  "group": "relic",
+  "en": "Sanctuary Hymn",
+  "kind": "exact",
+  "ctx": "relic name (sanctuary_hymn)"
+ },
+ {
+  "group": "relic",
+  "en": "While \"The Sanctuary in the Sky\" is face-up on the field, each time you gain LP by the effect of a Fairy monster, inflict damage to your opponent equal to the LP you gained.",
+  "kind": "exact",
+  "ctx": "relic effect (sanctuary_hymn)"
+ },
+ {
+  "group": "relic",
+  "en": "Parasite Infestation",
+  "kind": "exact",
+  "ctx": "relic name (parasite_infestation)"
+ },
+ {
+  "group": "relic",
+  "en": "At the start of each Duel, shuffle 1 \"Parasite Paracide\" from outside the Duel into your opponent's Deck face-up.",
+  "kind": "exact",
+  "ctx": "relic effect (parasite_infestation)"
+ },
+ {
+  "group": "relic",
+  "en": "Scorching Strikes",
+  "kind": "exact",
+  "ctx": "shadow relic name (cursed_scorching_strikes)"
+ },
+ {
+  "group": "relic",
+  "en": "Battle damage your opponent would take is inflicted as effect damage instead. Halve that damage (rounded down).",
+  "kind": "exact",
+  "ctx": "shadow relic effect (cursed_scorching_strikes)"
+ },
+ {
+  "group": "relic",
+  "en": "Each time you pay LP for an effect, inflict damage to your opponent equal to half the LP you paid (rounded down), then gain LP equal to half the LP you paid (rounded down). The first time you pay LP each Duel, gain LP equal to all the LP you paid instead.",
+  "kind": "exact",
+  "ctx": "relic effect (solar_covenant)"
+ },
+ {
+  "group": "python",
+  "en": "Piercing and direct attacks",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Staple Spells",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Staple Monsters",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "LV monsters",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Deck searchers",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Blue-Eyes cards",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Ninja cards",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "python",
+  "en": "Ojama cards",
+  "kind": "exact",
+  "ctx": "shop_rewards.py"
+ },
+ {
+  "group": "character",
+  "en": "Zera's Sanctuary",
+  "kind": "exact",
+  "ctx": "variant title of Serenity Wheeler"
+ },
+ {
+  "group": "relic",
+  "en": "Herald of Heaven",
+  "kind": "exact",
+  "ctx": "relic name (herald_of_heaven)"
+ },
+ {
+  "group": "relic",
+  "en": "Once per Duel, while \"The Sanctuary in the Sky\" is face-up on the field: You can Tribute 1 Fairy monster; Special Summon 1 Level 7 or higher Fairy monster from your hand or Deck, ignoring its Summoning conditions.",
+  "kind": "exact",
+  "ctx": "relic effect (herald_of_heaven)"
+ },
+ {
+  "group": "character",
+  "en": "Pharaoh's Magic",
+  "kind": "exact",
+  "ctx": "main loadout title of character 0"
+ },
+ {
+  "group": "character",
+  "en": "White Lightning Destruction",
+  "kind": "exact",
+  "ctx": "main loadout title of character 1"
+ },
+ {
+  "group": "character",
+  "en": "Brooklyn Bladers",
+  "kind": "exact",
+  "ctx": "main loadout title of character 2"
+ },
+ {
+  "group": "character",
+  "en": "Harpie Storm",
+  "kind": "exact",
+  "ctx": "main loadout title of character 3"
+ },
+ {
+  "group": "character",
+  "en": "Lucky Metal",
+  "kind": "exact",
+  "ctx": "main loadout title of character 4"
+ },
+ {
+  "group": "character",
+  "en": "Masquerade Shadows",
+  "kind": "exact",
+  "ctx": "main loadout title of character 5"
+ },
+ {
+  "group": "character",
+  "en": "Darkness Necromancer",
+  "kind": "exact",
+  "ctx": "main loadout title of character 6"
+ },
+ {
+  "group": "character",
+  "en": "Restricting Eye",
+  "kind": "exact",
+  "ctx": "main loadout title of character 7"
+ },
+ {
+  "group": "character",
+  "en": "Jurassic Stampede",
+  "kind": "exact",
+  "ctx": "main loadout title of character 8"
+ },
+ {
+  "group": "character",
+  "en": "Rising Undead",
+  "kind": "exact",
+  "ctx": "main loadout title of character 9"
+ },
+ {
+  "group": "character",
+  "en": "Swarming Hive",
+  "kind": "exact",
+  "ctx": "main loadout title of character 10"
+ },
+ {
+  "group": "character",
+  "en": "Eternal Flames",
+  "kind": "exact",
+  "ctx": "main loadout title of character 11"
+ },
+ {
+  "group": "character",
+  "en": "Gagagoogoo",
+  "kind": "exact",
+  "ctx": "main loadout title of character 12"
+ },
+ {
+  "group": "character",
+  "en": "Blinding Blades",
+  "kind": "exact",
+  "ctx": "main loadout title of character 13"
+ },
+ {
+  "group": "character",
+  "en": "Future's Will",
+  "kind": "exact",
+  "ctx": "main loadout title of character 14"
+ },
+ {
+  "group": "character",
+  "en": "Serket's Tomb",
+  "kind": "exact",
+  "ctx": "main loadout title of character 15"
+ },
+ {
+  "group": "character",
+  "en": "Psychic Units",
+  "kind": "exact",
+  "ctx": "main loadout title of character 16"
+ },
+ {
+  "group": "character",
+  "en": "Crimson Magic",
+  "kind": "exact",
+  "ctx": "main loadout title of character 17"
+ },
+ {
+  "group": "character",
+  "en": "Legends of the Sea",
+  "kind": "exact",
+  "ctx": "main loadout title of character 18"
+ },
+ {
+  "group": "character",
+  "en": "Dungeon Dice",
+  "kind": "exact",
+  "ctx": "main loadout title of character 19"
+ },
+ {
+  "group": "character",
+  "en": "Ark Genesis",
+  "kind": "exact",
+  "ctx": "main loadout title of character 20"
+ },
+ {
+  "group": "character",
+  "en": "Guardians Labyrinth",
+  "kind": "exact",
+  "ctx": "main loadout title of character 21"
+ },
+ {
+  "group": "character",
+  "en": "Healing Flames",
+  "kind": "exact",
+  "ctx": "main loadout title of character 22"
+ },
+ {
+  "group": "character",
+  "en": "The Forbidden One",
+  "kind": "exact",
+  "ctx": "main loadout title of character 23"
+ },
+ {
+  "group": "character",
+  "en": "Thunder Thief",
+  "kind": "exact",
+  "ctx": "main loadout title of character 24"
+ },
+ {
+  "group": "character",
+  "en": "Golden Grave",
+  "kind": "exact",
+  "ctx": "main loadout title of character 28"
+ },
+ {
+  "group": "character",
+  "en": "Divine Phoenix",
+  "kind": "exact",
+  "ctx": "main loadout title of character 30"
+ },
+ {
+  "group": "character",
+  "en": "Pyramid of Light",
+  "kind": "exact",
+  "ctx": "main loadout title of character 31"
+ },
+ {
+  "group": "character",
+  "en": "Millennium Defender",
+  "kind": "exact",
+  "ctx": "main loadout title of character 32"
+ },
+ {
+  "group": "character",
+  "en": "Dark Illusions",
+  "kind": "exact",
+  "ctx": "main loadout title of character 33"
+ },
+ {
+  "group": "character",
+  "en": "Shadow Realm",
+  "kind": "exact",
+  "ctx": "main loadout title of character 34"
+ },
+ {
+  "group": "character",
+  "en": "Sacred Guardian",
+  "kind": "exact",
+  "ctx": "main loadout title of character 35"
+ },
+ {
+  "group": "character",
+  "en": "Twisted Fate",
+  "kind": "exact",
+  "ctx": "main loadout title of character 36"
+ },
+ {
+  "group": "character",
+  "en": "Mirror Match",
+  "kind": "exact",
+  "ctx": "main loadout title of character 37"
+ },
+ {
+  "group": "character",
+  "en": "Robotic Precision",
+  "kind": "exact",
+  "ctx": "main loadout title of character 38"
  }
 ]

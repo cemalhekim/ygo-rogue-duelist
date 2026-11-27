@@ -35,6 +35,10 @@ def dispatch(raw):
  if action=='draft-duel-setup':
   import draft_relics
   return partial(draft_relics.duel_setup(value))
+ # Sandbox duels (sandbox.py): relic scripts only. Nothing is read from or written to the run or profile.
+ if action in ('sandbox-setup','sandbox-relics'):
+  import sandbox
+  return partial(sandbox.duel_setup(value) if action=='sandbox-setup' else sandbox.relics())
  if action=='choose-monster-type':
   from feedback_update import choose_type
   choose_type(run,value);g.save(run);return json.dumps(state(),ensure_ascii=False)
@@ -58,6 +62,8 @@ def dispatch(raw):
   return json.dumps(dict(**state(),result=result,persist=action!='device-sync-read'),ensure_ascii=False)
  if action.startswith('collector-'):
   import collector
+  # The run in memory is the latest: one in a duel stays put until that duel ends (Discord, 2026-11-25).
+  if action=='collector-import' and run and int(run.get('_save_slot',storage.active_slot()))==int((value or {}).get('source',0)) and (run.get('stage')=='duel' or run.get('mobile_duel')):raise ValueError(collector.BETWEEN_DUELS)
   result=collector.dispatch(action[10:],value)
   if action=='collector-import' and run and int(run.get('_save_slot',storage.active_slot()))==int(value['source']):run=None
   return json.dumps(dict(**state(),result=result),ensure_ascii=False)
@@ -71,9 +77,9 @@ def dispatch(raw):
   if action=='tag-auto-preview':
    from copy import deepcopy
    preview=deepcopy(value);g.auto_deck(preview);result=preview['selected']
-  elif action=='tag-profile':storage.write(storage.ROOT/'profile.json',value)
+  elif action=='tag-profile':storage.write(storage.ROOT/'profile.json',storage.merge_room_profile(value))
   elif action=='tag-create':
-   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)));tag_session.room_code=value['code'];checkpoint();result=tag_session.view(0)
+   tag_session=TagCampaign(value['characters'],value['profiles'],value.get('level',0),lobby=value.get('lobby',False),variants=value.get('variants',(0,0)),easy=bool(value.get('easy')));tag_session.room_code=value['code'];checkpoint();result=tag_session.view(0)
   elif action=='tag-restore':
    data=storage.read(storage.ROOT/'tag-host.json')
    code=value['code'] if isinstance(value,dict) else value
@@ -120,17 +126,20 @@ def dispatch(raw):
   value=value if isinstance(value,dict) else {'character':int(value)}
   slot=int(value.get('slot',storage.active_slot()));storage.run_path(slot)
   if storage.read(storage.run_path(slot)) and not value.get('replace'):raise ValueError('Confirm before replacing this saved run.')
-  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)));candidate['_save_slot']=slot
+  # Easy mode (easy_mode.py): value['easy'] from the difficulty prompt before the save slot (mobile.js newRun).
+  easy=bool(value.get('easy'))
+  candidate=g.new_run(int(value['character']),level=int(value.get('level',0)),variant=int(value.get('variant',0)),easy=easy);candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
-  profile=storage.profile();profile.setdefault('character_last_levels',{})[str(candidate['character'])]=candidate.get('challenge_level',0);storage.write(storage.ROOT/'profile.json',profile)
+  # An easy run keeps the duelist's remembered Challenge Level.
+  if not candidate.get('easy'):profile=storage.profile();profile.setdefault('character_last_levels',{})[str(candidate['character'])]=candidate.get('challenge_level',0);storage.write(storage.ROOT/'profile.json',profile)
  elif action=='restart-run':
   # Hidden PC restart (user, 2026-11-15: hold R for 3 seconds): same duelist, variant and level in the same slot,
   # only until the first duel of the run has ended.
   if not restartable(run):raise ValueError('The run can only be restarted before the end of its first duel.')
   slot=storage.active_slot()
-  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)));candidate['_save_slot']=slot
+  candidate=g.new_run(int(run['character']),level=int(run.get('challenge_level',0)),variant=int(run.get('variant',0)),easy=bool(run.get('easy')));candidate['_save_slot']=slot
   # The character's saved card marks (Character settings) start every new run.
   if storage.saved_marks(candidate['character']):candidate['card_marks']=storage.saved_marks(candidate['character'])
   g.save(candidate);storage.record_run_start(candidate);storage.select_slot(slot);run=candidate
@@ -245,6 +254,7 @@ def dispatch(raw):
   g.update_profile(run)
  elif action=='shop-reroll':result=g.reroll_shop(run)
  elif action=='relic-lock':result=g.lock_relic(run,int(value))
+ elif action=='relic-banish':result=g.banish_relic(run,int(value))
  elif action=='sell-relic':result=g.sell_relic(run,str(value))
  elif action=='buy-many':result=g.buy_many(run,value)
  elif action=='buy':result=g.buy(run,int(value))

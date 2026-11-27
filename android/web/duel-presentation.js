@@ -4,13 +4,19 @@ import {wheelMarkup} from './time-wizard-wheel.js';
 export function chainWindowAllowed(m,mode,activeChain=[],context={}){
  if(m?.forced||mode==='always')return true;
  if(mode==='never')return false;
+ // The core uses 0x7f for optional trigger-effect selection, including effects
+ // after a Special Summon resolves. These are decisions, not empty timing windows: a trigger not taken now is gone.
+ // So they ask before any card's own Sometimes rule below (Discord 2026-11-25, Butterfly Dagger - Elma on Chain
+ // sometimes: Blast with Chain's "if destroyed while equipped" trigger fell under its battle-only rule and was passed).
+ if(m?.spe_count===0x7f&&m.selects?.length)return true;
  // These effects have important optional timing windows which the core's
  // Sometimes mask does not expose consistently across platforms. The core
  // still supplies only currently legal choices, so honoring these cards here
  // does not create an illegal activation window. Numinous Healer is only legal right after its owner takes
  // damage, so the player is offered it every time (user request 2026-11-03). Drop Off is only legal right after the
- // opponent's normal draw (Discord, 2026-11-23: it never asked on Chain sometimes).
- const sometimesExceptions=new Set(['Pinch Hopper','Hannibal Necromancer','Dark Scorpion - Cliff','Hydrogeddon','Spell Shield Type-8','Michizure','Numinous Healer','Drop Off']);
+ // opponent's normal draw (Discord, 2026-11-23: it never asked on Chain sometimes). Attack and Receive is only legal
+ // right after you take damage, battle or effect (Discord, 2026-11-24: not offered after Hinotama).
+ const sometimesExceptions=new Set(['Pinch Hopper','Hannibal Necromancer','Dark Scorpion - Cliff','Hydrogeddon','Spell Shield Type-8','Michizure','Numinous Healer','Drop Off','Attack and Receive']);
  if(mode==='sometimes'&&(m?.selects||[]).some(choice=>sometimesExceptions.has(context.card?.(choice.code)?.name)))return true;
  // Kunai with Chain answers an attack, a summon or an activation; its text matches the timing words below in
  // every window, so it waits for those events (Discord 2026-10-29: "Chain sometimes" asked too often).
@@ -44,15 +50,14 @@ export function chainWindowAllowed(m,mode,activeChain=[],context={}){
   if(timing&Timing.ATTACK&&!(timing&Timing.DAMAGE_STEP)&&selects.every(statTrap))return false;
  }
  // Threatening Roar stops attacks, so it needs a window before the Battle Phase: the end of the opponent's Main Phase 1,
- // while they have a monster that could attack.
- if(mode==='sometimes'&&context.turnPlayer!==undefined&&context.turnPlayer!==m?.player&&context.phase===4&&context.attackers!==0&&((Number(m?.hint_timing||0)|Number(m?.hint_timing_other||0))&Timing.MAIN_END)&&selects.some(choice=>context.card?.(choice.code)?.name==='Threatening Roar'))return true;
+ // while they have a monster that could attack. Shadow Spell ("cannot attack") too: at the attack declaration it is too
+ // late, the declared attack still happens (user, 2026-11-25, after a Tag flag where it was).
+ const preAttack=new Set(['Threatening Roar','Shadow Spell']);
+ if(mode==='sometimes'&&context.turnPlayer!==undefined&&context.turnPlayer!==m?.player&&context.phase===4&&context.attackers!==0&&((Number(m?.hint_timing||0)|Number(m?.hint_timing_other||0))&Timing.MAIN_END)&&selects.some(choice=>preAttack.has(context.card?.(choice.code)?.name)))return true;
  // Summon negation (The Selection, Horn of Heaven: "negate the Summon", no "when" in the text) is legal only in the
  // window while a monster is being summoned, which the core sends with no timing bits, so nothing below caught it and
  // Chain sometimes passed it silently (Discord, Lexi, 2026-11-22: The Selection never asked against Summoned Skull).
  if(mode==='sometimes'&&selects.some(choice=>/negate the (?:normal |special |flip |tribute )?summon/i.test(context.card?.(choice.code)?.desc||'')))return true;
- // The core uses 0x7f for optional trigger-effect selection, including effects
- // after a Special Summon resolves. These are decisions, not empty timing windows.
- if(m?.spe_count===0x7f&&m.selects?.length)return true;
  // The core supplies only legal activations, including the final response window
  // before a phase closes. Continuous Traps retain the existing Sometimes policy:
  // their text often describes a later effect, not a restriction on setting up the Trap.

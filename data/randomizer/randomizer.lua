@@ -1271,9 +1271,12 @@ R.Cost.send_st_cost_max5={check=function(e,tp)
 		Duel.SendtoGrave(g,REASON_COST)
 		e:SetLabel(#g)
 	end}
-R.Cost.discard_self_hand={check=function(e) return e:GetHandler():IsDiscardable() end,
+--Costs paid with this card from the hand: hand=true makes its effect activate from the hand (activated() range).
+--Before Nov 24 the effect stayed on the field and sent itself from there (Discord, Goldlibra: "You can send this card
+--from your hand to the GY; Special Summon ..." was not offered from the hand).
+R.Cost.discard_self_hand={hand=true,check=function(e) local c=e:GetHandler() return c:IsLocation(LOCATION_HAND) and c:IsDiscardable() end,
 	pay=function(e) Duel.SendtoGrave(e:GetHandler(),REASON_COST+REASON_DISCARD) end}
-R.Cost.send_self_hand_cost={check=function(e) return e:GetHandler():IsAbleToGraveAsCost() end,
+R.Cost.send_self_hand_cost={hand=true,check=function(e) local c=e:GetHandler() return c:IsLocation(LOCATION_HAND) and c:IsAbleToGraveAsCost() end,
 	pay=function(e) Duel.SendtoGrave(e:GetHandler(),REASON_COST) end}
 R.Cost.ninjitsu_transform_tribute={check=function(e,tp)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
@@ -4081,7 +4084,8 @@ R.Act.lock_positions_turn={cat=0,op=function(e,tp)
 		lock:SetReset(RESET_PHASE|PHASE_END)
 		Duel.RegisterEffect(lock,tp)
 	end}
-R.Act.ss_self_banished_dino_boost={cat=CATEGORY_SPECIAL_SUMMON+CATEGORY_ATKCHANGE,
+--used while this card is banished (Nov 25: dealt with no timing, it was an ignition effect on the field that never worked)
+R.Act.ss_self_banished_dino_boost={cat=CATEGORY_SPECIAL_SUMMON+CATEGORY_ATKCHANGE,banished=true,
 	check=function(e,tp)
 		local c=e:GetHandler()
 		return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
@@ -4269,18 +4273,20 @@ R.Act.opp_choose_spell_deck_gy={cat=CATEGORY_TOGRAVE,
 		local g=Duel.SelectMatchingCard(opponent,filter,opponent,LOCATION_DECK,0,1,1,nil)
 		if #g>0 then Duel.SendtoGrave(g,REASON_EFFECT) end
 	end}
-R.Act.pixie_knight_spell_topdeck={cat=CATEGORY_TODECK,target=true,loc1=LOCATION_GRAVE,loc2=0,
-	filter=function(c) return c:IsSpell() and c:IsAbleToDeck() end,
+-- "Your opponent chooses 1 Spell in your GY to place on top of your Deck": chosen as it resolves, no target (Nov 24;
+-- the text read "You can target 1 Spell Card in your GY chosen by your opponent")
+R.Act.pixie_knight_spell_topdeck={cat=CATEGORY_TODECK,
 	check=function(e,tp) return Duel.IsExistingMatchingCard(function(c) return c:IsSpell() and c:IsAbleToDeck() end,tp,LOCATION_GRAVE,0,1,nil) end,
-	prep=function(e,tp)
+	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_TODECK,nil,1,tp,LOCATION_GRAVE) end,
+	op=function(e,tp)
 		local filter=function(c) return c:IsSpell() and c:IsAbleToDeck() end
+		if not Duel.IsExistingMatchingCard(aux.NecroValleyFilter(filter),tp,LOCATION_GRAVE,0,1,nil) then return end
 		Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_TODECK)
-		local g=Duel.SelectTarget(1-tp,filter,tp,LOCATION_GRAVE,0,1,1,nil)
-		Duel.SetOperationInfo(0,CATEGORY_TODECK,g,#g,0,0)
-	end,
-	op=function(e)
-		local tc=Duel.GetFirstTarget()
-		if tc and tc:IsRelateToEffect(e) then Duel.SendtoDeck(tc,nil,SEQ_DECKTOP,REASON_EFFECT) end
+		local g=Duel.SelectMatchingCard(1-tp,aux.NecroValleyFilter(filter),tp,LOCATION_GRAVE,0,1,1,nil)
+		if #g>0 then
+			Duel.HintSelection(g)
+			Duel.SendtoDeck(g,nil,SEQ_DECKTOP,REASON_EFFECT)
+		end
 	end}
 R.Act.otohime_change_position={cat=CATEGORY_POSITION,target=true,damage_step=true,loc1=0,loc2=LOCATION_MZONE,
 	filter=function(c) return c:IsFaceup() and c:IsCanChangePosition() end,
@@ -13754,9 +13760,11 @@ local function target(rand)
 			return ((l1~=0 and chkc:IsControler(tp) and chkc:IsLocation(l1)) or (l2~=0 and chkc:IsControler(1-tp) and chkc:IsLocation(l2))) and a.filter(chkc,e,tp,tact)
 		end
 		if chk==0 then
-			for _,p in ipairs(rand.acts) do
+			-- Later actions follow ", then": only the first one and any that choose targets must be possible
+			-- (Discord 2026-11-26: "... then destroy all face-up Fish monsters" needed a Fish to activate).
+			for i,p in ipairs(rand.acts) do
 				local a=R.Act[p.k]
-				if a.check and not a.check(e,tp,eg,ep,ev,re,r,rp,p) then return false end
+				if a.check and (i==1 or a.target) and not a.check(e,tp,eg,ep,ev,re,r,rp,p) then return false end
 			end
 			return true
 		end
@@ -13831,7 +13839,10 @@ local function activated(c,id,rand)
 	for _,p in ipairs(rand.acts) do
 		if R.Act[p.k].hand then range=LOCATION_HAND|LOCATION_DECK end
 		if R.Act[p.k].grave then range=LOCATION_GRAVE end
+		if R.Act[p.k].banished then range=LOCATION_REMOVED end
 	end
+	--a cost paid with this card from the hand ("You can discard this card; ...") is used from the hand
+	for _,p in ipairs(rand.costs) do if R.Cost[p.k] and R.Cost[p.k].hand then range=LOCATION_HAND end end
 	local e=Effect.CreateEffect(c)
 	e:SetDescription(aux.Stringid(id,0))
 	local cat=0
@@ -13959,9 +13970,9 @@ function R.RitualSpell(c,s,id,rand)
 		local doable={}
 		local run=operation(rand)
 		after=function(mat,e,tp,eg,ep,ev,re,r,rp,tc)
-			for _,p in ipairs(rand.acts) do
+			for i,p in ipairs(rand.acts) do
 				local a=R.Act[p.k]
-				if a.check and not a.check(e,tp,eg,ep,ev,re,r,rp,p) then return end
+				if a.check and (i==1 or a.target) and not a.check(e,tp,eg,ep,ev,re,r,rp,p) then return end
 			end
 			Duel.BreakEffect()
 			run(e,tp,eg,ep,ev,re,r,rp)
@@ -15558,6 +15569,7 @@ R.Aura.kaiser_colosseum=function(e,p,field,c)
 	e:SetCode(EFFECT_MAX_MZONE)
 	e:SetTargetRange(0,1)
 	e:SetValue(function(se,fp,rp,r)
+		local tp=se:GetHandlerPlayer()
 		local limit=Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)
 		if rp==tp or r~=LOCATION_REASON_TOFIELD or limit==0 then return 99 end
 		return limit
@@ -15569,6 +15581,7 @@ R.Aura.kaiser_colosseum=function(e,p,field,c)
 	tribute:SetProperty(EFFECT_FLAG_SET_AVAILABLE+EFFECT_FLAG_IGNORE_IMMUNE)
 	tribute:SetTargetRange(LOCATION_MZONE,0)
 	tribute:SetValue(function(se,tc)
+		local tp=se:GetHandlerPlayer()
 		if tc:IsControler(tp) then return false end
 		local minr,maxr=tc:GetTributeRequirement()
 		local own=Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)
@@ -15579,6 +15592,26 @@ R.Aura.kaiser_colosseum=function(e,p,field,c)
 		return opp-maxr+extra+1>own-extra
 	end)
 	c:RegisterEffect(tribute)
+	-- Enforced like Rivalry of Warlords (MonkehestMan, Discord 2026-11-26, user: "true"): while you control a monster, an
+	-- opponent who controls more monsters than you sends the extra ones to the GY.
+	local adjust=Effect.CreateEffect(c)
+	adjust:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	adjust:SetProperty(EFFECT_FLAG_IGNORE_IMMUNE)
+	adjust:SetCode(EVENT_ADJUST)
+	adjust:SetRange(LOCATION_SZONE)
+	adjust:SetOperation(function(se)
+		local phase=Duel.GetCurrentPhase()
+		if (phase==PHASE_DAMAGE and not Duel.IsDamageCalculated()) or phase==PHASE_DAMAGE_CAL then return end
+		local me=se:GetHandlerPlayer()
+		local own=Duel.GetFieldGroupCount(me,LOCATION_MZONE,0)
+		local g=Duel.GetFieldGroup(me,0,LOCATION_MZONE)
+		local over=#g-own
+		if own==0 or over<=0 then return end
+		Duel.Hint(HINT_SELECTMSG,1-me,HINTMSG_TOGRAVE)
+		local sg=g:Select(1-me,over,over,nil)
+		if Duel.SendtoGrave(sg,REASON_RULE)>0 then Duel.Readjust() end
+	end)
+	c:RegisterEffect(adjust)
 end
 R.Rule.guardian_kayest={reg=function(c,rand,p)
 	local code=p.code or 95515060
@@ -18542,7 +18575,8 @@ R.Act.sinister_serpent_recycle={cat=CATEGORY_TOHAND+CATEGORY_REMOVE,grave=true,
 		Duel.RegisterEffect(delayed,tp)
 	end}
 R.Act.ss_self_gy={cat=CATEGORY_SPECIAL_SUMMON,grave=true,
-	check=function(e,tp) return e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP) end,
+	--a free Main Monster Zone too, or the activation does nothing (Nov 25)
+	check=function(e,tp) return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP) end,
 	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,tp,LOCATION_GRAVE) end,
 	op=function(e,tp)
 		local c=e:GetHandler()
@@ -18551,7 +18585,8 @@ R.Act.ss_self_gy={cat=CATEGORY_SPECIAL_SUMMON,grave=true,
 		end
 	end}
 R.Act.ss_self_gy_swap_base={cat=CATEGORY_SPECIAL_SUMMON,grave=true,
-	check=function(e,tp) return e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP) end,
+	--a free Main Monster Zone too, or the activation does nothing (Nov 25)
+	check=function(e,tp) return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 and e:GetHandler():IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP) end,
 	prep=function(e,tp) Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,tp,LOCATION_GRAVE) end,
 	op=function(e,tp)
 		local c=e:GetHandler()
@@ -19327,7 +19362,17 @@ R.Rule.trap_of_darkness={reg=function(c)
 	effect:SetCondition(function(_,tp) return Duel.GetLP(tp)<=3000 end)
 	effect:SetCost(Cost.PayLP(1000))
 	effect:SetProperty(EFFECT_FLAG_CARD_TARGET)
-	local filter=function(tc) return tc:IsNormalTrap() and tc~=c and tc:IsAbleToRemove() and tc:CheckActivateEffect(false,true,false)~=nil end
+	--never a card with this same effect (the real card says "except Trap of Darkness"): two copies checked each other's
+	--targets forever and froze the duel (Nov 24, a Set copy with another discarded to the GY)
+	R.CopyTrapCodes=R.CopyTrapCodes or {}
+	R.CopyTrapCodes[c:GetOriginalCode()]=true
+	local filter=function(tc)
+		if not tc:IsNormalTrap() or tc==c or R.CopyTrapCodes[tc:GetOriginalCode()] or not tc:IsAbleToRemove() or R.CopyTrapChecking then return false end
+		R.CopyTrapChecking=true
+		local ok=tc:CheckActivateEffect(false,true,false)~=nil
+		R.CopyTrapChecking=false
+		return ok
+	end
 	effect:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk)
 		if chk==0 then return Duel.IsExistingTarget(filter,tp,LOCATION_GRAVE,0,1,nil) end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)

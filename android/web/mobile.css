@@ -21,6 +21,8 @@
 .zone.target-picked{outline:4px solid #ffda64;box-shadow:0 0 24px #ffda64}
 .duel-cue{position:absolute;left:5%;right:5%;top:40%;z-index:30;text-align:center;background:linear-gradient(90deg,transparent,#06141df2,transparent);border-block:2px solid #d4d984;padding:16px;color:#fff7b4;font-size:clamp(19px,3vw,40px);font-weight:900;text-shadow:0 2px 5px #000;pointer-events:none;animation:cue-in .65s ease both}
 .attack-beam{position:fixed;height:6px;transform-origin:left center;background:linear-gradient(90deg,#fff6a1,#ff622c);box-shadow:0 0 14px #ff9638;z-index:200;pointer-events:none;animation:attack-streak .75s ease both}
+.attack-pending{position:fixed;height:5px;transform-origin:left center;border-radius:3px;background:linear-gradient(90deg,#ffd06b40,#ff622ca6);z-index:150;pointer-events:none}
+.attack-pending:after{content:'';position:absolute;right:-12px;top:-6.5px;border-left:14px solid #ff622ca6;border-block:9px solid transparent}
 .attack-beam:after{content:'';position:absolute;right:-9px;top:-7px;border-left:18px solid #ff622c;border-block:10px solid transparent}
 @keyframes cue-in{0%{opacity:0;translate:0 12px}20%,80%{opacity:1;translate:0 0}100%{opacity:0}}
 @keyframes attack-streak{0%{opacity:0;clip-path:inset(0 100% 0 0)}35%,75%{opacity:1;clip-path:inset(-20px -20px)}100%{opacity:0}}
@@ -248,7 +250,34 @@ img.price-lp{width:1.15em;height:1.15em;object-fit:contain;vertical-align:middle
 
 .meerkat-overlay{background:transparent;position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:auto}
 .meerkat-overlay img{position:absolute;bottom:0;width:50vw;height:100vh;object-fit:cover;transform:translateY(105%)}
-.gallery-view{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:24px;padding:12px}.gallery-view img{max-height:70vh;max-width:60%;object-fit:contain}
+/* Gallery (2026-11-25): Audio and Images tabs. */
+.gallery-page{flex:1;min-height:0;display:flex;flex-direction:column;width:min(1100px,100%);margin:0 auto;box-sizing:border-box}
+.gallery-tabs{display:flex;gap:6px;padding:12px 15px 0;flex:none}
+.gallery-tabs button{min-height:42px;padding:0 22px;border-radius:8px;border:1px solid transparent;background:#0c222bcc;color:#cfe0e6;font-size:15px}
+.gallery-tabs button:hover{background:#173a46}
+.gallery-tabs button.active{background:linear-gradient(#2b4b57,#173a46);border-color:#c2a66a99;color:#ffe2a3;box-shadow:inset 0 -3px 0 #e8c778}
+.gallery-pane{min-height:0;overscroll-behavior:contain}
+.gallery-section+.gallery-section{margin-top:22px}
+.gallery-section h3{margin:0 0 10px;color:#ffe2a3;font-size:18px}
+.gallery-section h4{margin:16px 0 8px;color:#cfe0e6;font-size:14px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.gallery-note{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#3a2a10cc;border:1px solid #c2a66a66;color:#ffe2a3;font-size:14px}
+.gallery-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.gallery-voices{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.gallery-track,.gallery-voice{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;border-radius:8px;border:1px solid #2b4b57;background:#0c222bdd;color:#e6f1f4;text-align:left;justify-content:flex-start}
+.gallery-voice{min-height:42px;font-size:14px}
+.gallery-track:hover,.gallery-voice:hover{background:#173a46}
+.gallery-track[aria-pressed="true"],.gallery-voice[aria-pressed="true"]{border-color:#e8c778;background:linear-gradient(90deg,#2b4b57,#173a46);color:#ffe2a3}
+.gallery-track-text{display:flex;flex-direction:column;min-width:0}.gallery-track-text b,.gallery-track-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-track-text small{color:#9fb6bd;font-size:12px}
+.gallery-voice>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A play triangle; a pause sign while that line or track is playing. */
+.gallery-play{flex:none;width:0;height:0;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent currentColor}
+[aria-pressed="true"]>.gallery-play{width:4px;height:14px;border-width:0 4px;border-color:currentColor;box-sizing:content-box;background:transparent}
+.gallery-sleeves{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.gallery-sleeve{margin:0;display:flex;flex-direction:column;gap:5px;min-width:0}
+.gallery-sleeve-art{aspect-ratio:214/307;overflow:hidden;border-radius:6px;background:#04101899;box-shadow:0 3px 10px #0008}
+.gallery-sleeve-art img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
+.gallery-sleeve figcaption{font-size:12px;color:#cfe0e6;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .duel-reference-pair{display:flex;gap:3px;width:100%}.duel-reference-pair button{flex:1;min-width:0;padding:3px;font-size:10px}.duel-reference-pair .ui-icon{display:none}
 /* Shared tag campaign controls; the duel renderer stays platform-specific. */
@@ -897,7 +926,7 @@ dialog:has(.coin-bonuses)::backdrop{background:#020910d9;backdrop-filter:blur(3p
  .tag-trade .trade-cards{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;padding:8px}
  .tag-trade .trade-heading{padding:4px 10px}.tag-trade .trade-heading h1{font-size:19px}.tag-trade .trade-heading p{font-size:12px}
  .tag-trade .draft-tabs{display:flex;flex-wrap:wrap;gap:4px;flex:none}
- .tag-trade .trade-send{min-width:100px!important;font-size:15px!important}
+ .tag-trade .trade-send,.tag-trade .trade-cancel{min-width:100px!important;font-size:15px!important}
  .tag-trade .tag-lock-in{flex:none;flex-wrap:wrap;gap:6px}
 }
 @media(orientation:landscape){
@@ -2088,7 +2117,7 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 .title-completion{display:flex;align-items:center;gap:6px;font-size:10px;line-height:1;color:#b4c5cd}
 .title-completion::before{content:"·";opacity:.6}
 .title-completion b{color:var(--completion-text,#ffe9b0);font-weight:700}
-.title-completion-bar{width:64px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden}.title-completion-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--completion-a,#f2d27c),var(--completion-b,#c0953b));box-shadow:var(--completion-glow,none)}
+.title-completion-bar{position:relative;width:64px;height:12px;border-radius:6px;background:#ffffff26;overflow:hidden}.title-completion-bar em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.02em;color:#fff;text-shadow:0 0 2px #000,0 1px 1px #000c}.title-completion-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--completion-a,#f2d27c),var(--completion-b,#c0953b));box-shadow:var(--completion-glow,none)}
 /* The completion bar takes the current Duel Look's accent (user, 2026-11-23). */
 :root[data-duel-theme="duel-disk"]{--completion-a:#ffd976;--completion-b:#c9622e;--completion-text:#ffe08a}
 :root[data-duel-theme="shadow-realm"]{--completion-a:#d2a8ff;--completion-b:#7a3fd1;--completion-text:#e3c9ff;--completion-glow:0 0 6px #a56bffaa}
@@ -2096,7 +2125,7 @@ button.navigation-icon-button>.navigation-icon{display:block;width:25px;height:2
 :root[data-duel-theme="millennium-stone"]{--completion-a:#ffe9b0;--completion-b:#a68a56;--completion-text:#f2d27c}
 :root[data-duel-theme="kaiba-hologram"]{--completion-a:#d9f6ff;--completion-b:#2fd0ff;--completion-text:#9be9ff;--completion-glow:0 0 6px #2fd0ffbb}
 :root[data-duel-theme="pixel-art"]{--completion-text:#ffe45c}
-:root[data-duel-theme="pixel-art"] .title-completion-bar{border-radius:0;height:6px;background:#00000080;box-shadow:0 0 0 1px #ffffff55}
+:root[data-duel-theme="pixel-art"] .title-completion-bar{border-radius:0;height:12px;background:#00000080;box-shadow:0 0 0 1px #ffffff55}
 :root[data-duel-theme="pixel-art"] .title-completion-bar i{background:repeating-linear-gradient(90deg,#ff4f8b 0 4px,#ffe45c 4px 8px)}
 /* Portrait: the version and completion sit centred at the bottom, with room between them and the footer line. */
 @media(orientation:portrait){#app>.title{padding-bottom:40px}.title-meta{left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px))}}
@@ -3257,6 +3286,23 @@ html:not([lang^="en"]) .reward-start-label{white-space:normal;font-size:12cqw;li
 .shop-product.relic-locked .product-art{outline:2px solid #e2b553;outline-offset:-2px;border-radius:6px}
 .shop-compact .relic-lock{width:20px;height:20px;left:1px;top:1px}.shop-compact .relic-lock svg{width:13px;height:13px}
 .shop-compact .shop-product.has-relic-lock .price-badge{left:23px}
+/* Relic banish (2026-11-24): a cross on the top right of a relic's art; the first tap shows a confirm button over the art. */
+.relic-banish{position:absolute;z-index:4;right:3px;top:3px;display:grid;place-items:center;width:26px;height:26px;min-height:0;padding:0;margin:0;border:1px solid #ffffff4d;border-radius:6px;background:#061418cc;color:#e9a49a;box-shadow:0 2px 6px #0009;cursor:pointer;transition:transform .15s,background-color .15s}
+.relic-banish svg{width:14px;height:14px}
+.relic-banish.armed{background:#e2604f;border-color:#ffc2b8;color:#2a0805}
+@media(hover:hover) and (pointer:fine){.relic-banish:hover{transform:scale(1.08);background:#5a1d17;color:#ffd8d0}.relic-banish.armed:hover{background:#ef7a69;color:#2a0805}}
+.shop-product.banish-armed .product-art{outline:2px solid #e2604f;outline-offset:-2px;border-radius:6px}
+.shop-product.banish-armed .product-art .relic-art,.shop-product.banish-armed .product-art img:not(.price-coin){filter:grayscale(.6) brightness(.55)}
+.relic-banish-confirm{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;width:max-content;max-width:92%;padding:6px 12px;margin:0;border:1px solid #ffc2b8;border-radius:6px;background:#e2604f;color:#2a0805;box-shadow:0 3px 10px #000b;cursor:pointer;font:inherit;line-height:1.1}
+.relic-banish-confirm b{font-size:14px;letter-spacing:.5px;text-transform:uppercase}
+.relic-banish-price{display:inline-flex;align-items:center;gap:3px;font-weight:bold;font-size:12px}
+.shop .product-art .relic-banish-price img{position:static;width:13px;height:13px;min-height:0;margin:0;object-fit:contain;cursor:pointer}
+.relic-banish-confirm.fx-cant-afford{background:#6b3b35;color:#ffb3a8;border-color:#a0584f}
+@media(hover:hover) and (pointer:fine){.relic-banish-confirm:hover{background:#ef7a69}}
+.shop-product.relic-restocked .product-art{animation:relic-restock .45s ease-out}
+@keyframes relic-restock{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.shop-compact .relic-banish{width:20px;height:20px;right:1px;top:1px}.shop-compact .relic-banish svg{width:11px;height:11px}
+.shop-compact .relic-banish-confirm{padding:4px 8px}.shop-compact .relic-banish-confirm b{font-size:11px}.shop-compact .relic-banish-price{font-size:10px}.shop-compact .shop .product-art .relic-banish-price img,.shop-compact .product-art .relic-banish-price img{width:10px;height:10px}
 .shop-product.favourite-pack,.collection-pack.favourite-pack>.cardbtn{border-color:#e8c778;box-shadow:0 0 0 1px #e8c77888,0 0 12px #e8c77833}
 .collection-pack{position:relative;display:grid;min-width:0}.collection-pack>.cardbtn{width:100%;height:100%}
 .fav-instock{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:1px 8px;border:1px solid #ffe2a366;border-radius:999px;background:#ffe2a31a;color:#ffe2a3;font-size:.8em;font-weight:700;white-space:nowrap;vertical-align:middle;letter-spacing:0;text-transform:none}
@@ -4185,6 +4231,17 @@ html.performance-mode .shop-product.shop-deck::before,html.compatibility-mode .s
 .fusion-hint.fusion-unknown b{letter-spacing:.12em}
 .mouse-details .fusion-hint{justify-content:flex-start;margin:8px 0 0}
 .cursed-options .fusion-hint small{color:#c9b3bd}
+/* Portrait shadow relic offers (survey, 2026-11-25): the fusion line goes in the text column under the drawback, with the
+   artwork reaching down beside it, instead of its own row squeezed into the 68px artwork column under the button. */
+@media(orientation:portrait){
+ .cursed-options article>.fusion-hint{grid-column:2;margin:0;padding-top:4px;max-width:none;justify-content:flex-start;gap:7px;font-size:12px;line-height:1.25}
+ .cursed-options article>.fusion-hint img{width:28px;height:28px}
+ .cursed-options article>.fusion-hint small{display:inline;font-size:10px}
+ .cursed-options article>.fusion-hint b{display:inline;margin-left:5px}
+ .cursed-options article>.fusion-hint em{font-size:11px}
+ .cursed-options article:has(>.fusion-hint)>.relic-artwork{grid-row:2/span 3}
+ .cursed-options article>button{grid-row:auto}
+}
 /* Deck editor Monster/Spell/Trap counts with card-frame icons (deck-counts.js, user 2026-11-22). */
 .deck-kinds{display:inline-flex;gap:9px;margin:0 2px;vertical-align:-2px}
 .deck-kind{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
@@ -4310,3 +4367,234 @@ dialog.pad-keyboard::backdrop{background:rgba(0,0,0,.25)}
 .pad-kb-wide button{flex:1}.pad-kb-wide [data-kb="space"]{flex:3}.pad-kb-wide [data-kb="ok"]{flex:1.4}
 html.console dialog.pad-keyboard button:focus,html.console dialog.pad-keyboard button:focus-visible{outline:none}
 html.console dialog.pad-keyboard .pad-legend{display:none!important}
+/* The Linux sound help (soundNotice): package names, one distribution per line. */
+.sound-help{white-space:pre-wrap;user-select:text;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0006;border:1px solid #628994;border-radius:6px;padding:8px 10px;margin:8px 0 0}
+/* Settings > Hotkeys (2026-11-24): two key buttons and a reset per action; the key being rebound pulses gold. */
+.settings-pane .hotkey-group h3{margin:0 0 2px;font:600 16px Georgia,serif;color:#ffe2a3}
+.settings-v2 .hotkey-row{cursor:default;padding:9px 0}
+.hotkey-row .set-text{flex:1 1 auto}
+.hotkey-keys{display:flex;align-items:center;gap:6px;flex:none}
+.settings-pane .hotkey-key{min-width:74px;min-height:34px;padding:0 10px;border-radius:7px;border:1px solid #537984;border-bottom-width:3px;background:#0c222d;color:#f2f6f3;font:600 13px ui-monospace,Consolas,monospace;justify-content:center}
+.settings-pane .hotkey-key:hover:not(:disabled){border-color:#c2a66a;background:#173a46}
+.settings-pane .hotkey-key.empty{color:#6d8d97}
+.hotkey-key [data-no-i18n]{font-size:15px;line-height:1}
+.settings-pane .hotkey-key:disabled{opacity:.6;cursor:default}
+.settings-pane .hotkey-key.listening{border-color:#e8c778;color:#ffe2a3;background:#2b4b57;animation:hotkey-listen 1s steps(20) infinite alternate}
+@keyframes hotkey-listen{to{box-shadow:0 0 0 3px #e8c77855}}
+@media(prefers-reduced-motion:reduce){.settings-pane .hotkey-key.listening{animation:none;box-shadow:0 0 0 3px #e8c77855}}
+.settings-pane .hotkey-reset{min-width:34px;min-height:34px;width:34px;padding:0;border-radius:7px;display:grid;place-items:center}
+.hotkey-reset svg{width:17px;height:17px}
+.settings-pane .hotkey-reset:disabled{opacity:.35}
+.hotkey-clash .set-text b,.hotkey-clash-note{color:#ffb4a8!important}
+.settings-pane .hotkey-actions{grid-template-columns:auto;justify-content:start}
+@media(max-width:560px){.settings-v2 .hotkey-row{flex-wrap:wrap}.hotkey-keys{margin-left:auto}}
+/* Split deck editor: the Extra Deck in its own pane under the Deck (Nori, user 2026-11-24; card-search.js splitDeckMarkup). */
+.deck-split-side{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.deck-split-side>.deck-pane{flex:1 1 0;min-height:110px}
+.deck-split-side>.deck-extra-pane{flex:0 1 auto;max-height:44%}
+.deck-split .deck-extra-pane .cardgrid{grid-template-columns:repeat(var(--split-deck,8),minmax(0,1fr))!important}
+/* Collection › Packs "Cards" filter: matching cards in each pack (pack-summary.js packFilterCount). */
+.pack-match-count{position:absolute;z-index:3;top:4px;left:4px;min-width:24px;padding:2px 6px;border:1px solid #8fd3e8;border-radius:10px;background:#062a36e6;color:#e9fbff;font-size:12px;font-weight:700;line-height:1.25;text-align:center;box-shadow:0 2px 6px #0009;pointer-events:none}
+/* Ultimate Collector clock (CITYDRIVER, user 2026-11-24; collector-clock.js): red and larger from a minute left, a
+   gentle opacity pulse while it runs; the pause bar under the reconnect notice; your deck on the prize screen. */
+.duel-portrait-timer.low{background:#5a0a0ef2;border-color:#ff5a5a;color:#fff;font-weight:800;font-size:clamp(12px,2vmin,17px);line-height:19px}
+.duel-portrait-timer.low.active:not(.paused){animation:collector-low-time 1s steps(2,jump-none) infinite}
+@keyframes collector-low-time{50%{opacity:.6}}
+@media(prefers-reduced-motion:reduce){.duel-portrait-timer.low.active{animation:none}}
+.collector-pause{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);max-width:min(560px,92vw);z-index:9001;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid #8dc4cf;border-radius:10px;background:#0b2430f2;color:#e5f0f4;font-size:clamp(12px,1.9vw,16px);text-align:center;box-shadow:0 4px 14px #0008}
+.collector-pause.asked{border-color:#f2d783}
+.collector-pause .collector-pause-clock{font-variant-numeric:tabular-nums;color:#ffe394}
+.collector-pause button{min-height:34px;padding:4px 14px}
+.collector-timeout-notice{margin:6px 0;padding:6px 10px;border:1px solid #ff8a7a;border-radius:8px;background:#3a0f0fcc;color:#ffd9d2}
+.collector-own-toggle{margin:4px 0 8px}
+.collector-own-deck{margin:0 0 14px;padding:8px 10px;border:1px solid #688e9c;border-radius:10px;background:#071b27b3}
+.collector-own-deck h3{margin:6px 0;font-size:15px}.collector-own-deck h3 span{opacity:.75}
+.collector-prizes .collector-own-grid{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))!important;gap:5px}
+.collector-own-grid .cardbtn{position:relative;padding:2px;font-size:10px}
+.collector-own-grid .cardbtn>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.collector-own-grid .cardbtn>.collector-own-count{position:absolute;top:3px;right:3px;left:auto;width:auto;padding:0 5px;border-radius:8px;background:#000c;color:#ffe394;font-size:12px;line-height:18px}
+/* Card marks in the Collector deck editor sit under the limit icon. */
+.collector-deck-editor .cardbtn .collector-limit-icon~.card-mark{top:36px}
+.collector-own-grid .collector-limit-icon{top:4px;left:4px;width:19px;height:19px;font-size:12px;border-width:1.5px}
+/* 10K player survey (survey.js): one grid at a time; a tap only restyles two tiles (no shadows or filters animate). */
+dialog.survey-modal{width:min(820px,96vw)}
+.survey{display:flex;flex-direction:column;gap:10px}
+.survey h3{margin:0;color:var(--gold);font-size:18px}
+.survey p{margin:0;line-height:1.5}
+.survey-intro p{font-size:16px}
+.survey-count{color:#b4c5cd;font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.survey-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:min(56dvh,max(150px,calc(88dvh - 275px)));overflow:auto;padding:2px;contain:content}
+.survey-grid.wide{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.survey-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px;background:#0a1a20;border:2px solid #4d6b74;border-radius:9px;min-height:0}
+.survey-tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#06121a}
+.survey-tile.face img{object-fit:contain;object-position:top}
+.survey-grid.wide .survey-tile img{aspect-ratio:1.3}
+.survey-tile span{font-size:11px;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.survey-tile.picked{border-color:#fbd171;background:#3a3016}
+.survey-tile[hidden]{display:none}
+.survey-search,.survey-country,.survey-wish{width:100%;padding:9px;border-radius:6px;border:1px solid #537e8b;background:#07171a;color:inherit}
+.survey-wish{resize:vertical;min-height:120px;font:inherit}
+.survey-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.survey-spacer{flex:1}
+.survey-banner{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 14px;border:2px solid #f2cf83;border-radius:10px;background:linear-gradient(120deg,#3a2b12,#14303a)}
+.survey-banner h3{margin:0 0 4px;color:var(--gold)}
+.survey-banner p{margin:0;font-size:13px}
+@media(max-width:520px){.survey-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.survey-banner{flex-direction:column;align-items:stretch}}
+/* Difficulty before the save slot (user 2026-11-24): Normal is the main choice; Easy is small and quiet, on the left. */
+.difficulty-choice{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:center}
+.difficulty-choice button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;white-space:normal;min-width:0}
+.difficulty-normal{padding:16px 18px;min-height:150px;justify-content:center}
+.difficulty-normal b{font-size:1.45em}
+.difficulty-normal small{font-size:.85em;opacity:.9}
+/* Greyish pastel blue so it reads as a real option, still small next to Normal (user, 2026-11-26, after Chamis on Discord). */
+.difficulty-easy{padding:8px 10px;background:#5f7d96;color:#eef4f9;border:1px solid #8fa9bf;box-shadow:none;font-size:.82em}
+.difficulty-easy:hover,.difficulty-easy:focus-visible{background:#6d8ca6;border-color:#a9c0d3}
+.difficulty-easy b{font-size:1.05em;font-weight:600}
+.difficulty-easy small{font-size:.86em;line-height:1.3}
+.difficulty-easy .difficulty-warn{color:#ffe1a1}
+/* A once-per-Duel relic that already acted this Duel (user 2026-11-24). */
+.active-relic-strip button.used>.relic-artwork{filter:grayscale(1) brightness(.55)}
+.active-relic-strip button.used{opacity:.75}
+html.compatibility-mode .active-relic-strip button.used>.relic-artwork{filter:none;opacity:.45}
+/* CPU Stats (2026-11-24): opponents by tier, then one CPU's record against each duelist. */
+.cpu-stats-table th[scope=row] img{width:32px;height:32px;object-fit:cover;object-position:top;border-radius:6px}
+.cpu-stats-name{display:flex;align-items:center;gap:8px;padding:2px 4px;font-weight:700}
+.cpu-stats-head{display:flex;align-items:center;gap:12px;margin:4px 0 6px}.cpu-stats-head img{width:56px;height:56px;object-fit:cover;object-position:top;border-radius:8px}.cpu-stats-head h2{margin:0}
+.cpu-tier-tabs{margin:10px 0 2px}
+/* Sandbox duels (sandbox-setup.js): the relic row in each seat's panel and the relic picker. Static styles only. */
+.sandbox-relics{flex-shrink:0;text-align:center;padding-top:4px}
+.sandbox-relics h3{font-size:11px;text-transform:uppercase;color:#dbbb75;margin:2px}
+.sandbox-relic-button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:4px 6px}
+.sandbox-relic-icons{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;min-height:26px}
+.sandbox-relic-icon{width:26px;height:26px;border-radius:4px;overflow:hidden;background:#0b1a20;border:1px solid #52727c}
+.sandbox-relic-icon .relic-artwork{object-fit:cover}
+.sandbox-relic-icons em{font-style:normal;color:#9fb4ba;font-size:11px}
+.sandbox-relic-icons b{font-size:11px;color:#f2dc89}
+.sandbox-relic-button small{font-size:10px;color:#b4c5cd}
+dialog.sandbox-relic-picker{width:min(760px,96vw)}
+.sandbox-relic-tools{display:flex;gap:6px;align-items:center}
+.sandbox-relic-tools input{flex:1;min-width:0;padding:6px 8px}
+.sandbox-relic-tools [aria-pressed="true"]{border-color:#efca79;color:#f2dc89}
+.sandbox-relic-count{margin:6px 0;font-size:12px;color:#b4c5cd}
+.sandbox-relic-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;max-height:62dvh;overflow:auto;overscroll-behavior:contain;contain:content}
+.sandbox-relic{display:flex;gap:8px;align-items:flex-start;text-align:left;padding:6px;background:#18343f;border:1px solid #2f4f59}
+.sandbox-relic[hidden]{display:none}
+.sandbox-relic[aria-pressed="true"]{background:#3a3418;border-color:#efca79;box-shadow:inset 0 0 0 1px #efca79}
+.sandbox-relic .relic-artwork{width:40px;height:40px;flex-shrink:0;object-fit:cover;border-radius:4px}
+.sandbox-relic span{display:grid;gap:2px;min-width:0}
+.sandbox-relic strong{font-size:12px}
+.sandbox-relic small{font-size:10.5px;color:#b4c5cd;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sandbox-done{display:grid;gap:8px}
+@media(orientation:portrait){.sandbox-relic-list{grid-template-columns:1fr;max-height:64dvh}}
+@media(max-height:550px){.sandbox-relic-list{max-height:54dvh}.sandbox-relic-icon{width:22px;height:22px}}
+/* CPU Stats layout C (2026-11-25): opponent list beside the picked opponent's record. Sandbox's .cpu-tier-tabs rule
+   (flex:1, 11px) is for its deck picker, not these tabs. */
+.cpu-stats .cpu-tier-tabs{display:flex;flex-wrap:wrap;gap:6px}.cpu-stats .cpu-tier-tabs button{flex:0 1 auto;padding:7px 12px;font-size:13px}
+.cpu-split{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}
+.cpu-list{background:#0b1c25e6;border:1px solid #3f6672;border-radius:9px;overflow:hidden}
+.cpu-list-tools{padding:8px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #ffffff12}.cpu-list-tools .stats-search{margin:0;max-width:none}
+.cpu-sorts{display:flex;flex-wrap:wrap;gap:6px}.cpu-sorts button{border-radius:16px;padding:4px 11px;font-size:12px;min-height:0}
+.cpu-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;margin:0;border:0;border-top:1px solid #ffffff0d;border-radius:0;background:none;text-align:left;min-height:0}
+.cpu-item:first-child{border-top:0}.cpu-item:hover,.cpu-item:focus-visible{background:#173a4699}
+.cpu-item.on{background:#946539aa;box-shadow:inset 3px 0 #efca79}
+.cpu-item img{width:36px;height:36px;flex:none;object-fit:cover;object-position:top;border-radius:50%;background:#1d3d47;border:1px solid #628994}
+.cpu-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpu-item small{color:#b4c5cd;white-space:nowrap}
+.cpu-pill{font-weight:700;font-size:12px;padding:2px 8px;border-radius:10px;background:#061018;border:1px solid;min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+.cpu-detail{position:sticky;top:0;background:#122934e8;border:1px solid #628994;border-radius:9px;padding:12px 16px;min-width:0}
+.cpu-detail:empty{display:none}.cpu-detail .cpu-back{display:none;margin-bottom:10px}
+.cpu-detail-body{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px}
+.cpu-hero{text-align:center}.cpu-hero-pic{height:190px;border-radius:12px;background:linear-gradient(#416b73,#071d28);overflow:hidden;border:2px solid #96a2a5}
+.cpu-hero-pic img{width:100%;height:100%;object-fit:cover;object-position:top}
+.cpu-hero h2{margin:8px 0 2px;font-family:Impact,'Arial Black',sans-serif;font-size:21px;font-weight:400;text-transform:uppercase;line-height:1.1}
+.cpu-hero strong{display:block;font-size:34px;line-height:1.1}.cpu-hero>small{display:block;color:#b4c5cd}
+.cpu-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.cpu-facts div{background:#0b1c25;border-radius:7px;padding:6px 2px}
+.cpu-facts b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.cpu-facts span{font-size:10px;color:#b4c5cd}
+.cpu-vs h3{margin:0 0 8px;font-size:13px;color:#e5bd76;text-transform:uppercase;letter-spacing:1px}
+.cpu-vs-row{display:grid;grid-template-columns:minmax(0,160px) minmax(40px,1fr) 44px auto;align-items:center;gap:8px;margin-bottom:7px;font-variant-numeric:tabular-nums}
+.cpu-vs-who{display:flex;align-items:center;gap:7px;min-width:0}.cpu-vs-who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpu-vs-who img{width:26px;height:26px;flex:none;border-radius:50%;object-fit:cover;object-position:top;background:#1d3d47}
+.cpu-vs-track{height:12px;background:#ffffff14;border-radius:6px;overflow:hidden}.cpu-vs-track i{display:block;height:100%;border-radius:6px}
+.cpu-vs-row b{text-align:right}.cpu-vs-row small{color:#b4c5cd;text-align:right;white-space:nowrap}
+@media (max-width:759px){.cpu-split{grid-template-columns:minmax(0,1fr)}.cpu-split.cpu-open .cpu-list,.cpu-split:not(.cpu-open) .cpu-detail{display:none}
+ .cpu-detail{position:static}.cpu-detail .cpu-back{display:inline-flex}.cpu-detail-body{grid-template-columns:minmax(0,1fr)}.cpu-hero-pic{height:150px;max-width:150px;margin:auto}}
+/* Character Stats layout F (2026-11-25): shares the CPU Stats list + detail; adds the Challenge Level chart. */
+.char-levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:140px;padding:0 2px;border-bottom:1px solid #ffffff22}
+.char-level{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0}.char-level b{font-size:12px;font-variant-numeric:tabular-nums}.char-level i{width:100%;border-radius:5px 5px 0 0}
+.char-level-labels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;text-align:center;font-size:11px;color:#b4c5cd;margin:4px 0 14px}.char-level-labels>span{display:flex;flex-direction:column;min-width:0}.char-level-labels small{font-size:10px;color:#8aa6ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.char-all-cpu{margin-top:6px;font-size:12px;padding:5px 12px}
+@media (max-width:759px){.char-levels{gap:4px;height:110px}.char-level-labels{gap:4px;font-size:10px}.char-level b{font-size:10px}}
+.char-level-note{margin:-4px 0 6px;font-size:11px;color:#8aa6ae}
+/* Phones: name, % and count on one line, the bar full width under them (names were cut off beside a tiny bar). */
+@media (max-width:759px){.cpu-vs-row{grid-template-columns:minmax(0,1fr) auto auto;row-gap:4px;margin-bottom:10px}.cpu-vs-track{grid-column:1/-1;grid-row:2}}
+
+/* Deck editor UI pass and "+ New Deck" (user, 2026-11-25). */
+.cde-deck-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.cde-breakdown{display:inline-flex;gap:6px;font-size:12px;font-weight:400}
+.collector-breakdown{display:flex;flex-wrap:wrap;margin:4px 0 2px}
+.deck-traits-line{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.deck-traits{display:inline-flex;flex-wrap:wrap;gap:4px}
+.deck-trait img{width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:2px}
+.collector-unready{min-height:44px;padding:0 18px;font-weight:700}
+.cde-type{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#102c38;border:1px solid #2f5866;color:#d9e8ec}
+.cde-type b{color:#fff;font-variant-numeric:tabular-nums}
+.cde-type:before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+.cde-m:before{background:#c8873e}.cde-s:before{background:#2f9e8f}.cde-t:before{background:#b3477f}
+.cde-deck-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+.cde-copies{position:absolute;right:4px;bottom:4px;z-index:2;min-width:24px;padding:1px 6px;border-radius:999px;background:#081b24e6;border:1px solid #e3b15f;color:#ffe3a0;font-size:12px;line-height:18px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
+.cde-empty{grid-column:1/-1;padding:18px 8px;text-align:center;color:#afc8d1;border:1px dashed #3f6674;border-radius:8px}
+.cde .cde-test{font-weight:700}
+.cde footer details{flex:1;min-width:0}
+.cde-checks-ok>summary{color:#9fe0b0}.cde-checks-bad>summary{color:#ffb39a}
+.cpu-new-deck{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:12px 18px;border-radius:10px;border:2px solid #e3b15f;background:linear-gradient(#3a2a10,#22180a);color:#ffe3a0;font-size:22px;font-weight:700;letter-spacing:.5px;box-shadow:0 0 0 1px #00000066 inset}
+.cpu-new-deck b{font-size:30px;line-height:1}
+.cpu-new-deck:hover,.cpu-new-deck:focus-visible{border-color:#ffd98a;background:linear-gradient(#4a3614,#2a1d0b)}
+@media(max-width:600px){.cpu-new-deck{min-height:52px;font-size:18px}.cde-deck-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.cde-breakdown{font-size:11px}}
+.cde .cde-save{font-weight:700;min-width:104px}
+/* Custom decks tab in the deck editor's picker: each deck shows the first card added to it (user, 2026-11-25). */
+.cde-custom-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.cde-custom-grid>button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;min-height:0;text-align:center}
+.cde-custom-deck img,.cde-custom-deck i{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 36%;border-radius:6px;display:block}
+.cde-custom-deck i{display:grid;place-items:center;background:#102c38;border:1px dashed #3f6674;color:#7fa3b0;font:700 30px/1 Arial,sans-serif;font-style:normal}
+.cde-custom-deck span{font-weight:700;overflow-wrap:anywhere}.cde-custom-deck small{color:#afc8d1;font-size:11px}
+.cde-custom-deck[aria-pressed="true"]{outline:2px solid #e3b15f;outline-offset:-2px}
+.cde-custom-new{justify-content:center;border:2px dashed #e3b15f!important;color:#ffe3a0;background:#22180a;font-weight:700;font-size:16px}
+.cde-custom-new b{font-size:34px;line-height:1}
+.cpu-setup .roster.cpu-own-roster{grid-template-rows:auto repeat(var(--roster-rows),minmax(0,1fr))}
+.cde-custom-deck .cde-custom-art{background-color:#102c38;background-repeat:no-repeat;background-size:131% auto;background-position:50% 38.4%;border:1px solid #3f6674}
+@media(max-width:600px){.cde-select{flex-wrap:wrap;row-gap:6px}.cde-select>.cde-selected-deck{flex:1 1 100%}.cde-select>button:not(.cde-selected-deck){flex:1 1 0;min-width:0;padding-inline:6px}.cde .cde-save{min-width:0}}
+@media(max-width:600px){.cde-select>button{white-space:nowrap}}
+@media(max-width:600px){.cpu-setup .roster.cpu-own-roster{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:110px}.cpu-own-roster .cpu-own-deck{height:auto;min-height:0}.cpu-own-roster .cpu-own-deck>span,.cpu-own-roster .cpu-own-deck>small{display:block!important;font-size:11px;line-height:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* Free Duels / Watch CPU duel: portraits only on the Characters tab; the name shows on hover and in the seat panel.
+   Ultimate Collector players and My decks keep their names (user, 2026-11-25). */
+.cpu-setup .roster.cpu-roster-regular .portrait>span{display:none}
+/* Bigger portraits in a scrolling list instead of squeezing every duelist into the screen height (user, 2026-11-25). */
+.cpu-setup .roster:not(.cpu-own-roster){grid-template-columns:repeat(auto-fill,minmax(118px,1fr));grid-template-rows:none;grid-auto-rows:auto;align-content:start;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:4px}
+.cpu-setup .roster:not(.cpu-own-roster) .portrait{width:100%;justify-self:stretch;align-self:start;aspect-ratio:1/1;height:auto;min-height:118px;max-height:none}
+@media(max-width:600px){.cpu-setup .roster:not(.cpu-own-roster){grid-template-columns:repeat(4,minmax(0,1fr))}.cpu-setup .roster:not(.cpu-own-roster) .portrait{min-height:72px}}
+
+/* 2v2 Draft rooms (2026-11-26): each team block stacks both partners (name, then relics); the lobby note sits above the seats. */
+.draft-team-standing .draft-side,.draft-team-standing .draft-side.mine{flex-direction:column;align-items:stretch;gap:1px}
+.draft-team-room .tag-room-players{flex-wrap:wrap}
+.draft-team-note{margin:4px 0;text-align:center}
+
+/* Guaranteed shop relic chip on the SHOP BOOST row (user, 2026-11-26): the relic art only, no border, glow or label. */
+.reward .route-relic-chip{margin-left:auto!important;flex:none;display:flex;align-items:center;justify-content:center;padding:2px!important;min-height:0!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:6px}
+.reward .route-relic-chip .route-relic-art{display:block;width:34px;height:34px;border-radius:5px;background-size:cover;background-position:center}
+@media(orientation:landscape) and (max-height:500px){.reward .route-relic-chip .route-relic-art{width:24px;height:24px}}
+@media(orientation:portrait) and (max-width:639px){.reward .route-relic-chip .route-relic-art{width:26px;height:26px}}
+.route-relic-detail{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.route-relic-detail .relic-artwork{width:min(150px,45vw);border-radius:8px}
+.route-relic-detail p{margin:0}
+/* The guaranteed pack box loses its outline (user, 2026-11-26). */
+.opponent .encounter-pack{border:0}
+/* 2v2 lobby slots (2026-11-26): Team A and Team B columns; the host drags a player between slots. */
+.draft-team-slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:4px 0}
+.draft-team-column{flex:1 1 260px;min-width:0;max-width:460px}
+.draft-team-column h3{margin:2px 0 4px;text-align:center;font-size:.95em;letter-spacing:.08em}
+.draft-team-column .tag-room-players{flex-wrap:nowrap}
+button.draft-slot{font:inherit;color:inherit;cursor:grab;touch-action:none;user-select:none}
+.draft-slot.mine{outline:2px solid #e5c58a99;outline-offset:-2px}
+.draft-slot.picked,.draft-slot.drop-target{outline:2px solid #7fd4ff;outline-offset:-2px;background:#7fd4ff22}
+.draft-slot.dragging{opacity:.4}
+.draft-slot-ghost{cursor:grabbing;box-shadow:0 8px 24px #0009}
+.draft-team-hint{margin:2px 0 6px;text-align:center;opacity:.85}

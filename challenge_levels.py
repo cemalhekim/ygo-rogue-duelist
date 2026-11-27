@@ -3,7 +3,18 @@ import storage
 DESCRIPTIONS=["No modifiers", "All enemies start with 8000 LP", "Amplified Boss Curses", "Duel coin rewards reduced by 25%", "Start with 4000 LP; between-duel healing capped at 4000 LP", "Opponents receive a thematic combat relic", "Start with a chosen curse. Curses persist through every duel; each boss adds one."]
 def highest(profile, character):
  return max(-1,min(6,int(profile.get('character_levels',{}).get(str(character),-1))))
-def unlocked(profile, character):return min(6,highest(profile,character)+1)
+# Shared Challenge Level starts (user, 2026-11-26): once 3 different characters have beaten Level X, every character can
+# start at X, up to 5 (Level 6 is never shared). This only unlocks levels: character_levels still holds each character's
+# own clears, which the roster colours, "Completed" marks, sleeves and alternates read (user: colours change only when that
+# character beats a run). android/web/difficulty-preference.js sharedStart mirrors this.
+SHARED_CHARACTERS,SHARED_CAP=3,5
+def shared_start(profile):
+ levels=[]
+ for value in (profile.get('character_levels') or {}).values():
+  try:levels.append(max(-1,min(6,int(value))))
+  except (TypeError,ValueError):pass
+ return max([x for x in range(1,SHARED_CAP+1) if sum(l>=x for l in levels)>=SHARED_CHARACTERS],default=0)
+def unlocked(profile, character):return min(6,max(highest(profile,character)+1,shared_start(profile)))
 def validate(character, level):
  level=int(level)
  if level==-1 and storage.profile().get('relicless_unlocked'):return -1
@@ -34,6 +45,8 @@ def active_modifiers(run):
  from content import CURSES
  if run.get('challenge_level')==-1:return [dict(kind='level',name='LVL -1',description='Disable all relics or curses')]
  rows=[]
+ import easy_mode
+ if easy_mode.active(run):rows.append(easy_mode.modifier_row())
  keys=run.get('curses') or ([run['boss_curse']] if run.get('boss_curse') else [])
  for key in dict.fromkeys(keys):
   if key in CURSES:
@@ -53,6 +66,9 @@ def active_modifiers(run):
 
 def suppress(run):
  """Enforce the relicless difficulty at campaign boundaries, including old saves."""
+ # Easy mode (2026-11-24): no boss curses, enforced at the same boundaries (easy_mode.py).
+ import easy_mode
+ easy_mode.suppress(run)
  if run.get('challenge_level')!=-1:return run
  run.update(artifacts=[],cursed_artifacts=[],curses=[],boss_curse=None,route_curses={},mirror_copy=None,starting_relic='none')
  run.pop('cursed_offer',None)

@@ -3,6 +3,16 @@ ROWS=[
  ('chitin_carapace','Chitin Carapace',85,'Insect monsters you control gain 800 DEF.','Cocoon of Evolution','Insect'),
  # Moth Brood (user, 2026-11-23): uses the Moth Token of the Moth LV line, copying the strongest Insect automatically.
  ('moth_brood','Moth Brood',90,'Once per turn, during your Standby Phase, if you control a face-up Insect monster: Special Summon 1 "Moth Token" with the same Level and Type as the face-up Insect monster you control with the highest ATK, and half its ATK/DEF.','Larvae Moth','Insect'),
+ # Plant relics (user, 2026-11-24, Discord thread "Plant support"): Luka's healing, Eriko's growing Plants and insect tokens.
+ ('photosynthesis','Photosynthesis',85,'Once per turn, during your Standby Phase: Gain 300 LP for each face-up Plant monster you control.','The World Tree','Plant'),
+ ('spring_growth','Spring Growth',90,'Once per turn, during your Standby Phase: Each face-up Plant monster you control gains 200 ATK.','Gigantic Cephalotus','Plant'),
+ ('pollinator','Pollinator',85,'Once per turn, during your End Phase, if you control a face-up Plant monster: Special Summon 1 "Moth Token" (Insect/EARTH/Level 1/ATK 300/DEF 300) in Defense Position.','Anti-Aircraft Flower','Plant'),
+ # 10K survey relics the user picked (2026-11-25): a Sanctuary in the Sky burn for Fairy decks (survey row 226) and
+ # Weevil's anime Parasite Paracide infestation (survey row 393). Names and art are mine; none were given.
+ ('sanctuary_hymn','Sanctuary Hymn',90,'While "The Sanctuary in the Sky" is face-up on the field, each time you gain LP by the effect of a Fairy monster, inflict damage to your opponent equal to the LP you gained.','Dancing Fairy','Fairy'),
+ # Serenity's Zera's Sanctuary loadout (user, 2026-11-26, from MonkehestMan's loadout list): the Tribute must be a Fairy.
+ ('herald_of_heaven','Herald of Heaven',100,'Once per Duel, while "The Sanctuary in the Sky" is face-up on the field: You can Tribute 1 Fairy monster; Special Summon 1 Level 7 or higher Fairy monster from your hand or Deck, ignoring its Summoning conditions.','Archlord Zerato','Fairy'),
+ ('parasite_infestation','Parasite Infestation',80,'At the start of each Duel, shuffle 1 "Parasite Paracide" from outside the Duel into your opponent\'s Deck face-up.','Parasite Paracide','Insect'),
  ('machine_foundry','Fusion Dividend',90,'Earn 30 coins each time you Fusion Summon. Coins are collected after the duel.','Fusion Sage',''),
  ('swordsman_oath','Level Bonus',85,'Your LV monsters gain 400 ATK.','Silent Swordsman LV5','LV'),
  ('static_coil','Damage Echo',90,'Each time you deal effect damage to your opponent, inflict 200 additional effect damage. This cannot trigger itself.','Wave-Motion Cannon',''),
@@ -18,6 +28,8 @@ ROWS=[
 ]
 METALMORPH=68540058
 MOTH_TOKEN=190000057  # data/custom-tokens.json
+SANCTUARY=56433456  # The Sanctuary in the Sky
+PARACIDE=27911549  # Parasite Paracide (27911550 in data/cards.json is its alternate art)
 def install(artifact):
  for key,name,price,text,art,filter in ROWS:artifact(key,name,price,text,art,'variant_'+key,0,'offense',filter)
 
@@ -37,11 +49,66 @@ def effect(kind):
  local token=Duel.CreateToken(0,{MOTH_TOKEN})
  if Duel.SpecialSummonStep(token,0,0,0,false,false,POS_FACEUP) then
   for _,set in ipairs({{{{EFFECT_SET_BASE_ATTACK,atk}},{{EFFECT_SET_BASE_DEFENSE,def}},{{EFFECT_CHANGE_LEVEL,lv}},{{EFFECT_CHANGE_RACE,race}}}}) do
-   local e1=Effect.CreateEffect(token) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetCode(set[1]) e1:SetValue(set[2])
+   local e1=Effect.CreateEffect(token) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) e1:SetCode(set[1]) e1:SetValue(set[2])
    e1:SetReset(RESET_EVENT|RESETS_STANDARD&~RESET_TOFIELD) token:RegisterEffect(e1)
   end
  end
  Duel.SpecialSummonComplete()''',f'Duel.IsExistingMatchingCard({insect},0,LOCATION_MZONE,0,1,nil)')
+ plant='function(c) return c:IsFaceup() and c:IsRace(RACE_PLANT) end'
+ has_plant=f'Duel.IsExistingMatchingCard({plant},0,LOCATION_MZONE,0,1,nil)'
+ if key=='photosynthesis':
+  from approved_relic_effects import phase
+  return phase('STANDBY',f'Duel.Recover(0,300*Duel.GetMatchingGroupCount({plant},0,LOCATION_MZONE,0,nil),REASON_EFFECT)',has_plant)
+ if key=='spring_growth':
+  # Each gain stays while that monster stays face-up on the field (RESETS_STANDARD), so a Plant grows every turn.
+  from approved_relic_effects import phase
+  return phase('STANDBY',f'''for c in Duel.GetMatchingGroup({plant},0,LOCATION_MZONE,0,nil):Iter() do
+  local e1=Effect.CreateEffect(c) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetCode(EFFECT_UPDATE_ATTACK) e1:SetValue(200)
+  e1:SetReset(RESET_EVENT|RESETS_STANDARD) c:RegisterEffect(e1)
+ end''',has_plant)
+ if key=='pollinator':
+  # Reuses the Moth LV line's Moth Token (data/custom-tokens.json) as a Level 1 300/300 Insect.
+  from approved_relic_effects import phase
+  return phase('END',f'''if Duel.GetLocationCount(0,LOCATION_MZONE)<=0 then return end
+ if not Duel.IsPlayerCanSpecialSummonMonster(0,{MOTH_TOKEN},0,TYPES_TOKEN,300,300,1,RACE_INSECT,ATTRIBUTE_EARTH,POS_FACEUP_DEFENSE) then return end
+ local token=Duel.CreateToken(0,{MOTH_TOKEN})
+ if Duel.SpecialSummonStep(token,0,0,0,false,false,POS_FACEUP_DEFENSE) then
+  for _,set in ipairs({{{{EFFECT_SET_BASE_ATTACK,300}},{{EFFECT_SET_BASE_DEFENSE,300}},{{EFFECT_CHANGE_LEVEL,1}}}}) do
+   local e1=Effect.CreateEffect(token) e1:SetType(EFFECT_TYPE_SINGLE) e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) e1:SetCode(set[1]) e1:SetValue(set[2])
+   e1:SetReset(RESET_EVENT|RESETS_STANDARD&~RESET_TOFIELD) token:RegisterEffect(e1)
+  end
+ end
+ Duel.SpecialSummonComplete()''',has_plant)
+ if key=='sanctuary_hymn':
+  # LP gained by a Fairy monster's effect (Dancing Fairy, Spirit of the Breeze, Hysteric Fairy...) while either player's
+  # Sanctuary is face-up. Healing Echo's extra 200 comes from a relic, not a Fairy, so it adds no damage.
+  fairy='re~=nil and re:GetHandler()~=nil and re:IsActiveType(TYPE_MONSTER) and re:GetHandler():IsRace(RACE_FAIRY)'
+  return event('EVENT_RECOVER','Duel.Damage(1,ev,REASON_EFFECT)',f'ep==0 and ev>0 and {fairy} and Duel.IsEnvironment({SANCTUARY})')
+ if key=='herald_of_heaven':
+  # Black Chaos Rite's summon procedure on every Level 7+ Fairy in the hand or Deck. The procedure is a proper summon,
+  # so Archlord Zerato's and Shinato's own conditions (aux.FALSE) don't block it. Either player's Sanctuary counts.
+  from approved_relic_effects import summon_proc
+  return summon_proc(None,'LOCATION_HAND|LOCATION_DECK',0,'used',
+   'local function fodder(c,tp) return c:IsRace(RACE_FAIRY) and c:IsReleasable() and D.GetMZoneCount(tp,c)>0 end',
+   f'return D.IsEnvironment({SANCTUARY}) and D.IsExistingMatchingCard(fodder,tp,LOCATION_MZONE,0,1,nil,tp)',
+   'D.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE) local sg=D.GetMatchingGroup(fodder,tp,LOCATION_MZONE,0,nil,tp):Select(tp,1,1,true,nil) if not sg or #sg==0 then return false end',
+   'used=true Duel.Release(sg,REASON_COST)','false',
+   handlers='function(c) return c:IsMonster() and c:IsRace(RACE_FAIRY) and c:GetOriginalLevel()>=7 end')
+ if key=='parasite_infestation':
+  # As Parasite Paracide's own FLIP effect does it (c27911549.lua): the card goes face-up into the opponent's Deck and gets
+  # the forced trigger for when they draw it (Special Summon to their field in Defense Position, 1000 damage to them,
+  # their monsters become Insect). EVENT_STARTUP runs after the opening hands, so it is never in one.
+  return '''do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_STARTUP)
+e:SetOperation(function(e) e:Reset() local tc=Duel.CreateToken(0,PARACIDE) Duel.SendtoDeck(tc,1,SEQ_DECKSHUFFLE,REASON_RULE)
+ if not tc:IsLocation(LOCATION_DECK) then return end
+ --[[relic-hint]] Duel.ShuffleDeck(1) tc:ReverseInDeck()
+ local e1=Effect.CreateEffect(tc) e1:SetDescription(aux.Stringid(PARACIDE,1)) e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
+ e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F) e1:SetCode(EVENT_DRAW)
+ e1:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return e:GetHandler():IsRelateToEffect(e) end Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0) end)
+ e1:SetOperation(function(e,tp) local c=e:GetHandler() if not c:IsRelateToEffect(e) then return end
+  if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_DEFENSE)>0 then Duel.Damage(tp,1000,REASON_EFFECT)
+   local e2=Effect.CreateEffect(c) e2:SetType(EFFECT_TYPE_FIELD) e2:SetCode(EFFECT_CHANGE_RACE) e2:SetRange(LOCATION_MZONE) e2:SetTargetRange(LOCATION_MZONE,0) e2:SetValue(RACE_INSECT) e2:SetReset(RESET_EVENT|RESETS_STANDARD) c:RegisterEffect(e2) end end)
+ e1:SetReset(RESET_EVENT|RESETS_STANDARD&~RESET_TOHAND) tc:RegisterEffect(e1) end) Duel.RegisterEffect(e,0) end'''.replace('PARACIDE',str(PARACIDE))
  if key=='machine_foundry':return event('EVENT_SPSUMMON_SUCCESS','local n=eg:FilterCount(function(c) return c:IsControler(0) and c:IsSummonType(SUMMON_TYPE_FUSION) end,nil) if n>0 then --[[relic-hint]] end for i=1,n do Duel.Hint(HINT_MESSAGE,0,900000003) end')
  if key=='swordsman_oath':return stat('EFFECT_UPDATE_ATTACK',400,'c:IsSetCard(SET_LV)')
  if key=='static_coil':

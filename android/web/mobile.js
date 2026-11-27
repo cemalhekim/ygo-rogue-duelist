@@ -1,3 +1,5 @@
+// First: every request to the online servers carries the signed build ID (servers.js).
+import './servers.js';
 import {applyDisplayOptions,DECK_COLUMNS_MIN,DECK_COLUMNS_MAX,DUEL_THEMES,autoUiScale,uiScaleValue} from './display-options.js';
 import {pageRect,pageWidth,pageHeight,unzoom} from './ui-zoom.js';
 import {typeChoicePending,closeStaleTypeChoice} from './type-choice.js';
@@ -7,6 +9,7 @@ import {loadingTip} from './loading-tips.js';
 import {relicEyeIcon} from './relic-eye-icon.js';
 import {replayVersion} from './replay-version.js';
 import {loadEngineData} from './engine.js';
+import {setLiveRitualSummons,ritualScarCount,unsealedArtifacts} from './feedback-ui.js';
 import {frameLevelName,deckCardMarkup,modifiedCard,deckStats,attributeOrder,misprintNoticeLine,bossStatCurses,bossCurseNote} from './feedback-ui.js';
 import {iconChoices,iconChoiceGrid} from './type-attribute-icons.js';
 
@@ -28,6 +31,8 @@ import {chooseStartupPreload,preloadVisualPreference,setPreloadVisualPreference,
 
 import {installEscapeInspection} from './escape-inspection.js';
 import {installDuelKeys,nextPhaseButton} from './duel-keys.js';
+import * as hotkeys from './hotkeys.js';
+import {hotkeysPane,hotkeyAction} from './hotkeys-ui.js';
 import {installGamepad} from './gamepad.js';
 
 import {installHandHover} from './hand-hover.js';
@@ -89,7 +94,7 @@ import {duelLogMarkup} from './duel-log-ui.js';
 
 import {equippedTarget} from './equip-target.js';
 
-import {rememberedLevel,hasReliclessClear,alternateUnlocked} from './difficulty-preference.js';
+import {rememberedLevel,hasReliclessClear,alternateUnlocked,sharedStart,unlockedLevel} from './difficulty-preference.js';
 
 import {encounterCard,swordsIcon,bossBanner,bossControls,bossRerollPrice,playEncounterReveal,playPortraitReveal,revealCost,revealCostLabel} from './encounter-reveal.js';
 
@@ -122,7 +127,7 @@ import {showNetStatus,hideNetStatus} from './net-status.js';
 import {collectorResponseOverlay,automaticChainResponse,chainWindowAllowed,liveCardFacts,waitForTossStart,mandatoryChainResponse,forcedCancelResponse,revealInPick,relicTriggerIndex} from './duel-presentation.js';
 import {smartContext} from './smart_policy.js';
 
-import {playlists,bossTheme} from './music-config.js';
+import {playlists,duelTheme} from './music-config.js';
 
 import {allCardsPackDescription,formatPackChance,sortPackCards} from './pack-inspection.js';
 
@@ -133,11 +138,11 @@ import {searchMarks} from './card-search.js';
 // ★ in the solo deck editor's search window keeps cards marked Yes in this run (user, 2026-11-20).
 searchMarks('draft',()=>state.run);
 import {cardTextHtml,linkSearch,packSummaryHtml,translateWith} from './card-links.js';
-import {packSummaryParts,packTermMatcher} from './pack-summary.js';
+import {packSummaryParts,packTermMatcher,packFilterOptions,packFilterCount,parsePackFilter} from './pack-summary.js';
 import {pagedGrid} from './deck-paging.js';
 import {MARKS,cardMark,nextMark,cardMarkVersion,markTile,paintMarks,onMarkTap,yesMarksFirst} from './card-marks.js';
 import {characterSettings,setSavedMark,setKeepRunMarks,clearSavedMarks,characterPane,editorCards,editorGrid,editorMarkup,packSources,packCards,packsFor,setPackFavourite,allFavouritePacks,favouriteCharacters,migrateFavouritePacks} from './character-settings.js';
-import {openPatchNotes,maybeShowNewPatchNotes} from './patch-notes.js';
+import {openPatchNotes,maybeShowNewPatchNotes} from './patch-notes.js';import {initSurvey} from './survey.js';
 import {savedDeckSort,savedDeckStatus,rememberDeckSort,DEFAULT_DECK_SORT,DEFAULT_DECK_STATUS} from './deck-sort-preference.js';
 
 import {rankFor,isRandomId} from './collector-rules.js';
@@ -163,12 +168,12 @@ import {VISUAL_EFFECTS,effectOn,applyEffectOptions} from './effect-options.js';
 import {uploadReplays,replayRows,saveRecording,captureBehaviour,uploadBehaviour,sendUnsentFlags,runReplayIndex,loadReplay} from './replays.js';
 import {ReplayViewer} from './duel-replay-viewer.js';
 
-import {recordStat,recordRunResult,startStats,fetchStats,observeTagStats,personalPlaySeconds,statsEnabled,setStatsEnabled} from './global-stats.js';
+import {recordStat,recordRunResult,recordCpuResult,fetchCpuStats,startStats,fetchStats,observeTagStats,personalPlaySeconds,statsEnabled,setStatsEnabled} from './global-stats.js';
 
 import {isShopUltra,announceShopUltra} from './shop-ultra.js';
 import {playRelicFusion} from './relic-fusion-fx.js';
 
-import {typeIcon,genreIcons,searchButton,matchesSearch,openSearch,clearSearch,DECK_STATUS_OPTIONS,deselectIcon,deckSearchButtons,autoColumnsAcross,splitDeckMarkup,saveDeckScroll,restoreDeckScroll,deckSplitColumns,splitStyle} from './card-search.js';
+import {typeIcon,genreIcons,searchButton,matchesSearch,openSearch,clearSearch,DECK_STATUS_OPTIONS,deselectIcon,deckSearchButtons,autoColumnsAcross,splitDeckMarkup,saveDeckScroll,restoreDeckScroll,deckSplitColumns,splitStyle,isExtraDeckCard,splitCounts} from './card-search.js';
 
 import {cardFacts,displayCardText} from './card-inspection.js';
 
@@ -183,10 +188,12 @@ import {isCardWin,playCardWin} from './exodia-finale.js';
 import {installDesktopStorage} from './desktop-storage.js';
 
 import {CPUViewer} from './cpu-viewer.js';
+import {SandboxSetup,loadSandboxSetup} from './sandbox-setup.js';
+import {shuffleCPUMainDecks} from './cpu-deck-model.js';
 
 import {relicImage,relicArtwork,activeTagCharacters} from './ui-art.js';
 import {relicCard,relicLedger,permanentCurseEntries,fusionHint,setFusionState} from './relic-inspect.js';
-import {deckKindsMarkup,extraDeckMarkup} from './deck-counts.js';
+import {deckKindsMarkup,extraDeckMarkup,deckTraitsMarkup} from './deck-counts.js';
 import {markAllMarkup,handleMarkAllClick,closeMarkAllMenus} from './mark-all.js';
 import {levelText,levelBadge,relicFreeText} from './challenge-level.js';
 
@@ -205,9 +212,10 @@ let bootDiag=null;
 
 import {MobileDuel,M,R,I,B,L,P} from './duel.js';
 import {japaneseNames} from './character-names.js';
-import {LANGUAGES,savedLanguage,browserLanguage,setLanguage,setJapaneseNames,attachContent,currentLanguage,flagSvg,cardMatchesQuery,t as tr} from './i18n.js';
+import {LANGUAGES,savedLanguage,browserLanguage,setLanguage,setJapaneseNames,attachContent,currentLanguage,flagSvg,cardMatchesQuery,foldSearch,localCardText,t as tr} from './i18n.js';
 import {loadFavouritePacks,isFavouritePack,toggleFavouritePack,favouritesFirst,packStar,packFavouriteToggle,favouritesInStock} from './pack-favourites.js';
-import {relicLockButton,relicLockClass} from './relic-lock.js';
+import {relicLockButton,relicLockClass,relicBanishButton,relicBanishPrice} from './relic-lock.js';
+let banishArmed=null;
 import {relatedIndex,relatedCards,relatedCount,mountRelated} from './related-cards.js';
 import {Lesson,startLessonDuel,LESSON_PLAYER,LESSON_OPPONENT,LESSON_POOL,LESSON_LP,FINISH} from './tutorial-duel.js';
 import {LessonCoach} from './tutorial-coach.js';
@@ -235,7 +243,7 @@ setEmoteVolumeReader(()=>state?.settings?.voice/100||0);
 let selectedLevels={},selectedVariants={};
 
 
-function levelMenu(){const beaten=state.profile.character_levels?.[selected]??-1;const row=(level,text,locked=false)=>`<button data-do="choose-level" data-level="${level}" ${locked?'disabled':''}>${levelBadge(level)}<span class="challenge-level-copy"><b>${locked?'Beat lvl '+(level-1)+' to unlock':text}</b>${locked?'<small>??????????</small>':level>1?'<small>Includes all previous modifiers</small>':''}${level>=0&&level<=beaten?'<small>Completed</small>':''}</span></button>`;dialog('Challenge level',`<p>Modifiers accumulate. Clear a full run to unlock the next level for this character.</p><div class="level-list">${state.profile.relicless_unlocked?row(-1,relicFreeText):''}${levelText.map((text,i)=>row(i,text,i>beaten+1)).join('')}</div>`)}
+function levelMenu(){const beaten=state.profile.character_levels?.[selected]??-1,open=unlockedLevel(state.profile,selected);const row=(level,text,locked=false)=>`<button data-do="choose-level" data-level="${level}" ${locked?'disabled':''}>${levelBadge(level)}<span class="challenge-level-copy"><b>${locked?'Beat lvl '+(level-1)+' to unlock':text}</b>${locked?'<small>??????????</small>':level>1?'<small>Includes all previous modifiers</small>':''}${level>=0&&level<=beaten?'<small>Completed</small>':''}</span></button>`;dialog('Challenge level',`<p>Modifiers accumulate. Clear a full run to unlock the next level for this character.</p>${sharedStart(state.profile)>beaten+1?`<p class="muted" data-no-i18n>${translateWith('Three of your duelists have beaten Level {0}, so every duelist can start there.',sharedStart(state.profile))}</p>`:''}<div class="level-list">${state.profile.relicless_unlocked?row(-1,relicFreeText):''}${levelText.map((text,i)=>row(i,text,i>open)).join('')}</div>`)}
 
 let py,content,state,screen='loading',selected=0,menuIndex=0,engine,snapshot,busy=false,aiTimer,preview=0,returnScreen='title',previousScreen='title',pickSet=new Set(),placeSet=[],lastPhase=null,lastLP=null;
 
@@ -276,6 +284,8 @@ const navigationIcons={
 };
 // The character select's settings button is the same gear (user, 2026-11-18).
 navigationIcons['character-settings']=navigationIcons.settings;
+// Character select: a die picks a random unlocked duelist without starting a run (user, 2026-11-24).
+navigationIcons['random-character']='<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><g fill="currentColor" stroke="none"><circle cx="8.2" cy="8.2" r="1.5"/><circle cx="15.8" cy="8.2" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.2" cy="15.8" r="1.5"/><circle cx="15.8" cy="15.8" r="1.5"/></g>';
 
 const btn=(label,action,extra='',cls='')=>navigationIcons[action]?`<button class="${cls} navigation-icon-button" data-do="${action}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${navigationIcons[action]}</svg></button>`:`<button class="${cls}" data-do="${action}" ${extra}>${uiIcons[action]?`<img class="ui-icon" src="assets/ui/${uiIcons[action]}.png" alt="">`:""}${label}</button>`;
 
@@ -287,7 +297,7 @@ const duelCancel=(label,action,extra='')=>duelDecision(label,action,extra,true);
 
 const cardButton=(id,extra='',active=false,mis=false)=>`<button class="cardbtn ${active?'selected':''}" data-preview="${id}" ${extra}>${mis?'<b class="misprint">MISPRINT</b>':''}<img draggable="false" loading="lazy" src="${image(id)}" alt="${esc(card(id)?.name||'Card')}"><span>${esc(card(id)?.name||'Card')}</span></button>`;
 
-const baseMenu=[['Online',14731897,'spell','Tag Duels · Draft Duels · Ultimate Collector','online'],['Continue',30834988,'trap','Return to your saved journey.','continue'],['New Run',71625222,'effect','Choose a duelist. Draft a new beginning.','characters'],['Cosmetics',38033121,'effect','Duel Looks and card sleeves.','cosmetics'],['Settings',23171610,'spell','Adjust audio, visuals, gameplay, and data-sharing settings.','settings'],['Watch CPU duel',28566710,'trap','Observe and test two opponent AIs.','cpu'],['Collection',75500286,'spell','Every card, booster and relic.','collection'],['Stats',67048711,'spell','Your device, worldwide and character records.','stats'],['Achievements',32012841,'normal','Your feats and lifetime progress.','achievements'],['Tutorial',91595718,'spell','Learn the field, shops and controls.','tutorial']];
+const baseMenu=[['Online',14731897,'spell','Tag Duels · Draft Duels · Ultimate Collector','online'],['Continue',30834988,'trap','Return to your saved journey.','continue'],['New Run',71625222,'effect','Choose a duelist. Draft a new beginning.','characters'],['Free Duels',12183332,'spell','Any deck, any opponent, any relics. Nothing is saved.','sandbox'],['Cosmetics',38033121,'effect','Duel Looks and card sleeves.','cosmetics'],['Settings',23171610,'spell','Adjust audio, visuals, gameplay, and data-sharing settings.','settings'],['Watch CPU duel',28566710,'trap','Observe and test two opponent AIs.','cpu'],['Collection',75500286,'spell','Every card, booster and relic.','collection'],['Stats',67048711,'spell','Your device, worldwide and character records.','stats'],['Achievements',32012841,'normal','Your feats and lifetime progress.','achievements'],['Tutorial',91595718,'spell','Learn the field, shops and controls.','tutorial']];
 const onlineMenu=[['Tag Duels',81332143,'spell','Team up across Android and web.','tag'],['Draft Duels',3549275,'effect','Draft relics and boosters between duels. Challenge a friend.','draft-pvp'],COLLECTOR_MENU_CARD,['Main Menu',71625222,'trap','Return to the main menu.','main-menu']];
 
 
@@ -313,11 +323,12 @@ function toast(text,{replace=false}={}){
 
 // Short messages stay 3 seconds; longer ones keep 4.2 so they can be read.
 let toastShowing=null,toastTimer=0;
-function showToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;const el=document.querySelector('#toast');toastShowing=toastQueue.shift();el.textContent=toastShowing;el.classList.add('show');toastTimer=setTimeout(()=>{el.classList.remove('show');toastBusy=false;toastShowing=null;showToast()},toastShowing.length>60?4200:3000)}
+function showToast(){if(toastBusy||!toastQueue.length)return;toastBusy=true;const el=document.querySelector('#toast');toastShowing=toastQueue.shift();el.textContent=toastShowing;el.classList.add('show');toastTimer=setTimeout(()=>{el.classList.remove('show');toastBusy=false;toastShowing=null;showToast()},toastShowing.startsWith('Could not save')?8000:toastShowing.length>60?4200:3000)}
 
 let lastPersistedData=null;
 
-async function persist(cloudCheckpoint=false){const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint)deviceBackup.queue(data);return;}if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error('Could not save game to device storage.')}else localStorage.setItem('shadow-run-mobile',data);lastPersistedData=data;if(cloudCheckpoint)deviceBackup.queue(data)}
+// A refused write (device storage full, or the browser's storage quota) says so; showToast keeps it up 8 seconds.
+async function persist(cloudCheckpoint=false){const SAVE_FAILED='Could not save the game on this device, so your latest changes will be lost when you close it. Free up some storage space, then try again.';const files={};for(const name of py.FS.readdir('/game/saves'))if(name.endsWith('.json')||name.endsWith('.bak'))files[name]=py.FS.readFile('/game/saves/'+name,{encoding:'utf8'});const data=JSON.stringify(files);if(data===lastPersistedData){if(cloudCheckpoint)deviceBackup.queue(data);return;}if(window.ShadowNative){if(!await ShadowNative.store(data))throw Error(SAVE_FAILED)}else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}lastPersistedData=data;if(cloudCheckpoint)deviceBackup.queue(data)}
 
 let commandQueue=Promise.resolve();
 
@@ -326,7 +337,7 @@ async function fetchRandomCards(){py.globals.set('request_json',JSON.stringify({
 
 function command(action,value){const payload=JSON.stringify({action,value});const job=commandQueue.then(()=>executeCommand(payload));commandQueue=job.catch(()=>{});return job}
 
-async function executeCommand(payload){const statsRequest=JSON.parse(payload),statsDuel=state?.run?.duel?.id;py.globals.set('request_json',payload);const result=JSON.parse(await py.runPythonAsync('mobile_backend.dispatch(request_json)'));if(['reward-progress','pack-inspect','card-sources','cpu-catalog','draft-duel-setup','draft-random-cards'].includes(statsRequest.action))return result.result;const sleevesBefore=state?.profile?new Set(state.profile.sleeves_earned||[]):null;state=applyCommandUpdate(state,result,statsRequest.action);if(await syncRandomCards(state?.randomCards,fetchRandomCards))drawInBackground(state?.run?.pool||[]);warmLocalizedCards(state?.run?.pool);announceSleeves(sleevesBefore,statsRequest.action);if(lesson){lesson.saved={...state,run:lesson.saved.run};state={...state,run:lesson.run}}loadActiveFavourites();noteDeviceSyncChange(statsRequest.action);if(result.persist!==false&&statsRequest.action!=='device-sync-read')await persist(statsRequest.action==='finish');if(statsRequest.action==='finish'&&state?.run?.stage==='complete')void deviceBackup.saveNow();if(['new','secret-champion','secret-relicless'].includes(statsRequest.action))recordStat('runs',result.run?.started_at||result.run?.history_id);if(statsRequest.action==='begin')recordStat('duels',result.run?.duel?.id);if(statsRequest.action==='finish')resetDraftFilters(false);if(statsRequest.action==='finish'&&statsDuel){recordStat('duels',statsDuel);recordStat(statsRequest.value.winner===0?'wins':'losses',statsDuel);recordRunResult(result.run);}return result.result}
+async function executeCommand(payload){const statsRequest=JSON.parse(payload),statsDuel=state?.run?.duel?.id,cpuDuel=!lesson&&state?.run?.duel,cpuCharacter=state?.run?.character;py.globals.set('request_json',payload);const result=JSON.parse(await py.runPythonAsync('mobile_backend.dispatch(request_json)'));if(['reward-progress','pack-inspect','card-sources','cpu-catalog','draft-duel-setup','draft-random-cards','sandbox-setup','sandbox-relics'].includes(statsRequest.action))return result.result;const sleevesBefore=state?.profile?new Set(state.profile.sleeves_earned||[]):null;state=applyCommandUpdate(state,result,statsRequest.action);if(await syncRandomCards(state?.randomCards,fetchRandomCards))drawInBackground(state?.run?.pool||[]);warmLocalizedCards(state?.run?.pool);announceSleeves(sleevesBefore,statsRequest.action);if(lesson){lesson.saved={...state,run:lesson.saved.run};state={...state,run:lesson.run}}if(sandbox){sandbox.saved={...state,run:sandbox.saved.run};state={...state,run:sandbox.run}}loadActiveFavourites();noteDeviceSyncChange(statsRequest.action);if(result.persist!==false&&statsRequest.action!=='device-sync-read')await persist(statsRequest.action==='finish');if(statsRequest.action==='finish'&&state?.run?.stage==='complete')void deviceBackup.saveNow();if(['new','secret-champion','secret-relicless'].includes(statsRequest.action))recordStat('runs',result.run?.started_at||result.run?.history_id);if(statsRequest.action==='begin')recordStat('duels',result.run?.duel?.id);if(statsRequest.action==='finish')resetDraftFilters(false);if(statsRequest.action==='finish'&&statsDuel){recordStat('duels',statsDuel);recordStat(statsRequest.value.winner===0?'wins':'losses',statsDuel);recordCpuResult(cpuDuel,cpuCharacter,statsRequest.value.winner===0);recordRunResult(result.run);}return result.result}
 
 async function notices(){const list=state.profile.achievement_notices||[];if(list.length){await command('notices');list.forEach(n=>toast('Achievement complete: '+n.name+' — '+n.reward))}}
 
@@ -363,7 +374,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const v
 
 let musicContext='',previousTrack={};
 
-function screenMusic(){if(screen==='duel'||screen==='cpu'){if(screen==='cpu')return 'duel';if(engine&&summonMusic.has(engine))return summonMusic.get(engine);if(state.run?.encore_active&&!snapshot?.tag||snapshot?.tag?.pvp)return 'champion';const run=snapshot?.tag?tagUI?.view?.run:state.run;if(((run?.round||0)+1)%3===0){const opponent=snapshot?.tag?activeTagCharacters(content,tagUI.view,snapshot.tag)[1]:content.characters[run?.opponent];return bossTheme(opponent?.name)}return 'duel'}if(screen==='ending')return state.run?.stage==='complete'?'victory':'defeat';if(screen==='characters')return 'characters';if(screen==='routes')return (state.run.round+1)%3===0?'boss':'draft';if(screen==='draft')return 'draft';if(screen==='shop')return state.run?.cursed_offer?'boss':'shop';if(screen==='settings')return musicContext||'title';if(screen==='tag'&&tagUI?.view?.phase==='draft'&&tagUI.tab!=='deck'&&(tagUI.view.run.round+1)%3===0)return 'boss';if(screen==='tag')return tagUI?.view?.phase==='shop'?'shop':tagUI?.view?.phase==='complete'?'victory':tagUI?.view?.phase==='gameover'?'defeat':tagUI?.view?.phase==='draft'?'draft':'characters';return 'title'}
+// The 10K survey results quiz (survey-results.js) plays its own track over the main menu while it is open.
+let surveyTrack=null;
+function screenMusic(){if(screen==='gallery'&&galleryTrack)return galleryTrack;if(screen==='title'&&surveyTrack)return surveyTrack;if(screen==='duel'||screen==='cpu'){if(screen==='cpu')return 'duel';if(engine&&summonMusic.has(engine))return summonMusic.get(engine);if(state.run?.encore_active&&!snapshot?.tag||snapshot?.tag?.pvp)return 'champion';const run=snapshot?.tag?tagUI?.view?.run:state.run;const opponent=snapshot?.tag?activeTagCharacters(content,tagUI.view,snapshot.tag)[1]:content.characters[run?.opponent];return duelTheme(opponent?.name)}if(screen==='ending')return state.run?.stage==='complete'?'victory':'defeat';if(screen==='characters')return 'characters';if(screen==='routes')return (state.run.round+1)%3===0?'boss':'draft';if(screen==='draft')return 'draft';if(screen==='shop')return state.run?.cursed_offer?'boss':'shop';if(screen==='settings')return musicContext||'title';if(screen==='tag'&&tagUI?.view?.phase==='draft'&&tagUI.tab!=='deck'&&(tagUI.view.run.round+1)%3===0)return 'boss';if(screen==='tag')return tagUI?.view?.phase==='shop'?'shop':tagUI?.view?.phase==='complete'?'victory':tagUI?.view?.phase==='gameover'?'defeat':tagUI?.view?.phase==='draft'?'draft':'characters';return 'title'}
 
 let rewardMusic=false;
 
@@ -456,6 +469,17 @@ function duelDelay(milliseconds){return new Promise(resolve=>{
  inspectionDelays.add(delay);if(!inspectionPaused())delay.start();
 
 })}
+
+// A WebView that stops drawing can leave an animation's .finished pending forever, which froze
+// duels (flag bb515e22). Each wait gets a deadline that pauses with the inspection pause.
+function capWait(promise,milliseconds){let done=false;const settled=Promise.resolve(promise).catch(()=>{}).then(()=>{done=true});return Promise.race([settled,duelDelay(milliseconds).then(()=>{done=true})])}
+function animationSettled(animation,margin=1500){
+ if(!animation?.finished)return Promise.resolve();
+ let end=4000;try{const t=animation.effect?.getComputedTiming?.().endTime;if(Number.isFinite(t))end=t}catch{}
+ const rate=Math.abs(animation.playbackRate||1)||1;let done=false;
+ const settled=animation.finished.catch(()=>{}).then(()=>{done=true});
+ return Promise.race([settled,duelDelay(Math.min(15000,end/rate+margin)).then(()=>{if(done)return;done=true;try{animation.finish()}catch{}})]);
+}
 
 function syncInspectionPause(){
 
@@ -636,7 +660,7 @@ let previewLocation=null;
 // Inspection window extras (user's ideas, 2026-11-16): Add/Remove buttons while a deck editor is behind the window, and
 // card-text links (card-links.js) while a deck editor or the Collection is. Solo uses the backend toggle, Tag its own.
 function inspectDeck(){
- if(screen==='draft'&&state.run&&!fixedDeck(state.run,character()))return {run:state.run,toggle:async i=>{await command('toggle',i);playUISound('deck-select');updateDraft()}};
+ if(screen==='draft'&&state.run&&!fixedDeck(state.run,character()))return {run:state.run,toggle:async i=>{try{await command('toggle',i);playUISound('deck-select')}finally{updateDraft()}}};
  const v=tagUI?.view;
  if(screen==='tag'&&tagUI.tab==='deck'&&v?.run&&['draft','shop'].includes(v.phase)&&!fixedDeck(v.run,content.characters[v.run.character]))return {run:v.run,toggle:i=>tagUI.action('card',{dataset:{index:String(i),id:String(v.run.pool[i])}})};
  return null;
@@ -711,7 +735,7 @@ function setupInspectTabs(id,withSources){
 
 // The deck the Related Cards tab edits: solo and Tag deck editors can add and remove copies; elsewhere it only counts.
 function relatedDeck(){
- if(screen==='draft'&&state.run)return {run:state.run,editable:!fixedDeck(state.run,character()),toggle:async i=>{await command('toggle',i);updateDraft();playUISound('deck-select')}};
+ if(screen==='draft'&&state.run)return {run:state.run,editable:!fixedDeck(state.run,character()),toggle:async i=>{try{await command('toggle',i);playUISound('deck-select')}finally{updateDraft()}}};
  if(screen==='tag'){const v=tagUI?.view;if(!v?.run)return null;return {run:v.run,editable:tagUI.tab==='deck'&&['draft','shop'].includes(v.phase)&&!fixedDeck(v.run,content.characters[v.run.character]),toggle:i=>tagUI.action('card',{dataset:{index:String(i)}})}}
  return state.run&&screen!=='collection'?{run:state.run,editable:false}:null;
 }
@@ -770,7 +794,7 @@ let titleMotion=null;
 
 function render(){if(screen!=='shop')closeShopTour();if(screen!=='shop'&&(shopkeeperSmall||shopkeeperShrinking)){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}syncBackgroundAnimations();if(screen!=='duel'){clearDuelDOM(app);resetHandDrag()}if(screen!=='ending')clearShadowVictory();titleMotion?.destroy();titleMotion=null;if(screen==='tag'){tagUI?.render();return}removeActions();if(screen!=='duel')clearTimeout(aiTimer);({title:renderTitle,characters:renderCharacters,draft:renderDraft,routes:renderRoutes,shop:renderShop,achievements:renderAchievements,relics:renderRelics,settings:renderSettings,cosmetics:renderCosmetics,tutorial:renderTutorial,collection:renderCollection,stats:renderStats,gallery:renderGallery,ending:renderEnding,duel:renderDuel})[screen]();track(screenMusic())}
 
-function go(name){if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
+function go(name){if(name!=='gallery'&&screen==='gallery')leaveGallery();if(name==='routes'&&state.run?.reward_slots?.pending){if(rewardDeckReturn)go(state.run.stage==='shop'?'shop':'ending');return;}if(rewardDeckReturn&&!['draft','shop','ending'].includes(name))rewardDeckReturn=false;if(name!=='duel'){clearTimeout(heldChainTimer);heldChainTimer=0;heldChainPointer=null;heldAlwaysChain=false;heldChainPrompt=null;}cancelCharacterEntrance();if(name!=='ending')clearShadowVictory();clearDuelEmotes();flushDraftTap();if(name!=='shop')keeperTalk.hush();if(name!=='shop'||screen!=='shop'){cancelShopkeeperShrink();shopkeeperSmall=false;resetShopkeeperRightClicks()}const pendingRewards=['shop','ending'].includes(name)&&state.run?.reward_slots?.pending;if(pendingRewards)rewardMusic=true;if(name!==screen)previousScreen=screen;screen=name;syncBackgroundAnimations();render();if(name==='shop')settleViewport();if(['draft','shop'].includes(name)&&(state.run?.artifacts.includes('dna_rewrite')&&!state.run.monster_type||pendingRelicChoice(state.run))&&!modal.open)void offerGoldenCards();if(pendingRewards){if(rewardDeckReturn){rewardDeckReturn=false;if(modal.querySelector('.reward-screen')){modal.showModal();rewardPresentation?.refresh()}else showRewardSlots()}else showVictoryReceipt()}}
 
 let menu=baseMenu,menuPage='main',menuPageEntry=null;
 
@@ -786,7 +810,7 @@ function closeGame(){
  try{window.close()}catch{}
  setTimeout(()=>{if(!window.closed)toast('Your progress is saved. Close this tab or window to quit.')},300);
 }
-function renderTitle(){void remindReplayUpload(()=>screen==='title');titleMotion?.destroy();const activeMenu=menuPageEntry||menu[menuIndex]?.[4];menuPageEntry=null;const hasSave=(state.slots||[]).some(s=>s.run);menu=menuPage==='online'?[...onlineMenu]:baseMenu.filter(m=>!['tutorial','achievements'].includes(m[4])&&(m[4]!=='cpu'||state.profile.cpu_viewer_unlocked)&&(m[4]!=='continue'||hasSave));if(menuPage==='main'&&state.profile.gallery_unlocked)menu.push(['Gallery',75500286,'spell','Under construction','gallery']);menuIndex=menu.findIndex(m=>m[4]===activeMenu);if(menuIndex<0)menuIndex=Math.max(0,menu.findIndex(m=>m[4]==='characters'));app.innerHTML=`<div class="title"><a class="discord-link" href="https://discord.gg/QD36Q3VG7F" target="_blank" rel="noopener noreferrer" aria-label="Join YGO Rogue Duelist on Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.3 18.3 0 0 0-5.6 0l-.6-1.2a20 20 0 0 0-4.9 1.5C.6 9 .1 13.5.4 18a20 20 0 0 0 6 3l1.2-2a12 12 0 0 1-1.9-.9l.5-.4c3.8 1.8 7.9 1.8 11.6 0l.5.4-1.9.9 1.2 2a20 20 0 0 0 6-3c.4-5.2-.7-9.6-3.3-13.6ZM8.3 15.4c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg></a>${Array.from({length:24},(_,i)=>`<i class="particle" style="left:${i*4.2}%;animation-delay:-${i*.47}s;animation-duration:${6+i%5}s"></i>`).join('')}<button class="patch-notes-button" data-do="patch-notes" aria-label="Patch notes" title="Patch notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button><button class="language-button" data-do="language" aria-label="Language" title="Language">${flagSvg(currentLanguage())}</button><button class="close-game-button" data-do="close-game" aria-label="Close the game" title="Close the game">×</button><img class="game-logo" src="assets/rogue-duelist-logo.png" alt="Yu-Gi-Oh: Rogue Duelist"><div class="carousel">${menu.map((m,i)=>{let d=(i-menuIndex+menu.length)%menu.length;if(d>3)d-=menu.length;return `<button class="menu-card ${m[2]}" data-menu="${i}" data-distance="${Math.abs(d)}" style="--menu-offset:${d};left:${50+d*23}%;scale:${d?'.72':'1'};z-index:${10-Math.abs(d)};filter:${d?'brightness(.58)':'none'};animation-delay:-${i*.8}s" ${Math.abs(d)>2?'hidden':''}><h3 class="${m[0]==='Ultimate Collector'?'compact-menu-title':''}">${m[0]}</h3><div class="art"><img src="${m[4]==='gallery'?'assets/Meerkat.png':'assets/menu/'+m[1]+'.jpg'+(m[4]==='online'?'?v=unity-610':'')}"></div><p>${m[3]}</p></button>`}).join('')}</div><div class="title-meta"><small class="title-version">v${esc(replayVersion)}</small>${titleCompletion()}</div>${cloudSaveNotice()}${launcherNotice()}<small style="padding-bottom:8px">Fan Experiment · EDOPro core · Progress saved on this device</small></div>`;titleMotion=mountMenuMotion(app.querySelector('.carousel'),menu.length,menuIndex,index=>{menuIndex=index});fitMenuTitles();void maybeShowNewPatchNotes(dialog,()=>screen==='title'&&!modal.open)}
+function renderTitle(){void remindReplayUpload(()=>screen==='title');titleMotion?.destroy();const activeMenu=menuPageEntry||menu[menuIndex]?.[4];menuPageEntry=null;const hasSave=(state.slots||[]).some(s=>s.run);menu=menuPage==='online'?[...onlineMenu]:baseMenu.filter(m=>!['tutorial','achievements'].includes(m[4])&&(m[4]!=='cpu'||state.profile.cpu_viewer_unlocked)&&(m[4]!=='sandbox'||sandboxUnlocked())&&(m[4]!=='continue'||hasSave));if(menuPage==='main'&&state.profile.gallery_unlocked)menu.push(['Gallery',75500286,'spell','Under construction','gallery']);menuIndex=menu.findIndex(m=>m[4]===activeMenu);if(menuIndex<0)menuIndex=Math.max(0,menu.findIndex(m=>m[4]==='characters'));app.innerHTML=`<div class="title"><a class="discord-link" href="https://discord.gg/QD36Q3VG7F" target="_blank" rel="noopener noreferrer" aria-label="Join YGO Rogue Duelist on Discord" title="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4a19.8 19.8 0 0 0-4.9-1.5l-.6 1.2a18.3 18.3 0 0 0-5.6 0l-.6-1.2a20 20 0 0 0-4.9 1.5C.6 9 .1 13.5.4 18a20 20 0 0 0 6 3l1.2-2a12 12 0 0 1-1.9-.9l.5-.4c3.8 1.8 7.9 1.8 11.6 0l.5.4-1.9.9 1.2 2a20 20 0 0 0 6-3c.4-5.2-.7-9.6-3.3-13.6ZM8.3 15.4c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg></a>${Array.from({length:24},(_,i)=>`<i class="particle" style="left:${i*4.2}%;animation-delay:-${i*.47}s;animation-duration:${6+i%5}s"></i>`).join('')}<button class="patch-notes-button" data-do="patch-notes" aria-label="Patch notes" title="Patch notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button><button class="language-button" data-do="language" aria-label="Language" title="Language">${flagSvg(currentLanguage())}</button><button class="close-game-button" data-do="close-game" aria-label="Close the game" title="Close the game">×</button><img class="game-logo" src="assets/rogue-duelist-logo.png" alt="Yu-Gi-Oh: Rogue Duelist"><div class="carousel">${menu.map((m,i)=>{let d=(i-menuIndex+menu.length)%menu.length;if(d>3)d-=menu.length;return `<button class="menu-card ${m[2]}" data-menu="${i}" data-distance="${Math.abs(d)}" style="--menu-offset:${d};left:${50+d*23}%;scale:${d?'.72':'1'};z-index:${10-Math.abs(d)};filter:${d?'brightness(.58)':'none'};animation-delay:-${i*.8}s" ${Math.abs(d)>2?'hidden':''}><h3 class="${m[0]==='Ultimate Collector'?'compact-menu-title':''}">${m[0]}</h3><div class="art"><img src="${m[4]==='gallery'?'assets/Meerkat.png':'assets/menu/'+m[1]+'.jpg'+(m[4]==='online'?'?v=unity-610':'')}"></div><p>${m[3]}</p></button>`}).join('')}</div><div class="title-meta"><small class="title-version">v${esc(replayVersion)}</small>${titleCompletion()}</div>${cloudSaveNotice()}${launcherNotice()}<small style="padding-bottom:8px">Fan Experiment · EDOPro core · Progress saved on this device</small></div>`;titleMotion=mountMenuMotion(app.querySelector('.carousel'),menu.length,menuIndex,index=>{menuIndex=index});fitMenuTitles();initSurvey(dialog,content,{music:id=>{surveyTrack=id;track(screenMusic())}});void maybeShowNewPatchNotes(dialog,()=>screen==='title'&&!modal.open)}
 // Menu card names stay on one line in every language: a name too long for its box gets a smaller font instead
 // (user, 2026-11-09). Runs after the translation pass and again once the card font has loaded or the window resizes.
 function fitMenuTitles(){
@@ -819,7 +843,39 @@ addEventListener('resize',()=>{if(screen==='title')fitMenuTitles()},{passive:tru
 
 let copycatTaps=0,deviceSecretTaps=0,secretPlaying=false;
 
-function renderGallery(){if(!state.profile.gallery_unlocked){go('title');return}shell('Gallery',`<div class="gallery-view"><img src="assets/Meerkat.png" alt="Meerkat"><h2>Under construction</h2></div>`)}
+// Gallery (user, 2026-11-25): an Audio tab with the soundtrack and every voice line, and an Images tab with every sleeve,
+// shown zoomed in a little. It only points at files the game already ships: content.soundtrack and content.summonVoices
+// come from tools/build_android.py, the rest from the lists the duels use. A track plays on the menu music player
+// (screenMusic returns it while the Gallery is open); voice lines play one at a time at the Voice volume.
+let galleryTab='audio',galleryTrack=null,galleryVoice=null,galleryVoicePath='';
+function galleryVoices(){
+ const boss=(content.bossVoices||[]).map(f=>{const i=/^boss-(\d+)\./.exec(f)?.[1];return {path:'assets/sfx/boss/'+f,label:i!=null?content.characters[+i]?.name||f:'Ultimate Collector',order:i!=null?+i:1e9}}).sort((a,b)=>a.order-b.order);
+ const summons=(content.summonVoices||[]).map(code=>({path:`assets/sfx/summon-${code}.mp3`,label:cardsById.get(code)?.name||String(code)})).sort((a,b)=>a.label.localeCompare(b.label));
+ const finishers=['PERFECT',...juice.KILL_WORDS].map(w=>({path:`assets/sfx/kill-${w.toLowerCase()}.wav`,label:w}));
+ const defeat=['assets/sfx/you-lose.wav',...(content.loseVoices||[]).map(f=>'assets/sfx/lose/'+f)].map((path,i)=>({path,label:'#'+(i+1)}));
+ return [['Boss duels',boss],['Legendary summons',summons],['Finishers',finishers],['Defeat taunts',defeat],['Shopkeeper',[{path:'assets/sfx/shopkeeper-laugh.mp3',label:'Shopkeeper'}]]];
+}
+function galleryAudioPane(){
+ const off=[!state.settings.music&&'Music is at 0% in Settings.',!state.settings.voice&&'Voice Lines are at 0% in Settings.'].filter(Boolean);
+ const tracks=(content.soundtrack||[]).map(t=>`<button type="button" class="gallery-track" data-do="gallery-music" data-track="${esc(t.id)}" aria-pressed="${t.id===galleryTrack}"><span class="gallery-play" aria-hidden="true"></span><span class="gallery-track-text"><b>${esc(t.title)}</b><small>${esc(t.game)}</small></span></button>`).join('');
+ const voices=galleryVoices().filter(([,list])=>list.length).map(([title,list])=>`<h4>${esc(title)}</h4><div class="gallery-voices">${list.map(v=>`<button type="button" class="gallery-voice" data-do="gallery-voice" data-path="${esc(v.path)}" aria-pressed="${v.path===galleryVoicePath}"><span class="gallery-play" aria-hidden="true"></span><span>${esc(v.label)}</span></button>`).join('')}</div>`).join('');
+ return `${off.map(t=>`<p class="gallery-note">${esc(t)}</p>`).join('')}<section class="gallery-section"><h3>Soundtrack</h3><div class="gallery-tracks">${tracks}</div></section><section class="gallery-section"><h3>Voice Lines</h3>${voices}</section>`;
+}
+function galleryImagesPane(){
+ const tile=key=>`<figure class="gallery-sleeve"><div class="gallery-sleeve-art"><img src="${sleeveImage(content,key)}" alt="" loading="lazy" decoding="async"></div><figcaption>${esc(sleeveName(content,key))}</figcaption></figure>`;
+ return `<section class="gallery-section"><h3>Duelist sleeves</h3><div class="gallery-sleeves">${(content.playable||[]).map(tile).join('')}</div></section><section class="gallery-section"><h3>Card sleeves</h3><div class="gallery-sleeves">${(content.cardSleeves||[]).map(s=>tile(s.id)).join('')}</div></section>`;
+}
+function renderGallery(){if(!state.profile.gallery_unlocked){go('title');return}const tabs=[['audio','Audio'],['images','Images']];shell('Gallery',`<div class="gallery-page"><nav class="gallery-tabs" role="tablist" aria-label="Gallery sections">${tabs.map(([k,label])=>`<button type="button" role="tab" data-do="gallery-tab" data-tab="${k}" aria-selected="${k===galleryTab}" class="${k===galleryTab?'active':''}">${esc(label)}</button>`).join('')}</nav><div class="scroll gallery-pane" role="tabpanel">${galleryTab==='images'?galleryImagesPane():galleryAudioPane()}</div></div>`,'','gallery-screen')}
+function syncGalleryPlaying(){if(screen!=='gallery')return;for(const b of app.querySelectorAll('[data-do="gallery-music"]'))b.setAttribute('aria-pressed',String(b.dataset.track===galleryTrack));for(const b of app.querySelectorAll('[data-do="gallery-voice"]'))b.setAttribute('aria-pressed',String(b.dataset.path===galleryVoicePath))}
+function stopGalleryVoice(){galleryVoice?.pause();galleryVoicePath='';syncGalleryPlaying()}
+function playGalleryVoice(path){
+ if(path===galleryVoicePath){stopGalleryVoice();return}
+ if(!galleryVoice){galleryVoice=new Audio();galleryVoice.addEventListener('ended',()=>{galleryVoicePath='';syncGalleryPlaying()})}
+ galleryVoice.pause();galleryVoicePath=path;galleryVoice.src=assetURL(path);galleryVoice.load();balancedVolume(galleryVoice,(state.settings.voice||0)/100,1.4);galleryVoice.play().catch(()=>{});syncGalleryPlaying();
+}
+// Leaving the Gallery hands the music back to the screen and stops a voice line.
+function leaveGallery(){galleryTrack=null;if(galleryVoicePath)stopGalleryVoice()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&galleryVoicePath)stopGalleryVoice()});
 
 let shopVisitKey='',shopkeeperTaps=0,shopkeeperRightClicks=0,shopkeeperRightClickTimer=0,shopkeeperShrinking=false,shopkeeperSmall=false,shopkeeperShrinkAnimation=null;
 
@@ -942,27 +998,30 @@ function renderCharacters(){
 
  const packArt=packs.length?packs.map((pid,n)=>`<img src="assets/packs/${pid}.jpg" style="--n:${n}" alt="${esc(packInfo(pid)?.name)}" title="${esc(packSummary(content,pid))}" data-do="inspect-pack" data-pack="${pid}" role="button" tabindex="0">`).join(''):`<img src="assets/card-back.jpg" style="--n:1" alt="${c.copycat?'Borrowed deck':c.engine_deck?'Victory deck choices':'Random boosters'}"><span>${c.copycat?'Borrowed deck':c.engine_deck?'Victory deck choices':'4 random packs'}</span>`;
 
- const markup=`<div class="char-layout"><div class="roster" style="--roster-rows:${Math.ceil(content.playable.length/6)}">${content.playable.map(i=>{const x=content.characters[i];return `<button class="portrait ${i===selected?'selected':''} ${(state.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${state.profile.unlocked.includes(i)?'':'locked'}" data-character="${i}" data-completed-level="${Math.min(6,state.profile.character_levels?.[i]??-1)}" aria-label="${esc(x.name)}${(state.profile.character_levels?.[i]??-1)>=5?' — Level '+state.profile.character_levels[i]+' completed':''}"><img loading="lazy" src="assets/${x.sprite}" alt="">${hasReliclessClear(state.profile,i)?'<i class="relicless-clear-star" role="img" aria-label="Challenge Level -1 completed" title="Challenge Level -1 completed">&#9733;</i>':''}<span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" ${c.copycat?'data-do="copycat-secret"':''} style="background-image:url('assets/${c.background||`character-backgrounds/${selected}.jpg`}')"><img src="assets/${c.sprite}" alt="${esc(c.name)}"><h2>${esc(c.name)}</h2>${btn('Character settings','character-settings','','char-settings-gear')}<button class="level-badge" data-challenge-level="${selectedLevels[selected]??0}" data-do="levels" aria-label="Choose challenge level">LVL<strong>${selectedLevels[selected]||0}</strong></button></div>${base.alternate?`<div class="variant-selector"><button data-do="choose-variant" data-variant="0" class="${selectedVariants[selected]?'':'active'}">Standard</button><button data-do="choose-variant" data-variant="1" class="${selectedVariants[selected]?'active':''}" ${variantUnlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${variantUnlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}${c.engine_deck?`<p class="engine-character-description engine-tagline">${selectedVariants[selected]?'All decks are mine!':'Your decks are mine!'}</p>`:''}${c.engine_deck?'':`${c.copycat?'<h3 class="loadout-heading">BORROWED DECK</h3>':''}<div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${c.cards.map(n=>{const id=content.cards.find(x=>x.name===n)?.id;return `<button data-inspect="${id}" aria-label="Inspect ${esc(n)}"><img src="${image(id)}" alt="${esc(n)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg" alt="Random relic">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div>`}${c.copycat?'<p class="duelist-special">Opponent deck + one Copycat. Relics only.</p>':''}</aside>${locked&&row?.description?btn(esc(row.description),'new','disabled','start-run start-run-unlock'):btn(locked?'LOCKED':'START RUN','new',locked?'disabled':'','start-run')}</div></div>`;
+ const markup=`<div class="char-layout"><div class="roster" style="--roster-rows:${Math.ceil(content.playable.length/6)}">${content.playable.map(i=>{const x=content.characters[i];return `<button class="portrait ${i===selected?'selected':''} ${(state.profile.character_levels?.[i]??-1)>=5?'golden-complete':''} ${state.profile.unlocked.includes(i)?'':'locked'}" data-character="${i}" data-completed-level="${Math.min(6,state.profile.character_levels?.[i]??-1)}" aria-label="${esc(x.name)}${(state.profile.character_levels?.[i]??-1)>=5?' — Level '+state.profile.character_levels[i]+' completed':''}"><img loading="lazy" src="assets/${x.sprite}" alt="">${hasReliclessClear(state.profile,i)?'<i class="relicless-clear-star" role="img" aria-label="Challenge Level -1 completed" title="Challenge Level -1 completed">&#9733;</i>':''}<span>${esc(x.name)}</span></button>`}).join('')}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" ${c.copycat?'data-do="copycat-secret"':''} style="background-image:url('assets/${c.background||`character-backgrounds/${selected}.jpg`}')"><img src="assets/${c.sprite}" alt="${esc(c.name)}"><h2>${esc(c.name)}</h2>${btn('Character settings','character-settings','','char-settings-gear')}<button class="level-badge" data-challenge-level="${selectedLevels[selected]??0}" data-do="levels" aria-label="Choose challenge level">LVL<strong>${selectedLevels[selected]||0}</strong></button></div>${base.alternate?`<div class="variant-selector"><button data-do="choose-variant" data-variant="0" class="${selectedVariants[selected]?'':'active'}">${esc(base.loadout_name||'Standard')}</button><button data-do="choose-variant" data-variant="1" class="${selectedVariants[selected]?'active':''}" ${variantUnlocked?'':'disabled'}>${esc(base.alternate.name)}</button>${variantUnlocked?'':'<small>Beat Challenge LVL 2 or LVL -1</small>'}</div>`:''}${c.engine_deck?`<p class="engine-character-description engine-tagline">${selectedVariants[selected]?'All decks are mine!':'Your decks are mine!'}</p>`:''}${c.engine_deck?'':`${c.copycat?'<h3 class="loadout-heading">BORROWED DECK</h3>':''}<div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards">${c.cards.map(n=>{const id=content.cards.find(x=>x.name===n)?.id;return `<button data-inspect="${id}" aria-label="Inspect ${esc(n)}"><img src="${image(id)}" alt="${esc(n)}"></button>`}).join('')}</div></div><div class="starting-relic"><div class="starting-relic-art">${info?relicArtwork(relicImage(info.art)):relic==='none'?'':'<img class="random-relic" src="assets/card-back.jpg" alt="Random relic">'}</div><div><h3>${esc(relicName)}</h3><p>${esc(relicText)}</p></div></div>`}${c.copycat?'<p class="duelist-special">Opponent deck + one Copycat. Relics only.</p>':''}</aside>${locked&&row?.description?btn(esc(row.description),'new','disabled','start-run start-run-unlock'):btn(locked?'LOCKED':'START RUN','new',locked?'disabled':'','start-run')}</div></div>`;
  // Picking another duelist swaps only the details panel; rebuilding the roster reloaded every portrait and flickered the screen (2026-11-05).
  const layout=screen==='characters'&&app.querySelector('.character-select-page .char-layout'),panel=layout?.querySelector(':scope>.duelist-selection');
  if(panel&&layout.querySelector('.roster')){const t=document.createElement('template');t.innerHTML=markup;const next=t.content.querySelector('.duelist-selection');if(next){panel.replaceWith(next);layout.querySelectorAll('.roster .portrait').forEach(b=>b.classList.toggle('selected',+b.dataset.character===selected));return}}
- shell('Choose a duelist',markup,'','character-select-page')
+ shell('Choose a duelist',markup,btn('Random character','random-character','','random-character-button'),'character-select-page')
 
 }
 
 function showRunSlots(newRun=false,title=newRun?'Choose a save slot':'Resume a saved run'){dialog(title,`<div class="save-slot-grid">${state.slots.map(s=>{const r=s.run,c=r?content.characters[r.character]:null;return `<button class="save-slot" data-do="${newRun?'new-slot':'load-slot'}" data-slot="${s.slot}" ${!newRun&&!r?'disabled':''}><span class="slot-number">Slot ${s.slot}${c?' · '+esc(c.name):''}</span><span class="slot-portrait">${c?`<img src="assets/${c.sprite}" alt="${esc(c.name)}">`:''}</span><span class="slot-detail">${r?`Loop ${(r.loop||0)+1} · Duel ${Math.min(9,(r.round||0)+1)}/9<br>${Number(r.lp||0).toLocaleString()} LP<br><small>Last played: ${esc(lastPlayed(r.last_played_at))}</small>`:'Empty'}</span><b class="slot-action">${newRun?(r?'Replace this run':'Start here'):(r?'Resume':'Empty')}</b></button>`}).join('')}</div>`)}
 
-async function newRun(){showRunSlots(true)}
+// Difficulty before the save slot (user's pick 2026-11-24, option D): Normal is the main choice on the right; Easy
+// (easy_mode.py) is a small, quiet button on the left.
+let newRunEasy=false;
+async function newRun(){const level=selectedLevels[selected]||0;dialog('Choose a difficulty',`<div class="difficulty-choice"><button class="difficulty-easy" data-do="difficulty" data-easy="1"><b>Easy</b><small>No boss curses, more healing and coins.</small><small class="difficulty-warn">Easy runs earn no achievements or unlocks.</small></button><button class="difficulty-normal primary" data-do="difficulty" data-easy="0"><b>Normal</b>${levelBadge(level,{colored:true})}<small>Achievements and unlocks count.</small></button></div>`)}
 
 // One new run per pick: a second slot tapped before the first run is created would start a second run (2026-11-03).
 let startingRun=false;
-async function beginNew(slot,replace=false){if(startingRun)return;startingRun=true;modal.querySelectorAll('.save-slot,[data-do="confirm-new"]').forEach(b=>b.disabled=true);try{shopSelection.clear();const start=()=>command('new',{character:selected,level:selectedLevels[selected]||0,variant:selectedVariants[selected]||0,slot,replace});if(content.characters[selected]?.alternate?.randomized&&(selectedVariants[selected]||0)===1){await hatLoading(async()=>{await start();await drawRandomCards(state.run.pool)},{title:'RANDOMIZING CARDS',minimum:1200});skipHatOnce=true}else await start()}catch(error){modal.querySelectorAll('.save-slot,[data-do="confirm-new"]').forEach(b=>b.disabled=false);throw error}finally{startingRun=false}modal.close();if(fixedDeck(state.run,character()))go('routes');else await characterEntrance(app.querySelector('.duelist-hero>img'),()=>{go('draft');if(state.run.packs.length)openDraftPack(0,false);else showStartingDeck()})}
+async function beginNew(slot,replace=false){if(startingRun)return;startingRun=true;modal.querySelectorAll('.save-slot,[data-do="confirm-new"]').forEach(b=>b.disabled=true);try{shopSelection.clear();const start=()=>command('new',{character:selected,level:selectedLevels[selected]||0,variant:selectedVariants[selected]||0,slot,replace,easy:newRunEasy});if(content.characters[selected]?.alternate?.randomized&&(selectedVariants[selected]||0)===1){await hatLoading(async()=>{await start();await drawRandomCards(state.run.pool)},{title:'RANDOMIZING CARDS',minimum:1200});skipHatOnce=true}else await start()}catch(error){modal.querySelectorAll('.save-slot,[data-do="confirm-new"]').forEach(b=>b.disabled=false);throw error}finally{startingRun=false}modal.close();if(fixedDeck(state.run,character()))go('routes');else await characterEntrance(app.querySelector('.duelist-hero>img'),()=>{go('draft');if(state.run.packs.length)openDraftPack(0,false);else showStartingDeck()})}
 // Hidden restart for keyboards (user, 2026-11-15): hold R for 3 seconds to start the run again with the same duelist,
 // variant and level. Only until the first duel ends (first loop, no duel won or lost); the backend checks it too.
-function canRestartRun(){const r=state?.run;return !!r&&!tagUI&&!lesson&&!r.loop&&!(r.round>0)&&!['gameover','complete'].includes(r.stage)&&!r.secret_challenge&&['draft','routes','duel'].includes(screen)}
+function canRestartRun(){const r=state?.run;return !!r&&!tagUI&&!lesson&&!sandbox&&!r.loop&&!(r.round>0)&&!['gameover','complete'].includes(r.stage)&&!r.secret_challenge&&['draft','routes','duel'].includes(screen)}
 let restartHold=null;const stopRestartHold=()=>{clearTimeout(restartHold);restartHold=null};
-document.addEventListener('keydown',e=>{if(e.code!=='KeyR'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||restartHold||e.target?.closest?.('input,textarea,select,[contenteditable]')||!canRestartRun())return;restartHold=setTimeout(()=>{restartHold=null;if(canRestartRun())void restartRun().catch(error=>toast(error.message))},3000)});
-document.addEventListener('keyup',e=>{if(e.code==='KeyR')stopRestartHold()});
+document.addEventListener('keydown',e=>{if(!hotkeys.matches('run.restart',e)||e.repeat||!hotkeys.plain(e)||hotkeys.capturing()||restartHold||hotkeys.typing(e.target)||!canRestartRun())return;restartHold=setTimeout(()=>{restartHold=null;if(canRestartRun())void restartRun().catch(error=>toast(error.message))},3000)});
+document.addEventListener('keyup',e=>{if(hotkeys.matches('run.restart',e))stopRestartHold()});
 addEventListener('blur',stopRestartHold);
 async function restartRun(){
  if(startingRun)return;startingRun=true;
@@ -984,7 +1043,7 @@ function showPacks(packs,done,owned){stopPackSounds();packPresentation=true;trac
 // Absolute Random's free packs after a victory: opened once, as soon as the shop shows after the reward cards (also
 // after a restart, if the app closed before they were opened).
 let freePacksShowing=false;
-async function showFreePacks(){const packs=state.run?.free_packs;if(!packs?.length||tagUI||freePacksShowing||state.run.reward_slots?.pending)return;freePacksShowing=true;try{await command('free-packs-seen');await presentPacks(packs)}finally{freePacksShowing=false}}
+async function showFreePacks(){const packs=state.run?.free_packs;if(!packs?.length||tagUI||freePacksShowing||state.run.reward_slots?.pending)return;freePacksShowing=true;try{await command('free-packs-seen');const misprints=packs.flatMap(p=>p.misprints||[]);await presentPacks(packs,()=>{if(misprints.length)dialog('Your pack pulls',`<div class="misprints"><b>Faulty Printer misprints:</b>${misprints.map(misprintNoticeLine).join('')}</div>`)})}finally{freePacksShowing=false}}
 
 function openDraftPack(i,reveal){const r=state.run;modal.close();presentPacks(r.packs.slice(i).map((cards,n)=>({id:r.pack_ids[i+n],cards})))}
 
@@ -999,7 +1058,11 @@ function draftOrder(pool,selected){const order=draftSorted(pool,selected);if(dra
 // The sorted order is cached until a filter, the sort, the pool, relics or misprints change, so a tap on a 9,000-card
 // collection doesn't sort it all again (Nori, 2026-11-16).
 let draftSortCache=null;
-function draftSorted(pool,selected,anyStatus=false){const r=state.run,key=JSON.stringify([draftTab,draftSort,draftDeck,deckSearches.draft||null,pool.length,anyStatus,anyStatus||!['In','Out'].includes(draftDeck)?'':selected.join(','),r?.artifacts?.length||0,Object.keys(r?.card_mods||{}).length,cardMarkVersion(r),bossStatCurses(r).join()]);if(draftSortCache?.key!==key){const order=draftSortedFresh(pool,selected,anyStatus),no=i=>cardMark(r,pool[i])===-1;draftSortCache={key,order:[...order.filter(i=>!no(i)),...order.filter(no)]}}return [...draftSortCache.order]}
+// The pool's contents, not just its length: a new run with as many cards reused the last run's order (Chai, 2026-11-25:
+// "sorted by ATK but it doesn't sort it that way"). Worked out once per pool array.
+const poolPrints=new WeakMap();
+function poolPrint(pool){const known=poolPrints.get(pool);if(known?.n===pool.length)return known.v;let v=0;for(let i=0;i<pool.length;i++)v=(Math.imul(v,31)+Number(pool[i]))|0;poolPrints.set(pool,{n:pool.length,v});return v}
+function draftSorted(pool,selected,anyStatus=false){const r=state.run,key=JSON.stringify([draftTab,draftSort,draftDeck,deckSearches.draft||null,pool.length,poolPrint(pool),anyStatus,anyStatus||!['In','Out'].includes(draftDeck)?'':selected.join(','),r?.artifacts?.length||0,Object.keys(r?.card_mods||{}).length,cardMarkVersion(r),bossStatCurses(r).join()]);if(draftSortCache?.key!==key){const order=draftSortedFresh(pool,selected,anyStatus),no=i=>cardMark(r,pool[i])===-1;draftSortCache={key,order:[...order.filter(i=>!no(i)),...order.filter(no)]}}return [...draftSortCache.order]}
 function draftSortedFresh(pool,selected,anyStatus){let base=pool.map((_,i)=>i).filter(i=>matchesSearch(card(pool[i]),'draft'));if(!anyStatus&&(draftDeck==='In'||draftDeck==='Out')){const inDeck=new Set(selected);base=base.filter(i=>inDeck.has(i)===(draftDeck==='In'))}if(draftTab==='Monster')base=base.filter(i=>card(pool[i]).data.type&1);else if(draftTab==='Spell')base=base.filter(i=>card(pool[i]).data.type&2);else if(draftTab==='Trap')base=base.filter(i=>card(pool[i]).data.type&4);else if(draftTab==='Extra')base=base.filter(i=>card(pool[i]).data.type&64);const first={},last={};for(const i of base){const n=card(pool[i]).name.toLowerCase();if(!(n in first))first[n]=i;last[n]=i}const cat=c=>c.data.type&1?0:c.data.type&2?1:c.data.type&4?2:3,sub=c=>String(c.race||''),nm=i=>card(pool[i]).name.toLowerCase();if(draftSort==='Default')return base.sort((a,b)=>frameLevelName(card(pool[a]),card(pool[b]))||a-b);if(draftSort==='Attribute')return attributeOrder(base,pool,card,state.run);if(draftSort==='Name')return base.sort((a,b)=>nm(a)<nm(b)?-1:nm(a)>nm(b)?1:pool[a]-pool[b]);if(draftSort==='Type')return base.sort((a,b)=>cat(card(pool[a]))-cat(card(pool[b]))||sub(card(pool[a])).localeCompare(sub(card(pool[b])))||nm(a).localeCompare(nm(b))||a-b);if(draftSort==='ATK'){const attacks=new Map(base.map(i=>[i,card(pool[i]).data.type&1?deckStats(card(pool[i]),state.run,i,content.artifactInfo)[0]:0]));return base.sort((a,b)=>{const ca=card(pool[a]),cb=card(pool[b]);return Number(!(ca.data.type&1))-Number(!(cb.data.type&1))||attacks.get(b)-attacks.get(a)||(ca.data.type&6)-(cb.data.type&6)||nm(a).localeCompare(nm(b))||a-b});}if(draftSort==='DEF'){const defenses=new Map(base.map(i=>[i,card(pool[i]).data.type&1?deckStats(card(pool[i]),state.run,i,content.artifactInfo)[1]:(card(pool[i]).defense||0)]));return base.sort((a,b)=>{const ca=card(pool[a]),cb=card(pool[b]);return Number(!(ca.data.type&1))-Number(!(cb.data.type&1))||defenses.get(b)-defenses.get(a)||(ca.data.type&6)-(cb.data.type&6)||(nm(a)<nm(b)?-1:nm(a)>nm(b)?1:0)||a-b});}// Same Level: highest ATK first (Septarium, 2026-11-16), so Level 1-4 monsters line up by strength.
 if(draftSort==='Level'){const attacks=new Map(base.map(i=>[i,card(pool[i]).data.type&1?deckStats(card(pool[i]),state.run,i,content.artifactInfo)[0]:-1]));return base.sort((a,b)=>((card(pool[b]).level||0)-(card(pool[a]).level||0))||attacks.get(b)-attacks.get(a)||nm(a).localeCompare(nm(b))||a-b)}if(draftSort==='Newest')return base.sort((a,b)=>last[nm(b)]-last[nm(a)]||a-b);return base.sort((a,b)=>first[nm(a)]-first[nm(b)]||a-b)}
 
@@ -1008,9 +1071,9 @@ function markGoldenCards(root,r){const ids=[...(r.golden_cards||[]),r.golden_car
 
 // Completion on the title screen (user, 2026-11-23, option C): the share of achievements done, beside the version label;
 // centred under the footer line in portrait. Rounded down, so 100% means every achievement.
-function titleCompletion(){const all=(state.achievements||[]).filter(a=>!a.testing);if(!all.length)return '';const pct=Math.floor(100*all.filter(a=>a.done).length/all.length);return `<small class="title-completion"><span class="title-completion-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><b>${pct}% complete</b></small>`}
+function titleCompletion(){const all=(state.achievements||[]).filter(a=>!a.testing);if(!all.length)return '';const done=all.filter(a=>a.done).length,pct=Math.floor(100*done/all.length);return `<small class="title-completion"><span class="title-completion-bar" aria-hidden="true"><i style="width:${pct}%"></i><em>${pct}%</em></span><b>${done}/${all.length} achievements</b></small>`}
 let deckFillPicks=null;
-function renderDraft(){const r=state.run,copy=fixedDeck(r,character()),main=r.selected.filter(i=>!(card(r.pool[i]).data.type&64)).length;let count={};r.selected.forEach(i=>count[r.pool[i]]=(count[r.pool[i]]||0)+1);shell('Build your deck',`<div class="scroll draft-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(card(r.pool[i]).data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${copyLimitText(r)} ${copy?(character().copycat?'Copycat’s borrowed deck is read-only.':'Dueling Engine’s fixed starter deck is read-only.') : ''}</p><p class="draft-inspect-help">Hold a card to inspect · Drag to scroll</p>${bossCurseNote(r,curseIconFile)}</div><button class="tag-choose-opponent draft-next deck-count-arrow${!copy&&main<deckMinimum(r,content.characters[r.character])?' needs-fill':''}" data-do="${!copy&&main<deckMinimum(r,content.characters[r.character])?'deck-fill':'routes'}" ${!copy&&main>60?'disabled':''} aria-label="${main}/${deckMinimum(r,content.characters[r.character])}+ main deck cards — Next duel"><span><span class="tag-next-label"><strong>${main}/${deckMinimum(r,content.characters[r.character])}+</strong></span></span></button></div><div class="draft-tabs deck-filter-row">${deckSearchButtons('draft',draftFiltered())}${['All','Monster','Spell','Trap','Extra'].map(t=>`<button data-draft-tab="${t}" class="${draftTab===t?'active':''}">${t==='Extra'?'Extra Deck':t}</button>`).join('')}<select data-draft-deck aria-label="Deck status">${DECK_STATUS_OPTIONS.map(([v,label])=>`<option value="${v}" ${v===draftDeck?'selected':''}>${label}</option>`).join('')}</select><select data-draft-sort aria-label="Sort">${DRAFT_SORTS.map(o=>`<option value="${o}" ${o===draftSort?'selected':''}>${o}</option>`).join('')}</select>${markAllMarkup()}<button class="deck-deselect" data-do="deselect-all" aria-label="Deselect all" title="Deselect all" ${copy?'disabled':''}>${deselectIcon}</button><span class="deck-filter-break" aria-hidden="true"></span></div>${bountyBanner(r)}${draftSplit?`<div class="draft-card-scroll deck-split" ${splitStyle(draftSplit)}>${splitDeckPanes(r)}</div>`:`<div class="draft-card-scroll"><div class="cardgrid">${draftGridCards(r)||(draftTab==='Extra'?'<p class="muted">No Extra Deck cards yet. Fusion Monsters you get will appear here.</p>':'')}</div></div>`}</div>`,`${rewardDeckReturn?btn('Back to rewards','reward-return'):r.stage==='shop'?btn('Back to shop','shop'):''}`);markGoldenCards(app,r);deckReadyFeedback(app,main,deckMinimum(r,content.characters[r.character]));checkDraftSplit()}
+function renderDraft(){const r=state.run,copy=fixedDeck(r,character()),main=r.selected.filter(i=>!(card(r.pool[i]).data.type&64)).length;let count={};r.selected.forEach(i=>count[r.pool[i]]=(count[r.pool[i]]||0)+1);shell('Build your deck',`<div class="scroll draft-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${deckMinimum(r,content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(card(r.pool[i]).data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${copyLimitText(r)}${state.settings.deckTraitCounts?`<span class="deck-traits-line">${deckTraitsMarkup(r.selected.map(i=>card(r.pool[i])).filter(c=>c&&!(c.data.type&64)))}</span>`:''} ${copy?(character().copycat?'Copycat’s borrowed deck is read-only.':'Dueling Engine’s fixed starter deck is read-only.') : ''}</p><p class="draft-inspect-help">Hold a card to inspect · Drag to scroll</p>${bossCurseNote(r,curseIconFile)}</div><button class="tag-choose-opponent draft-next deck-count-arrow${!copy&&main<deckMinimum(r,content.characters[r.character])?' needs-fill':''}" data-do="${!copy&&main<deckMinimum(r,content.characters[r.character])?'deck-fill':'routes'}" ${!copy&&main>60?'disabled':''} aria-label="${main}/${deckMinimum(r,content.characters[r.character])}+ main deck cards — Next duel"><span><span class="tag-next-label"><strong>${main}/${deckMinimum(r,content.characters[r.character])}+</strong></span></span></button></div><div class="draft-tabs deck-filter-row">${deckSearchButtons('draft',draftFiltered())}${['All','Monster','Spell','Trap','Extra'].map(t=>`<button data-draft-tab="${t}" class="${draftTab===t?'active':''}">${t==='Extra'?'Extra Deck':t}</button>`).join('')}<select data-draft-deck aria-label="Deck status">${DECK_STATUS_OPTIONS.map(([v,label])=>`<option value="${v}" ${v===draftDeck?'selected':''}>${label}</option>`).join('')}</select><select data-draft-sort aria-label="Sort">${DRAFT_SORTS.map(o=>`<option value="${o}" ${o===draftSort?'selected':''}>${o}</option>`).join('')}</select>${markAllMarkup()}<button class="deck-deselect" data-do="deselect-all" aria-label="Deselect all" title="Deselect all" ${copy?'disabled':''}>${deselectIcon}</button><span class="deck-filter-break" aria-hidden="true"></span></div>${bountyBanner(r)}${draftSplit?`<div class="draft-card-scroll deck-split" ${splitStyle(draftSplit)}>${splitDeckPanes(r)}</div>`:`<div class="draft-card-scroll"><div class="cardgrid">${draftGridCards(r)||(draftTab==='Extra'?'<p class="muted">No Extra Deck cards yet. Fusion Monsters you get will appear here.</p>':'')}</div></div>`}</div>`,`${rewardDeckReturn?btn('Back to rewards','reward-return'):r.stage==='shop'?btn('Back to shop','shop'):''}`);markGoldenCards(app,r);deckReadyFeedback(app,main,deckMinimum(r,content.characters[r.character]));checkDraftSplit()}
 // Big collections draw in pages (deck-paging.js); the page count holds while the order does.
 const draftPage=r=>({id:'solo-deck',key:JSON.stringify([draftTab,draftSort,draftDeck,deckSearches.draft||null,r.pool.length,stacksOn(),!!draftSplit]),after:()=>markGoldenCards(app,r)});
 // The selection the grid was last laid out with. A tap redraws the stacks in place, like the plain grid and Tag (Nori,
@@ -1039,9 +1102,10 @@ let draftSplit=0;
 function splitDeckPanes(r){
  const inDeck=new Set(r.selected),order=draftSorted(r.pool,r.selected,true);
  const deckSide=order.filter(i=>inDeck.has(i)),rest=order.filter(i=>!inDeck.has(i));
- if(!stacksOn())return splitDeckMarkup(deckSide,rest,i=>draftCard(r,i),draftTab==='Extra',draftPage(r));
+ const isExtra=i=>isExtraDeckCard(card(r.pool[i]));
+ if(!stacksOn())return splitDeckMarkup(deckSide,rest,i=>draftCard(r,i),draftTab==='Extra',draftPage(r),null,isExtra);
  const a=groupStacks(deckSide,r,r.selected,copyLimit(r)),b=groupStacks(rest,r,r.selected,copyLimit(r));
- return splitDeckMarkup(a.order,b.order,i=>stackButton(draftCard(r,i),a.stack(i)||b.stack(i),{attr:'data-pick',pane:inDeck.has(i)?'deck':'collection'}),draftTab==='Extra',draftPage(r),{'deck-pane':deckSide.length,'collection-pane':rest.length});
+ return splitDeckMarkup(a.order,b.order,i=>stackButton(draftCard(r,i),a.stack(i)||b.stack(i),{attr:'data-pick',pane:inDeck.has(i)?'deck':'collection'}),draftTab==='Extra',draftPage(r),splitCounts(deckSide,rest,isExtra),isExtra);
 }
 function checkDraftSplit(){
  if(screen!=='draft'){draftSplit=0;return}
@@ -1058,11 +1122,11 @@ function updateSplitPanes(r){
 
 // Stacks (deck-stacks.js) change shape on every tap, so the grid is rebuilt; every scroll position is put back.
 function updateStackedGrid(r){const grid=app.querySelector('.draft-card-scroll .cardgrid'),scrollers=[...app.querySelectorAll('.draft-card-scroll,.draft-scroll')],tops=scrollers.map(s=>s.scrollTop);if(!grid)return;grid.innerHTML=draftGridCards(r,true);scrollers.forEach((s,n)=>s.scrollTop=tops[n]);markGoldenCards(app,r)}
-function updateDraft(){if(screen!=='draft')return;const r=state.run,main=r.selected.filter(i=>!(card(r.pool[i]).data.type&64)).length;const minimum=deckMinimum(r,content.characters[r.character]),arrow=document.querySelector('.deck-count-arrow');if(arrow){const fixed=fixedDeck(r,character()),short=!fixed&&main<minimum;arrow.disabled=!fixed&&main>60;arrow.classList.toggle('needs-fill',short);arrow.dataset.do=short?'deck-fill':'routes';arrow.querySelector('strong').textContent=`${main}/${minimum}+`;arrow.setAttribute('aria-label',`${main}/${minimum}+ main deck cards — Next duel`);markGoldenCards(app,r);deckReadyFeedback(app,main,minimum);}document.querySelector('.draft-count').innerHTML=`${main} / ${deckMinimum(r,content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(card(r.pool[i]).data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${copyLimitText(r)} ${fixedDeck(r,character())?'Fixed deck is read-only.':''}`;if(draftSplit)return updateSplitPanes(r);if(stacksOn())return updateStackedGrid(r);document.querySelectorAll('[data-pick]').forEach(el=>{const active=r.selected.includes(+el.dataset.pick);el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active))})}
+function updateDraft(){if(screen!=='draft')return;const r=state.run,main=r.selected.filter(i=>!(card(r.pool[i]).data.type&64)).length;const minimum=deckMinimum(r,content.characters[r.character]),arrow=document.querySelector('.deck-count-arrow');if(arrow){const fixed=fixedDeck(r,character()),short=!fixed&&main<minimum;arrow.disabled=!fixed&&main>60;arrow.classList.toggle('needs-fill',short);arrow.dataset.do=short?'deck-fill':'routes';arrow.querySelector('strong').textContent=`${main}/${minimum}+`;arrow.setAttribute('aria-label',`${main}/${minimum}+ main deck cards — Next duel`);markGoldenCards(app,r);deckReadyFeedback(app,main,minimum);}document.querySelector('.draft-count').innerHTML=`${main} / ${deckMinimum(r,content.characters[r.character])}+ minimum main ${deckKindsMarkup(r.selected.map(i=>Number(card(r.pool[i]).data.type)).filter(t=>!(t&64)))} · ${extraDeckMarkup(r.selected.length-main)} · ${copyLimitText(r)}${state.settings.deckTraitCounts?`<span class="deck-traits-line">${deckTraitsMarkup(r.selected.map(i=>card(r.pool[i])).filter(c=>c&&!(c.data.type&64)))}</span>`:''} ${fixedDeck(r,character())?'Fixed deck is read-only.':''}`;if(draftSplit)return updateSplitPanes(r);if(stacksOn())return updateStackedGrid(r);document.querySelectorAll('[data-pick]').forEach(el=>{const active=r.selected.includes(+el.dataset.pick);el.classList.toggle('selected',active);el.setAttribute('aria-pressed',String(active))})}
 
 let draftTap=null,draftPointer=null;
 
-function flushDraftTap(){if(!draftTap)return;const tap=draftTap;draftTap=null;clearTimeout(tap.timer);command('toggle',tap.index).then(updateDraft).catch(e=>toast(e.message))}
+function flushDraftTap(){if(!draftTap)return;const tap=draftTap;draftTap=null;clearTimeout(tap.timer);command('toggle',tap.index).catch(e=>toast(e.message)).finally(updateDraft)}
 
 let lastTap=null;
 
@@ -1083,7 +1147,9 @@ async function runDeckTaps(){
   const taps=deckTaps.splice(0),r=state.run;if(screen!=='draft'||!r)break;
   const limit=copyLimit(r),{toggles,blocked}=applyTaps(r,r.selected,taps,taps.length>1?limit:null);
   if(blocked)toast(limit===1?'Singleton Pact allows only 1 copy of each card.':'Maximum three copies of a card.');
-  if(toggles.length)try{await command('toggle',toggles.length>1?toggles:toggles[0]);changed=true}catch(e){deckTaps.length=0;toast(e.message)}
+  // A failed toggle can still have changed the deck (the save to the device failed after the backend step), so the grid
+  // is redrawn from the deck as it is now; it used to stay as drawn and every later tap looked dead (Dartz report, Nov 24).
+  if(toggles.length)try{await command('toggle',toggles.length>1?toggles:toggles[0]);changed=true}catch(e){deckTaps.length=0;toast(e.message);updateDraft()}
   if(changed&&!deckTaps.length){changed=false;updateDraft();playUISound('deck-select')}
  }
  deckTaps.length=0;
@@ -1123,7 +1189,7 @@ let shopSelection=new Set(),shopInventoryKey=null;
 // Current LP and coins on the shadow relic screen: Zombie's Bargain, Blood Toll and friends depend on them (Discord, 2026-11-16).
 const cursedStanding=r=>`${Number(r?.lp||0).toLocaleString()} LP · ${Number(r?.gold||0).toLocaleString()} coins`;
 // The VICTORIES strip shows which battle this is (Discord, Septarium, 2026-11-21), as on the opponent and shop screens.
-function renderCursedRelics(){const offer=state.run.cursed_offer;app.innerHTML=`<section class="cursed-reward"><nav class="cursed-reward-topbar" aria-label="Run tools">${fixedDeck(state.run,character())?'':`<button class="navigation-icon-button" data-do="draft" aria-label="Edit deck" title="Edit deck">${deckEditIcon}</button>`}${btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button')}</nav><header><small>BOSS DEFEATED</small>${offer.picked?'<h1>'+(offer.picked.length>1?'Choose a third shadow relic':'Choose a second shadow relic')+'</h1><p>Champion Trophy: choose 1 more, or skip it.</p>':'<h1>Choose a shadow relic</h1><p>Choose 1. Its benefit and drawback last for this run.</p>'}<p class="cursed-standing">${cursedStanding(state.run)}</p></header><div class="cursed-options">${offer.options.map(key=>{const [name,,text]=content.artifacts[key];return `<article><h2>${esc(name)}</h2>${relicArtwork(relicImage(content.artifactInfo[key].art))}${cursedMarkup(key,text,content.artifactInfo[key]?.parts)}${fusionHint(content,key)}${btn('Choose relic','cursed-choose',`data-relic="${esc(key)}"`,'primary')}</article>`}).join('')}</div><footer>${btn('Reroll · Rerolls: '+offer.rerolls_left,'cursed-reroll',offer.rerolls_left?'':'disabled')}${offer.picked?btn(offer.picked.length>1?'Skip third relic':'Skip second relic','cursed-skip'):''}</footer></section>`;mountRunProgress(app.querySelector('.cursed-reward'),state.run,{content,dialog})}
+function renderCursedRelics(){const offer=state.run.cursed_offer;app.innerHTML=`<section class="cursed-reward"><nav class="cursed-reward-topbar" aria-label="Run tools">${fixedDeck(state.run,character())?'':`<button class="navigation-icon-button" data-do="draft" aria-label="Edit deck" title="Edit deck">${deckEditIcon}</button>`}${btn(relicEyeIcon,'relic-ledger','aria-label="Relics" title="Relics"','navigation-icon-button')}</nav><header><small>BOSS DEFEATED</small>${offer.picked?'<h1>'+(offer.picked.length>1?'Choose a third shadow relic':'Choose a second shadow relic')+'</h1><p>Champion Trophy: choose 1 more, or skip it.</p>':state.run.easy?'<h1>Choose a shadow relic</h1><p>Choose 1, or skip it. Its benefit and drawback last for this run.</p>':'<h1>Choose a shadow relic</h1><p>Choose 1. Its benefit and drawback last for this run.</p>'}<p class="cursed-standing">${cursedStanding(state.run)}</p></header><div class="cursed-options">${offer.options.map(key=>{const [name,,text]=content.artifacts[key];return `<article><h2>${esc(name)}</h2>${relicArtwork(relicImage(content.artifactInfo[key].art))}${cursedMarkup(key,text,content.artifactInfo[key]?.parts)}${fusionHint(content,key)}${btn('Choose relic','cursed-choose',`data-relic="${esc(key)}"`,'primary')}</article>`}).join('')}</div><footer>${btn('Reroll · Rerolls: '+offer.rerolls_left,'cursed-reroll',offer.rerolls_left?'':'disabled')}${offer.picked?btn(offer.picked.length>1?'Skip third relic':'Skip second relic','cursed-skip'):state.run.easy?btn('Skip shadow relic','cursed-skip'):''}</footer></section>`;mountRunProgress(app.querySelector('.cursed-reward'),state.run,{content,dialog})}
 
 // A small count of copies already in your card pool, so a fourth copy is not bought by mistake.
 
@@ -1141,7 +1207,7 @@ const restockOne=r=>(r?.artifacts||[]).includes('cursed_cursed_restock')||r?.mir
 const restockLocked=(r,x)=>!!r?.restock_bought&&restockOne(r)&&!x.sold&&!x.greed;
 let shopDrawing=false;
 function drawShopStock(){const ids=(state.run?.shop||[]).filter(x=>x.kind==='single').flatMap(x=>x.bundle||[x.id]);if(shopDrawing||!needsDrawing(ids))return;shopDrawing=true;hatLoading(drawRandomCards(ids)).then(()=>{shopDrawing=false;if(screen==='shop')render()})}
-function renderShop(){drawShopStock();if(state.run?.free_packs?.length&&!modal.open)setTimeout(()=>{if(screen==='shop'&&!modal.open)void showFreePacks()});fitButtonLabels(app);shopkeeperTaps=0;loadActiveFavourites();resetShopkeeperRightClicks();const r=state.run,fixed=!!(character().copycat||character().engine_deck);announceShopUltra(fixed?{...r,shop:r.shop.filter(x=>x.kind==='artifact')}:r,content.cards);if(r.cursed_offer){closeShopTour();return renderCursedRelics()}if(r.fusion_events?.length)queueFusionReveal();setTimeout(()=>{if(screen==='shop'&&!state.run?.cursed_offer)shopTourAfterRender(modal.open||!!state.run?.free_packs?.length)});const key=JSON.stringify([r.started_at,r.round,r.shop.map(x=>[x.kind,x.id,x.price])]);if(key!==shopInventoryKey){shopSelection.clear();shopInventoryKey=key}for(const i of shopSelection)if(!r.shop[i]||r.shop[i].sold||fixed&&r.shop[i].kind!=='artifact')shopSelection.delete(i);const owned=new Map();for(const id of r.pool||[])owned.set(id,(owned.get(id)||0)+1);const copyLimit=r.artifacts.includes('broken_limiter')?0:3;const product=(x,i)=>{let name,img,description='';if(x.kind==='single'){name=card(x.id).name;img=image(x.id)}else if(x.kind==='deck'){name=x.name+' · Adds to collection';img='assets/decks/'+x.art+'.jpg'}else if(x.kind==='pack'){name=packInfo(x.id).name;img='assets/packs/'+x.id+'.jpg'}else{const a=content.artifacts[x.id];name=a[0];description=a[2];img=relicImage(content.artifactInfo[x.id].art)}return `<div class="shop-product ${x.sold||restockLocked(r,x)?'sold':''} ${!x.sold&&!restockLocked(r,x)&&!canPay(r,x.price)?'fx-cant-afford':''} ${shopSelection.has(i)?'chosen':''} ${isShopUltra(x,content.cards)?'shop-ultra':''}${x.kind==='pack'&&isFavouritePack(x.id)?' favourite-pack':''}${x.kind==='deck'?' shop-deck':''}${relicLockClass(r,x)}">${x.kind==='pack'?packStar(x.id,name,'shop-pack-fav'):''}<div class="product-art" data-shop-item="${i}">${relicLockButton(r,x,i)}${x.kind==='artifact'?relicArtwork(img,`data-do="item-info" data-index="${i}"`):`<img ${x.kind==='single'?`data-inspect="${x.id}"`:x.kind==='artifact'||x.kind==='deck'||x.kind==='pack'?`data-do="item-info" data-index="${i}"`:''} src="${img}">`}<span class="price-badge">${x.sold?'SOLD':restockLocked(r,x)?'LOCKED':priceMarkup(r,x.price)}</span>${x.kind==='single'&&owned.get(x.id)?ownedBadge(owned.get(x.id),copyLimit):''}<button class="purchase-check" role="checkbox" aria-checked="${shopSelection.has(i)}" aria-label="Select ${esc(name)}" data-do="select-purchase" data-index="${i}" ${x.sold||restockLocked(r,x)||((character().copycat||character().engine_deck)&&x.kind!=='artifact')?'disabled':''}><span class="purchase-tick" aria-hidden="true"></span></button></div>${x.kind==='artifact'?`<small>${esc(name)}</small>`:''}</div>`};
+function renderShop(){drawShopStock();if(state.run?.free_packs?.length&&!modal.open)setTimeout(()=>{if(screen==='shop'&&!modal.open)void showFreePacks()});fitButtonLabels(app);shopkeeperTaps=0;loadActiveFavourites();resetShopkeeperRightClicks();const r=state.run,fixed=!!(character().copycat||character().engine_deck);announceShopUltra(fixed?{...r,shop:r.shop.filter(x=>x.kind==='artifact')}:r,content.cards);if(r.cursed_offer){closeShopTour();return renderCursedRelics()}if(r.fusion_events?.length)queueFusionReveal();setTimeout(()=>{if(screen==='shop'&&!state.run?.cursed_offer)shopTourAfterRender(modal.open||!!state.run?.free_packs?.length)});const key=JSON.stringify([r.started_at,r.round,r.shop.map(x=>[x.kind,x.id,x.price])]);if(key!==shopInventoryKey){shopSelection.clear();shopInventoryKey=key;banishArmed=null}for(const i of shopSelection)if(!r.shop[i]||r.shop[i].sold||fixed&&r.shop[i].kind!=='artifact')shopSelection.delete(i);const owned=new Map();for(const id of r.pool||[])owned.set(id,(owned.get(id)||0)+1);const copyLimit=r.artifacts.includes('broken_limiter')?0:3;const product=(x,i)=>{let name,img,description='';if(x.kind==='single'){name=card(x.id).name;img=image(x.id)}else if(x.kind==='deck'){name=x.name+' · Adds to collection';img='assets/decks/'+x.art+'.jpg'}else if(x.kind==='pack'){name=packInfo(x.id).name;img='assets/packs/'+x.id+'.jpg'}else{const a=content.artifacts[x.id];name=a[0];description=a[2];img=relicImage(content.artifactInfo[x.id].art)}return `<div class="shop-product ${x.sold||restockLocked(r,x)?'sold':''} ${!x.sold&&!restockLocked(r,x)&&!canPay(r,x.price)?'fx-cant-afford':''} ${shopSelection.has(i)?'chosen':''} ${isShopUltra(x,content.cards)?'shop-ultra':''}${x.kind==='pack'&&isFavouritePack(x.id)?' favourite-pack':''}${x.kind==='deck'?' shop-deck':''}${relicLockClass(r,x)}${banishArmed===i&&x.kind==='artifact'&&!x.sold?' banish-armed':''}">${x.kind==='pack'?packStar(x.id,name,'shop-pack-fav'):''}<div class="product-art" data-shop-item="${i}">${relicLockButton(r,x,i)}${relicBanishButton(x,i,banishArmed===i,priceMarkup(r,relicBanishPrice(r)),canPay(r,relicBanishPrice(r)))}${x.kind==='artifact'?relicArtwork(img,`data-do="item-info" data-index="${i}"`):`<img ${x.kind==='single'?`data-inspect="${x.id}"`:x.kind==='artifact'||x.kind==='deck'||x.kind==='pack'?`data-do="item-info" data-index="${i}"`:''} src="${img}">`}<span class="price-badge">${x.sold?'SOLD':restockLocked(r,x)?'LOCKED':priceMarkup(r,x.price)}</span>${x.kind==='single'&&owned.get(x.id)?ownedBadge(owned.get(x.id),copyLimit):''}<button class="purchase-check" role="checkbox" aria-checked="${shopSelection.has(i)}" aria-label="Select ${esc(name)}" data-do="select-purchase" data-index="${i}" ${x.sold||restockLocked(r,x)||((character().copycat||character().engine_deck)&&x.kind!=='artifact')?'disabled':''}><span class="purchase-tick" aria-hidden="true"></span></button></div>${x.kind==='artifact'?`<small>${esc(name)}</small>`:''}</div>`};
 
  shell('',`<div class="shop-layout">${fixed?'':`<div class="shop-stock"><h3>${esc(r.shop_rerolls>0?'General stock':r.shop_reward?.label||'Featured stock')}</h3><div class="shelf singles-featured">${r.shop.map((x,i)=>({x,i})).filter(({x})=>x.kind==='single').slice(0,5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="general-stock-heading">General stock</h3><div class="shelf singles-general" style="--single-columns:${Math.max(1,r.shop.filter(x=>x.kind==='single').length-5)}">${r.shop.map((x,i)=>({x,i})).filter(({x})=>x.kind==='single').slice(5).map(({x,i})=>product(x,i)).join('')}</div><h3 class="booster-heading">Booster packs${favouritesInStock(r.shop.filter(x=>x.kind==='pack'&&!x.sold&&isFavouritePack(x.id)).length)}</h3><div class="packs" style="--pack-columns:${r.shop.filter(x=>['pack','deck'].includes(x.kind)).length}">${favouritesFirst(r.shop.map((x,i)=>({x,i})).filter(({x})=>['pack','deck'].includes(x.kind)),({x})=>x.kind==='pack'?x.id:'').map(({x,i})=>product(x,i)).join('')}</div></div>`}<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-do="shopkeeper-secret" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper">${r.challenge_level===-1?'':'<span class="keeper-hit" data-do="shopkeeper-secret" aria-hidden="true"></span>'}</button><div class="shop-balance" aria-label="${coinLabel(r.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(r.gold)}</strong></div><button class="primary shop-buy" data-do="buy-selected" ${shopSelection.size&&canPay(r,[...shopSelection].reduce((n,i)=>n+(r.shop[i]?.price||0),0))?'':'disabled'}><b>BUY</b><span>${currencyIcon(r)}<strong>${payCost(r,[...shopSelection].reduce((n,i)=>n+(r.shop[i]?.sold?0:r.shop[i]?.price||0),0))}</strong></span></button><button class="shop-reroll-counter" title="Rerolls the entire shop" aria-label="Reroll entire shop for ${payCost(r,shopRerollPrice(r))} ${lpPay(r)?'LP':'coins'}" data-do="shop-reroll" ${!canPay(r,shopRerollPrice(r))||fixed&&r.challenge_level===-1?'disabled':''}><b>REROLL</b><span>${currencyIcon(r)}<strong>${payCost(r,shopRerollPrice(r))}</strong></span></button>${fixedDeck(r,character())?'':'<button class="shop-edit-deck" data-do="draft">Edit deck</button>'}<button class="shop-next" data-do="routes" aria-label="Next Duel!" title="Next Duel!">${swordsIcon('shop-next-swords')}</button></div>${fixedDeck(r,character())?bountyBanner(r):''/* no deck editor to show it in (user, 2026-11-08) */}${r.challenge_level===-1?'':`<h3>${r.challenge_level===-1?'LVL -1 · Relics disabled':'Relics'} ${(character().copycat||character().engine_deck)?'— relics only':''}</h3><div class="relics">${r.shop.map((x,i)=>x.kind==='artifact'?product(x,i):'').join('')}</div>`}<div class="shop-reference-buttons">${btn('?','shop-tour','aria-label="Shop tour" title="Shop tour"','shop-tour-button')}${btn('Coin scorecard','scorecard')}${btn('Relics','relic-ledger')}<button class="shop-reroll-landscape" title="Rerolls the entire shop" aria-label="Reroll entire shop for ${payCost(r,shopRerollPrice(r))} ${lpPay(r)?'LP':'coins'}" data-do="shop-reroll" ${!canPay(r,shopRerollPrice(r))||fixed&&r.challenge_level===-1?'disabled':''}><b>REROLL</b><span>${currencyIcon(r)}<strong>${payCost(r,shopRerollPrice(r))}</strong></span></button></div></aside></div>`,`<span class="shop-header-lp">${r.lp.toLocaleString()} LP</span>`,'shop shop-compact'+((character().copycat||character().engine_deck)?' relic-only-shop':'')+(fixed&&!fixedDeck(r,character())?' deck-editing-shop':'')+(r.challenge_level===-1?' relicless-shop':''));mountRunStrip();requestAnimationFrame(positionShopkeeper);polishShop(app,JSON.stringify([r.started_at,r.character]),r.gold);const visit=JSON.stringify([r.started_at,r.loop,r.round]);if(visit!==shopVisitKey&&!r.reward_slots?.pending){shopVisitKey=visit;keeperTalk.say(fixed&&r.challenge_level===-1?'empty':'welcome')}}
 
@@ -1151,12 +1217,12 @@ const lpPay=r=>!!r?.artifacts?.includes('cursed_blood_toll')&&r.history_mode!=='
 const LP_ICON='<img class="price-lp" src="assets/icons/yugipedia/genres-reduce-life-points.png" alt="LP">';
 const currencyIcon=r=>lpPay(r)?LP_ICON:'<img src="assets/ui/coins.png" alt="Gold">',priceMarkup=(r,c)=>lpPay(r)?`<span>${c*10}</span>${LP_ICON}`:`<span>${c}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`;
 
-let collectionFavouritePacks=false;
+let collectionFavouritePacks=false,collectionPackCards='';
 const COLLECTION_TABS=[['cards','Cards'],['packs','Packs'],['relics','Relics'],['history','Run History'],['collectors','Ultimate Collectors'],['achievements','Achievements']];
 // Stats have their own main-menu entry (2026-11-04), separate from the Collection.
-const STATS_TABS=[['personal','Device Stats'],['global','Global Stats'],['characters','Character Stats']];let statsKind='personal';
+const STATS_TABS=[['personal','Device Stats'],['global','Global Stats'],['characters','Character Stats'],['cpu','CPU Stats']];let statsKind='personal';
 function statsNavigation(active){return `<div class="collection-nav">${STATS_TABS.map(([k,label])=>btn(label,'stats-kind',`data-kind="${k}"`,k===active?'primary':'')).join('')}</div>`}
-function renderStats(){return statsKind==='global'?renderGlobalStats():statsKind==='characters'?renderCharacterStats():renderPersonalStats()}
+function renderStats(){return statsKind==='global'?renderGlobalStats():statsKind==='characters'?renderCharacterStats():statsKind==='cpu'?renderCpuStats():renderPersonalStats()}
 
 function collectionNavigation(active){return `<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k===active?'primary':'')).join('')}</div>`}
 
@@ -1200,8 +1266,17 @@ const collectionDecks=()=>[...(content.preconstructedDecks||[])].sort((a,b)=>a.n
 // Cached per content.cards array and length, so Related Cards keeps its index (related-cards.js caches by list).
 let collectionCache=null;
 const collectionCards=()=>{const all=content.cards;if(collectionCache?.all!==all||collectionCache.n!==all.length)collectionCache={all,n:all.length,list:all.filter(c=>!isRandomId(c.id))};return collectionCache.list};
-function renderCollection(){if(collectionKind==='achievements'){renderAchievements();return;}if(collectionKind==='collectors'){void renderCollectorLeaderboard();return;}if(['personal','global','characters'].includes(collectionKind))collectionKind='cards';if(collectionKind==='history'){renderRunHistory();return}let rows=collectionKind==='cards'?collectionCards().map(c=>({id:c.id,name:c.name,img:image(c.id)})):collectionKind==='packs'?[...content.packs.map(p=>({id:p.id,name:p.name,img:'assets/packs/'+p.id+'.jpg'})),...collectionDecks().map(d=>({id:'deck:'+d.id,name:d.name,img:'assets/decks/'+d.art+'.jpg'}))]:Object.entries(content.artifacts).filter(([id])=>!(content.retiredArtifacts||[]).includes(id)&&(!(content.fusedRelics||[]).includes(id)||(state.profile?.fused_relics||[]).includes(id))).map(([id,r])=>({id,name:r[0],img:relicImage(content.artifactInfo[id].art)}));if(collectionKind==='packs'){loadActiveFavourites();if(collectionFavouritePacks)rows=rows.filter(r=>isFavouritePack(r.id));rows=favouritesFirst(rows,r=>r.id)}rows=rows.filter(r=>(collectionKind==='cards'?cardMatchesQuery(card(r.id),collectionQuery):r.name.toLowerCase().includes(collectionQuery.toLowerCase()))&&(collectionKind!=='cards'||matchesFilters(card(r.id),collectionType,collectionAttribute,'Any effect')&&matchesSearch(card(r.id),'collection')));if(collectionKind==='cards'&&collectionRegistration!=='All cards')rows=rows.filter(r=>registeredCard(r.id)===(collectionRegistration==='Registered'));if(collectionKind==='cards')rows.sort((a,b)=>(collectionSort==='Default'?0:collectionSort==='Name'?a.name.localeCompare(b.name):collectionSort==='ATK'?(card(b.id).atk||0)-(card(a.id).atk||0):collectionSort==='DEF'?(card(b.id).defense||0)-(card(a.id).defense||0):(card(b.id).level||0)-(card(a.id).level||0)||(card(b.id).atk||0)-(card(a.id).atk||0))||frameLevelName(card(a.id),card(b.id)));// Ties keep the Default order, so Spells and Traps no longer mix (Discord, 2026-11-16).
-if(collectionKind==='relics')rows=sortRelicCollection(rows,content.artifacts,content.fusedRelics);const pages=Math.max(1,Math.ceil(rows.length/36));collectionPage=Math.min(collectionPage,pages-1);shell('Collection',`<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k===collectionKind?'primary':'')).join('')}<input id="collection-search" placeholder="Search collection" value="${esc(collectionQuery)}">${btn('Search','collection-search')}${collectionKind==='packs'?btn('<span aria-hidden="true">★</span> <span>Favourites</span>','collection-favourite-packs',`aria-pressed="${collectionFavouritePacks}"`,collectionFavouritePacks?'primary':''):''}${collectionKind==='cards'?searchButton('collection')+collectionFilters()+`<label>Sort<select data-collection-sort>${['Default','Name','ATK','DEF','Level'].map(v=>`<option value="${v}" ${v===collectionSort?'selected':''}>${v}</option>`).join('')}</select></label><label>Registration<select data-collection-filter="registration">${['All cards','Registered','Missing'].map(x=>`<option value="${x}" ${x===collectionRegistration?'selected':''}>${x}</option>`).join('')}</select></label><small class="registration-progress">${collectionCards().filter(c=>registeredCard(c.id)).length} / ${collectionCards().length} registered</small>`:''}</div><div class="scroll cardgrid">${collectionKind==='packs'&&collectionFavouritePacks&&!rows.length?'<p class="collection-empty">No favourite packs yet. Tap ☆ on a pack here or in the shop.</p>':''}${rows.slice(collectionPage*36,(collectionPage+1)*36).map((r,index)=>`${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind)?`<h2 class="relic-group-heading">${r.relicKind}</h2>`:''}${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind||rows[collectionPage*36+index-1].effectGroup!==r.effectGroup)?`<h3 class="relic-group-heading">${r.effectGroup}</h3>`:''}${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?`<div class="collection-pack${isFavouritePack(r.id)?' favourite-pack':''}">`:''}<button class="cardbtn ${collectionKind==='cards'&&registeredCard(r.id)?'card-registered':''}" ${collectionKind==='cards'?`data-inspect="${r.id}"`:`data-do="collection-item" data-id="${r.id}"`}>${collectionKind==='relics'?`<div class="collection-relic-art">${relicArtwork(r.img)}</div>`:`<img loading="lazy" src="${r.img}">`}<span>${esc(r.name)}</span></button>${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?packStar(r.id,r.name,'collection-pack-fav')+'</div>':''}`).join('')}</div><footer>${btn('Previous','collection-prev',collectionPage?'':'disabled')} ${rows.length} entries · ${collectionPage+1} / ${pages} ${btn('Next','collection-next',collectionPage+1<pages?'':'disabled')}</footer>`)}
+// Collection › Packs search also finds the packs holding a card of that name, in English or the game's language (TheLarvi,
+// Discord 2026-11-26: "highlight packs that hold a card we want to pull for"). Names are read once per pack and language.
+const packNames=new Map();
+function packHoldsCard(pid,query){
+ const q=foldSearch(query).trim();if(q.length<3||String(pid).startsWith('deck:'))return false;
+ const key=pid+'|'+currentLanguage();let names=packNames.get(key);
+ if(!names){const p=content.packs.find(x=>x.id===pid);names=p?[...new Set([...(p.common||[]),...(p.rare||[])])].map(id=>{const c=card(id);return c?foldSearch(c.name+' '+(localCardText(c)?.name||'')):''}):[];packNames.set(key,names)}
+ return names.some(n=>n.includes(q));
+}
+function renderCollection(){if(collectionKind==='achievements'){renderAchievements();return;}if(collectionKind==='collectors'){void renderCollectorLeaderboard();return;}if(['personal','global','characters'].includes(collectionKind))collectionKind='cards';if(collectionKind==='history'){renderRunHistory();return}let rows=collectionKind==='cards'?collectionCards().map(c=>({id:c.id,name:c.name,img:image(c.id)})):collectionKind==='packs'?[...content.packs.map(p=>({id:p.id,name:p.name,img:'assets/packs/'+p.id+'.jpg'})),...collectionDecks().map(d=>({id:'deck:'+d.id,name:d.name,img:'assets/decks/'+d.art+'.jpg'}))]:Object.entries(content.artifacts).filter(([id])=>!(content.retiredArtifacts||[]).includes(id)&&(!(content.fusedRelics||[]).includes(id)||(state.profile?.fused_relics||[]).includes(id))).map(([id,r])=>({id,name:r[0],img:relicImage(content.artifactInfo[id].art)}));if(collectionKind==='packs'){loadActiveFavourites();if(collectionFavouritePacks)rows=rows.filter(r=>isFavouritePack(r.id));if(collectionPackCards){for(const r of rows)r.matches=String(r.id).startsWith('deck:')?0:packFilterCount(content,r.id,collectionPackCards);rows=rows.filter(r=>r.matches).sort((a,b)=>b.matches-a.matches)}rows=favouritesFirst(rows,r=>r.id)}rows=rows.filter(r=>(collectionKind==='cards'?cardMatchesQuery(card(r.id),collectionQuery):r.name.toLowerCase().includes(collectionQuery.toLowerCase())||collectionKind==='packs'&&packHoldsCard(r.id,collectionQuery))&&(collectionKind!=='cards'||matchesFilters(card(r.id),collectionType,collectionAttribute,'Any effect')&&matchesSearch(card(r.id),'collection')));if(collectionKind==='cards'&&collectionRegistration!=='All cards')rows=rows.filter(r=>registeredCard(r.id)===(collectionRegistration==='Registered'));if(collectionKind==='cards')rows.sort((a,b)=>(collectionSort==='Default'?0:collectionSort==='Name'?a.name.localeCompare(b.name):collectionSort==='ATK'?(card(b.id).atk||0)-(card(a.id).atk||0):collectionSort==='DEF'?(card(b.id).defense||0)-(card(a.id).defense||0):(card(b.id).level||0)-(card(a.id).level||0)||(card(b.id).atk||0)-(card(a.id).atk||0))||frameLevelName(card(a.id),card(b.id)));// Ties keep the Default order, so Spells and Traps no longer mix (Discord, 2026-11-16).
+if(collectionKind==='relics')rows=sortRelicCollection(rows,content.artifacts,content.fusedRelics);const pages=Math.max(1,Math.ceil(rows.length/36));collectionPage=Math.min(collectionPage,pages-1);shell('Collection',`<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k===collectionKind?'primary':'')).join('')}<input id="collection-search" placeholder="Search collection" value="${esc(collectionQuery)}">${btn('Search','collection-search')}${collectionKind==='packs'?btn('<span aria-hidden="true">★</span> <span>Favourites</span>','collection-favourite-packs',`aria-pressed="${collectionFavouritePacks}"`,collectionFavouritePacks?'primary':'')+packCardsFilter():''}${collectionKind==='cards'?searchButton('collection')+collectionFilters()+`<label>Sort<select data-collection-sort>${['Default','Name','ATK','DEF','Level'].map(v=>`<option value="${v}" ${v===collectionSort?'selected':''}>${v}</option>`).join('')}</select></label><label>Registration<select data-collection-filter="registration">${['All cards','Registered','Missing'].map(x=>`<option value="${x}" ${x===collectionRegistration?'selected':''}>${x}</option>`).join('')}</select></label><small class="registration-progress">${collectionCards().filter(c=>registeredCard(c.id)).length} / ${collectionCards().length} registered</small>`:''}</div><div class="scroll cardgrid">${collectionKind==='packs'&&collectionFavouritePacks&&!rows.length?'<p class="collection-empty">No favourite packs yet. Tap ☆ on a pack here or in the shop.</p>':''}${rows.slice(collectionPage*36,(collectionPage+1)*36).map((r,index)=>`${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind)?`<h2 class="relic-group-heading">${r.relicKind}</h2>`:''}${collectionKind==='relics'&&(index===0||rows[collectionPage*36+index-1].relicKind!==r.relicKind||rows[collectionPage*36+index-1].effectGroup!==r.effectGroup)?`<h3 class="relic-group-heading">${r.effectGroup}</h3>`:''}${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?`<div class="collection-pack${isFavouritePack(r.id)?' favourite-pack':''}">`:''}<button class="cardbtn ${collectionKind==='cards'&&registeredCard(r.id)?'card-registered':''}" ${collectionKind==='cards'?`data-inspect="${r.id}"`:`data-do="collection-item" data-id="${r.id}"`}>${collectionKind==='relics'?`<div class="collection-relic-art">${relicArtwork(r.img)}</div>`:`<img loading="lazy" src="${r.img}">`}<span>${esc(r.name)}</span>${r.matches?`<small class="pack-match-count" title="Matching cards in this pack">${r.matches}</small>`:''}</button>${collectionKind==='packs'&&!String(r.id).startsWith('deck:')?packStar(r.id,r.name,'collection-pack-fav')+'</div>':''}`).join('')}</div><footer>${btn('Previous','collection-prev',collectionPage?'':'disabled')} ${rows.length} entries · ${collectionPage+1} / ${pages} ${btn('Next','collection-next',collectionPage+1<pages?'':'disabled')}</footer>`)}
 
 let tutorialPage=0,tutorialReturn="title";
 
@@ -1225,7 +1300,8 @@ const spinOff=()=>state.settings?.spinEffects===false;
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-spin-effects]'))return;state.settings.spinEffects=e.target.checked;await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-pause-hidden]'))return;state.settings.pauseWhenHidden=e.target.checked;syncInspectionPause();await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-columns-auto]'))return;const auto=e.target.checked,slider=document.getElementById('deck-columns');state.settings.deckColumns=auto?0:10;if(slider){slider.disabled=auto;slider.value=auto?DECK_COLUMNS_MAX:10;slider.nextElementSibling.textContent=deckColumnsLabel(state.settings.deckColumns)}applyDisplayOptions(state.settings);await command('settings',state.settings)});
-document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-split-toggle]'))return;state.settings.deckSplit=e.target.checked;applyDisplayOptions(state.settings);await command('settings',state.settings)});
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-traits-toggle]'))return;state.settings.deckTraitCounts=e.target.checked;await command('settings',state.settings);if(screen==='draft')renderDraft()});
+document.addEventListener('change',async e=>{if(!e.target.matches('[data-deck-split-toggle]'))return;state.settings.deckSplit=e.target.checked;state.settings.deckSplitSet=true;applyDisplayOptions(state.settings);await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-auto-pick-single]'))return;state.settings.autoPickSingle=e.target.checked;await command('settings',state.settings)});
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-auto-placement]'))return;state.settings.autoPlacement=e.target.checked;state.settings.autoPlacementSet=true;await command('settings',state.settings)});
 // Auto-Placement (2026-11-06): summoning, setting or activating a card picks its zone the way the CPU does. Only plain
@@ -1287,9 +1363,12 @@ const ORIENTATIONS=[['auto','Auto'],['portrait','Portrait'],['landscape','Landsc
 function applyOrientation(){try{window.ShadowNative?.setOrientation?.(state.settings?.orientation||'auto')}catch{}}
 const orientationSetting=()=>window.ShadowNative?.setOrientation?`<div class="set-row"><span class="set-text"><b>Screen Orientation</b></span><select data-orientation aria-label="Screen Orientation">${ORIENTATIONS.map(([v,label])=>`<option value="${v}" ${(state.settings.orientation||'auto')===v?'selected':''}>${label}</option>`).join('')}</select></div>`:'';
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-orientation]'))return;state.settings.orientation=e.target.value;applyOrientation();await command('settings',state.settings)});
-const displaySettings=()=>orientationSetting()+settingSlider('Text Size','','text-size',state.settings.textSize,50,150,10,'%')+uiScaleSlider()+deckColumnsSlider()+settingToggle('Split Deck Editor','Deck and collection side by side.','data-deck-split-toggle',state.settings.deckSplit)+settingToggle('Reduce Motion','','data-reduce-motion',state.settings.reduceMotion)+settingToggle('Original Japanese Names','Duelists use their original Japanese names. Card names stay the same.','data-japanese-names',!!state.settings.japaneseNames);
+const displaySettings=()=>orientationSetting()+settingSlider('Text Size','','text-size',state.settings.textSize,50,150,10,'%')+uiScaleSlider()+deckColumnsSlider()+settingToggle('Split Deck Editor','Deck and collection side by side.','data-deck-split-toggle',state.settings.deckSplit)+settingToggle('Deck Attribute and Type Counts','Show how many monsters of each Attribute and Type your Deck holds.','data-deck-traits-toggle',!!state.settings.deckTraitCounts)+settingToggle('Reduce Motion','','data-reduce-motion',state.settings.reduceMotion)+settingToggle('Original Japanese Names','Duelists use their original Japanese names. Card names stay the same.','data-japanese-names',!!state.settings.japaneseNames);
+// CPU Action Delay (user 2026-11-24, Discord game speed request): 0–1000 ms added before every CPU action (not its passes).
+const cpuDelay=()=>Math.max(0,Math.min(1000,Number(state?.settings?.cpuDelay)||0));globalThis.shadowCpuDelay=cpuDelay;
+function cpuDelaySetting(){return settingSlider('CPU Action Delay','Extra wait before each CPU action.','cpu-delay',cpuDelay(),0,1000,50,' ms')}
 function manualResponseWindowSetting(){const value=Math.max(0,Math.min(2000,Number(state.settings.manualResponseWindow??200)||0));return settingSlider('Response Window','Time to chain on the opponent’s turn.','manual-response-window',value,0,2000,50,' ms')}
-function gameplaySettings(){return settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Spin/Slots Effects','Boss and reward slot reels spin before they stop.','data-spin-effects',state.settings.spinEffects!==false)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+manualResponseWindowSetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
+function gameplaySettings(){return settingToggle('Stack Duplicate Cards','Copies of a card show as one card in the deck editor.','data-deck-stacks',stacksOn())+settingToggle('Pause When Tabbed Out','','data-pause-hidden',state.settings.pauseWhenHidden!==false)+settingToggle('Faster Animations','Only your own actions.','data-faster-animations',state.settings.fasterAnimations)+settingToggle('Skip Pack Animations','Opened packs go straight to the summary of your pulls.','data-skip-packs',!!state.settings.skipPackAnimations)+settingToggle('Spin/Slots Effects','Boss and reward slot reels spin before they stop.','data-spin-effects',state.settings.spinEffects!==false)+settingToggle('Explain Unavailable Actions','Greyed-out Activate buttons tell you why.','data-explain-actions',state.settings.explainActions!==false)+settingToggle('Controller Button Guide','','data-pad-legend',padLegendOn())+settingToggle('Auto-Placement','Picks the zone for your cards.','data-auto-placement',state.settings.autoPlacement)+settingToggle('Auto-Pick Single Choices','When a prompt has only one possible card, it is picked for you.','data-auto-pick-single',state.settings.autoPickSingle!==false)+manualResponseWindowSetting()+cpuDelaySetting()+'<div class="set-row keyboard-shortcuts"><span class="set-text"><b>Keyboard Shortcuts</b><small>Space: next phase · Enter: confirm · C: chain prompts · L: duel log</small></span></div>'}
 // Frame cap (2026-11-09): frame-cap.js, at most 120 frames a second; lower caps use less power.
 const fpsCapValue=()=>Math.max(30,Math.min(120,Math.round((Number(state.settings.fpsCap)||120)/10)*10));
 function duelBackgroundSetting(){return settingSlider('FPS Cap','Lower uses less power.','fps-cap',fpsCapValue(),30,120,10,' FPS')+settingToggle('Performance Mode','Fewer decorative effects.','data-performance-mode',state.settings.performanceMode)+settingToggle('Simple Backgrounds','Uses less battery.','data-simple-backgrounds',state.settings.simpleBackgrounds)+settingToggle('Compatibility Mode','Fixes flickering in some browsers.','data-compatibility-mode',compatibilityEnabled())}
@@ -1342,7 +1421,8 @@ document.addEventListener('click',e=>{
  const id=+tile.dataset.charMark,next=nextMark(Number(characterSettings(state.settings,charEditor.index).marks[String(id)]||0));
  setSavedMark(state.settings,charEditor.index,id,next);playUISound('deck-select');fillMarksEditor();void saveCharacterSettings();
 });
-const SETTINGS_TABS=[['sound','Sound'],['effects','Effects'],['gameplay','Gameplay'],['display','Display'],['devices','Devices & App'],['replays','Replays & Stats'],['about','About and Tutorial']];let settingsTab='sound';
+// Hotkeys shows where a keyboard is likely: a mouse or trackpad is there (desktop browser, Windows/Linux apps).
+const SETTINGS_TABS=[['sound','Sound'],['effects','Effects'],['gameplay','Gameplay'],['display','Display'],['hotkeys','Hotkeys'],['devices','Devices & App'],['replays','Replays & Stats'],['about','About and Tutorial']];let settingsTab='sound';
 
 document.addEventListener('change',async e=>{if(!e.target.matches('[data-simple-backgrounds]'))return;state.settings.simpleBackgrounds=e.target.checked;document.dispatchEvent(new Event('duel-background-change'));await command('settings',state.settings)});
 
@@ -1376,9 +1456,11 @@ function renderSettings(){
   about:`<h2>About and Tutorial</h2><div class="settings-actions">${btn('Tutorial Duel','lesson-start')}${btn('How to Play','tutorial')}</div><p class="notice settings-about">Yu-Gi-Oh: Rogue Duelist · A private fan experiment.<br>Card and character artwork © Konami. Duel rules: Project Ignis / ocgcore-wasm.</p><details class="set-group settings-advanced"><summary>Advanced</summary><label for="cheat-code">Testing Code</label><div class="settings-code"><input id="cheat-code" placeholder="Enter code">${btn('Apply','cheat')}</div></details>`
  };
  panes.devices+=panes.saves;
+ const keyboard=matchMedia('(any-pointer:fine)').matches;if(keyboard)panes.hotkeys=hotkeysPane();
+ hotkeys.stopCapture();
  if(!panes[settingsTab]||settingsTab==='saves')settingsTab='sound';
  const tabs=app.querySelector('.settings-tabs'),tabScroll=[tabs?.scrollLeft||0,tabs?.scrollTop||0];
- shell('Settings',`<div class="settings-v2"><nav class="settings-tabs" role="tablist" aria-label="Settings sections">${SETTINGS_TABS.map(([k,label])=>`<button role="tab" data-do="settings-tab" data-tab="${k}" aria-selected="${k===settingsTab}" class="${k===settingsTab?'active':''}">${esc(label)}</button>`).join('')}</nav><div class="scroll settings settings-pane" role="tabpanel">${panes[settingsTab]}</div></div><footer class="settings-footer">${btn('Back','settings-back')}</footer>`,'','settings-page');
+ shell('Settings',`<div class="settings-v2"><nav class="settings-tabs" role="tablist" aria-label="Settings sections">${SETTINGS_TABS.filter(([k])=>panes[k]).map(([k,label])=>`<button role="tab" data-do="settings-tab" data-tab="${k}" aria-selected="${k===settingsTab}" class="${k===settingsTab?'active':''}">${esc(label)}</button>`).join('')}</nav><div class="scroll settings settings-pane" role="tabpanel">${panes[settingsTab]}</div></div><footer class="settings-footer">${btn('Back','settings-back')}</footer>`,'','settings-page');
  const rail=app.querySelector('.settings-tabs');if(rail)[rail.scrollLeft,rail.scrollTop]=tabScroll;
 }
 
@@ -1392,7 +1474,7 @@ function finalChallengeName(r){const opponent=r.encore_opponent??(r.encore_won?0
 
 const runCardFigure=()=>`<figure class="run-card"><canvas class="run-card-canvas" width="1080" height="1350" role="img" aria-label="Run summary"></canvas></figure>`,runCardShare=()=>`<div class="run-card-share"><button class="primary run-card-copy" data-do="copy-run-card" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copy image</button><button class="run-card-copy run-card-save" data-do="save-run-card" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download</button><p class="run-card-status" role="status" aria-live="polite"></p></div>`,runCardMarkup=()=>runCardFigure()+runCardShare();
 
-function renderEnding(){const r=state.run,won=r.stage==='complete';const victoryKey=String(r.started_at)+':'+r.character;if(won&&r.challenge_level===6&&!r.secret_challenge&&shadowVictoryKey!==victoryKey&&!r.reward_slots?.pending){shadowVictoryKey=victoryKey;showShadowVictory(()=>(state.settings?.sound??65)/100);}const next=won&&!r.secret_challenge&&r.challenge_level>=0&&r.challenge_level<6?r.challenge_level+1:null;shell(won?'Run complete':'Game over',`<div class="scroll run-end" data-run-outcome="${won?'victory':'defeat'}"><div class="run-end-layout"><div class="run-end-left">${variantUnlockMarkup(r)}${won&&r.sleeve_unlocked?sleeveUnlockMarkup(r):''}${won&&r.level_unlocked!=null?`<section class="level-unlock" aria-label="Challenge level unlocked"><div class="unlock-lights"></div><div class="unlock-motes">${Array.from({length:40},(_,i)=>`<i style="--x:${(i*37+11)%100}%;--y:${(i*53+5)%100}%;--delay:-${(i*0.35).toFixed(2)}s;--duration:${(2.2+(i%7)*0.3).toFixed(2)}s"></i>`).join('')}</div><h2>CHALLENGE LVL ${r.level_unlocked} UNLOCKED</h2><p>Clear a full run to unlock the next level for ${esc(character().name)}.</p></section>`:''}<section class="run-end-unlocks"><h3>Unlocked during this run</h3><div class="run-end-unlock-list">${state.achievements.filter(a=>r.content_unlocks_earned?.includes(a.id)||(a.id.startsWith('character:')&&r.unlocks_earned?.includes(+a.id.split(':')[1]))).map(a=>`<span class="unlock-art"><img src="assets/${a.image}"><span>${esc(a.name)}</span></span>`).join('')||'<p class="muted">No new unlocks this run.</p>'}</div></section></div>${runCardFigure()}<div class="run-end-right">${runCardShare()}<div class="run-end-next">${next!=null?`<button class="run-end-next-level" data-do="next-level-run" data-level="${next}"><span class="next-level-name">${esc(character().name)}</span><span class="next-level-shine">Challenge level ${next}</span></button>`:''}${r.secret_challenge&&won?'<p class="run-end-gallery">Gallery unlocked!</p>':''}${btn('New Run','characters','',next!=null?'':'primary')}${won&&!r.secret_challenge&&r.final_loop?'<section class="run-end-loop run-end-final"><p>You conquered the final loop.</p></section>':''}${won&&!r.secret_challenge&&!r.final_loop?`<section class="run-end-loop"><p>${r.encore_won?`${esc(finalChallengeName(r))} defeated. Keep your cards, coins and relics. Each loop adds 100 enemy ATK/DEF and 2,000 enemy LP.`:`Keep this deck? Face ${esc(finalChallengeName(r))} and start looping.`}</p>${btn(r.encore_won?'Begin next loop':'Start Looping',r.encore_won?'next-loop':'champion','','run-end-loop-button')}</section>`:''}</div></div></div></div>`);mountEndingCard(r)}
+function renderEnding(){const r=state.run,won=r.stage==='complete';const victoryKey=String(r.started_at)+':'+r.character;if(won&&r.challenge_level===6&&!r.secret_challenge&&shadowVictoryKey!==victoryKey&&!r.reward_slots?.pending){shadowVictoryKey=victoryKey;showShadowVictory(()=>(state.settings?.sound??65)/100);}const next=won&&!r.secret_challenge&&!r.easy&&r.challenge_level>=0&&r.challenge_level<6?r.challenge_level+1:null;shell(won?'Run complete':'Game over',`<div class="scroll run-end" data-run-outcome="${won?'victory':'defeat'}"><div class="run-end-layout"><div class="run-end-left">${variantUnlockMarkup(r)}${won&&r.sleeve_unlocked?sleeveUnlockMarkup(r):''}${won&&r.level_unlocked!=null?`<section class="level-unlock" aria-label="Challenge level unlocked"><div class="unlock-lights"></div><div class="unlock-motes">${Array.from({length:40},(_,i)=>`<i style="--x:${(i*37+11)%100}%;--y:${(i*53+5)%100}%;--delay:-${(i*0.35).toFixed(2)}s;--duration:${(2.2+(i%7)*0.3).toFixed(2)}s"></i>`).join('')}</div><h2>CHALLENGE LVL ${r.level_unlocked} UNLOCKED</h2><p>Clear a full run to unlock the next level for ${esc(character().name)}.</p></section>`:''}<section class="run-end-unlocks"><h3>Unlocked during this run</h3><div class="run-end-unlock-list">${state.achievements.filter(a=>r.content_unlocks_earned?.includes(a.id)||(a.id.startsWith('character:')&&r.unlocks_earned?.includes(+a.id.split(':')[1]))).map(a=>`<span class="unlock-art"><img src="assets/${a.image}"><span>${esc(a.name)}</span></span>`).join('')||(r.easy?'<p class="muted">Easy runs earn no achievements or unlocks.</p>':'<p class="muted">No new unlocks this run.</p>')}</div></section></div>${runCardFigure()}<div class="run-end-right">${runCardShare()}<div class="run-end-next">${next!=null?`<button class="run-end-next-level" data-do="next-level-run" data-level="${next}"><span class="next-level-name">${esc(character().name)}</span><span class="next-level-shine">Challenge level ${next}</span></button>`:''}${r.secret_challenge&&won?'<p class="run-end-gallery">Gallery unlocked!</p>':''}${btn('New Run','characters','',next!=null?'':'primary')}${won&&!r.secret_challenge&&r.final_loop?'<section class="run-end-loop run-end-final"><p>You conquered the final loop.</p></section>':''}${won&&!r.secret_challenge&&!r.final_loop?`<section class="run-end-loop"><p>${r.encore_won?`${esc(finalChallengeName(r))} defeated. Keep your cards, coins and relics. Each loop adds 100 enemy ATK/DEF and 2,000 enemy LP.`:`Keep this deck? Face ${esc(finalChallengeName(r))} and start looping.`}</p>${btn(r.encore_won?'Begin next loop':'Start Looping',r.encore_won?'next-loop':'champion','','run-end-loop-button')}</section>`:''}</div></div></div></div>`);mountEndingCard(r)}
 // The first Level 6 win with a duelist unlocks their card sleeve (sleeves.js), chosen in Settings › Display.
 function sleeveUnlockMarkup(r){return `<section class="sleeve-unlock" aria-label="Card sleeve unlocked"><img src="${sleeveImage(content,r.character)}" alt=""><div><p class="sleeve-unlock-eyebrow">Card sleeve unlocked</p><h2>${esc(content.characters[r.character]?.name||'')}</h2><p>Choose it in Settings › Display.</p></div></section>`}
 // The run that unlocks a character's second variant shows it off: its art, name, signature cards and starting relic.
@@ -1463,6 +1545,62 @@ async function finishLesson(winner){
  if(!lesson)return;track(winner===0?'victory':'defeat');
  const [title,text]=FINISH[winner===0?'win':'loss'];
  dialog(title,`<div class="lesson-done"><p>${esc(text)}</p>${btn('Start a run','lesson-run','','primary')}${btn('Back to the menu','lesson-leave')}</div>`,false);
+}
+// ---- Sandbox duels (survey answers, 2026-11-25; sandbox-setup.js, sandbox.py) ----
+// Like the tutorial: while one runs, `sandbox` holds the real saved state and state.run is a stand-in that never reaches
+// the backend. No response, result, stat, play time, replay, coin, achievement or cloud save is written.
+let sandbox=null;
+// Unlocked by the first completed (won) run (user, 2026-11-25).
+// The unlock-everything test codes (heartofthecards, touchgrass) open Free Duels too (user testing, 2026-11-25).
+// Any run already won counts, nothing to win again (user, 2026-11-25): the profile's run wins (kept from before Run History
+// existed) or a completed row in Run History, solo or Tag. Easy runs don't unlock anything. `victories` counts duels won,
+// so it is not used.
+function sandboxUnlocked(){const p=state.profile||{};return Number(p.wins)>0||(p.won_as||[]).length>0||(state.history||p.run_history||[]).some(r=>r?.result==='complete'&&!r.easy)||!!p.unlock_all||!!p.testing_all_clears}
+async function openSandbox(){
+ if(sandbox||lesson||tagUI)return;
+ screen='cpu';clearTimeout(aiTimer);track('duel');
+ const hasBundledCPUDecks=Object.keys(content.cpuWatchDecks||{}).length>0&&Object.keys(content.cpuWatchOpponents||{}).length>0;const catalog=hasBundledCPUDecks?{cpuWatchDecks:content.cpuWatchDecks,cpuWatchOpponents:content.cpuWatchOpponents}:await command('cpu-catalog');
+ const relics=content.sandboxRelics?{}:{sandboxRelics:await command('sandbox-relics')};if(screen!=='cpu'||cpuViewer)return;
+ cpuViewer=new SandboxSetup({root:app,content:{...content,...catalog,...relics},inspect,dialog,initial:loadSandboxSetup(),onDuel:setup=>{cpuViewer?.destroy();cpuViewer=null;return startSandbox(setup)},onExit:()=>{cpuViewer=null;go('title')}});
+}
+async function startSandbox(setup){
+ if(sandbox||lesson||tagUI||busy)return;busy=true;
+ app.innerHTML=`<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h1>ENTERING THE DUEL</h1><p>Loading the offline EDOPro core…</p><p class="loading-tip">${esc(loadingTip())}</p></section>`;
+ const saved=state;
+ try{
+  const seed=(crypto.getRandomValues(new Uint32Array(1))[0]%2147483646)+1,first=crypto.getRandomValues(new Uint8Array(1))[0]&1;
+  // The World Champion's deck (-1) has no character of its own: Yami Yugi's portrait and the champion's name, as in the campaign.
+  const [player,opponent]=setup.characters.map(Number),seat=id=>content.characters[id]?id:0;
+  const relics=await command('sandbox-setup',{relics:setup.relics,characters:[seat(player),seat(opponent)],decks:setup.decks,seed,first,allowed:content.sandboxRelics||null});
+  if(sandbox||lesson||tagUI)return;
+  if(!engine||engine.tagFacade)engine=await new MobileDuel([...content.cards,...content.tokenCards]).init();else engine.destroy();prepareEngine(engine);
+  const run={character:seat(player),opponent:seat(opponent),encore_active:opponent<0,first_player:first,pool:[...setup.decks[0].main,...setup.decks[0].extra],selected:[],artifacts:relics.relics[0],opponent_relics:relics.relics[1],curses:[],challenge_level:0,round:0,loop:0,lp:8000,gold:0,stats:{},stage:'duel',sandbox:true};
+  sandbox={saved,run,setup};state={...saved,run};
+  coinMilestones.delete(engine);coinProgress.delete(engine);duelAnimations.delete(engine);summonMusic.delete(engine);
+  const main=shuffleCPUMainDecks(setup.decks,seed);
+  snapshot=engine.start(main[0],main[1],8000,8000,relics.draw,seed,setup.decks[0].extra,setup.decks[1].extra,relics.passives,relics.enemyDraw);
+  engine.replayRecord=null;
+  engine.signatureCards=duelSignatureMonsters();lastLP=[...snapshot.lp];lastPhase=snapshot.phase;equipSelection=null;screen='duel';duelEnding=false;preview=run.pool[0];previewLocation=null;
+  toast(first===1?'Coin toss: tails - opponent starts.':'Coin toss: heads - you start.');render();
+  if(snapshot.finished){busy=false;await finishSandbox(snapshot.finished.player);return}
+  await playDuelCues();scheduleAI();
+ }catch(e){console.error('Sandbox duel could not start',e);busy=false;if(sandbox)await leaveSandbox('setup');else{state=saved;await openSandbox()}toast('Free Duel could not start: '+(e?.message||String(e)))}finally{busy=false}
+}
+async function finishSandbox(winner){
+ if(duelEnding||!sandbox)return;duelEnding=true;await waitForInspection();clearTimeout(aiTimer);await finishDuelAnimations(engine);if(!sandbox)return;
+ if(isCardWin(snapshot.finished)){removeActions();if(modal.open)modal.close();engine.visuals=[];await playCardWin(snapshot.finished)}else if(winner===0){duelSound('specialsummon',.6);await duelDelay(1150)}
+ if(!sandbox)return;renderDuel();await duelFinish(winner);if(!sandbox)return;if(winner!==0)track('defeat');
+ dialog(winner===0?'Victory':winner===1?'Defeat':'Draw',`<div class="lesson-done sandbox-done"><p>Free Duel · Nothing was saved.</p>${btn('Rematch','sandbox-rematch','','primary')}${btn('Change setup','sandbox-setup')}${btn('Main menu','sandbox-leave')}</div>`,false);
+}
+// Puts the real state back; next is 'leave' (main menu), 'setup' or 'rematch'.
+async function leaveSandbox(next='leave'){
+ const s=sandbox;if(!s)return;sandbox=null;clearTimeout(aiTimer);removeActions();
+ document.querySelectorAll('.float-lp,.moving-card,.attack-beam,.duel-cue,.coin-toss,.dice-toss,.action-pop').forEach(el=>el.remove());
+ state=s.saved;try{engine?.destroy()}catch{}snapshot=null;duelEnding=false;busy=false;preview=0;previewLocation=null;
+ clearInterval(backgroundAnimationTimer);backgroundAnimationTimer=null;
+ if(next==='rematch')return startSandbox(s.setup);
+ if(next==='setup')return openSandbox();
+ go('title');
 }
 // Puts the real state back. Nothing from the tutorial was saved, so there is nothing to undo.
 async function leaveLesson(next=null){
@@ -1654,7 +1792,9 @@ function zone(c,player,loc,seq,col,row,label=''){const m=engine.pending,isPlace=
 // Contact Fusions such as XY-Dragon Cannon are Special Summoned straight from the Extra Deck, with no Spell to prompt them.
 // The Extra Deck, or the Deck when a card Special Summons itself from there (Metalzoa, Red-Eyes Black Metal Dragon).
 function pileSummons(player,kind){const m=engine.pending,loc={extra:L.EXTRA,deck:L.DECK}[kind];return player===0&&loc!==undefined&&m?.player===0&&m.type===M.SELECT_IDLECMD?(m.special_summons||[]).filter(c=>c.location===loc):[]}
-function extraSummonReady(player,kind){return pileSummons(player,kind).length>0}
+// The Graveyard glows too when a card in it can act now, such as Last Will's later Special Summon (flag 9cd89f0b).
+function graveActionReady(player){const m=engine.pending;return player===0&&m?.player===0&&m.type===M.SELECT_IDLECMD&&[...(m.activates||[]),...(m.special_summons||[])].some(c=>c.location===L.GRAVE)}
+function extraSummonReady(player,kind){return pileSummons(player,kind).length>0||kind==='grave'&&graveActionReady(player)}
 function pile(player,kind,col,row){const p=snapshot.players[player],items=p[kind],count=Array.isArray(items)?items.length:items;const name={deck:'Deck',extra:'Extra',grave:'Graveyard',banished:'Banished'}[kind];const top=Array.isArray(items)?items.filter(Boolean).at(-1):null;const shown=kind==='deck'?p.deckTop:top&&(kind==='grave'||top.position&5)?top.code:null;const visible=!!shown;const img=count?(visible?image(shown):backFor(player)):null;return `<button class="zone pile${kind==='deck'&&count>10?' stacked':''}${extraSummonReady(player,kind)?' summon-ready':''}" style="grid-column:${col};grid-row:${row}" data-pile="${player},${kind}" ${visible?`data-preview="${shown}"`:''}>${img?`<img src="${img}">`:''}<span class="count">${count||0}</span><span class="zone-name">${name}</span></button>`}
 
 const phases=[[1,'DP'],[2,'SP'],[4,'MP1'],[8,'BP'],[256,'MP2'],[512,'EP']];
@@ -1751,25 +1891,33 @@ renderDuelDOM(app,`<div class="duel"><aside class="inspection">${previewMarkup()
  const field=[...s.players[0].spells.slice(5,6),...s.players[1].spells.slice(5,6)].find(c=>c&&c.position&5);if(field){const duel=document.querySelector('.duel');if(!duel.classList.contains('has-field'))duel.classList.add('has-field');const art=`linear-gradient(#04171988,#031017aa),url('assets/fields/${field.code}.jpg')`;if(duel.dataset.fieldArt!==String(field.code)){duel.style.setProperty('--active-field-art',art);duel.dataset.fieldArt=String(field.code)}}else{const duel=document.querySelector('.duel');if(duel.classList.contains('has-field'))duel.classList.remove('has-field');if(duel.style.getPropertyValue('--active-field-art'))duel.style.removeProperty('--active-field-art');if(duel.dataset.fieldArt)delete duel.dataset.fieldArt}
 
  lesson?.coach.sync();
+ drawPendingAttack();
+ setLiveRitualSummons(engine?.tagFacade?0:engine?.ritualScarSummons);
 
 }
+// A translucent arrow stays from the attacker to its target until the attack ends or is stopped (Answers, Discord
+// 2026-11-26: the attack streak only flashed, so during Dark Spirit of the Silent it was unclear which monster attacked).
+// It lives inside the duel screen, so leaving the duel removes it.
+function drawPendingAttack(){const host=document.querySelector('.duel');host?.querySelector('.attack-pending')?.remove();const a=engine?.attackCard;if(!host||!a)return;const t=engine.attackTarget,src=cueZone({controller:a.controller,location:L.MZONE,sequence:a.sequence}),dst=(t&&cueZone({controller:t.controller,location:L.MZONE,sequence:t.sequence}))||document.querySelector(a.controller===0?'.field-character:not(.own)':'.field-character.own')||document.querySelector(a.controller===0?'.enemy-hand':'.hand');if(!src||!dst)return;const p=pageRect(src),q=pageRect(dst),x=p.x+p.width/2,y=p.y+p.height/2,dx=q.x+q.width/2-x,dy=q.y+q.height/2-y,el=document.createElement('div');el.className='attack-pending';el.setAttribute('aria-hidden','true');Object.assign(el.style,{left:x+'px',top:y+'px',width:Math.max(0,Math.hypot(dx,dy)-Math.min(q.width,q.height)*.3)+'px',transform:`rotate(${Math.atan2(dy,dx)}rad)`});host.append(el)}
 
 // Your hand size limit, as the Duel sets it (relic_hand_limit and hand_limiter in approved_relic_effects.py): Starving
 // Library 3, each Deep Pockets +3, Divine Archive +2, Mass Grave and Empty-Hand Pact -2, Crowded Crypt -4, then each
 // Hand Limiter curse -2 (-3 from LVL 2); none on turn 1 when the opponent goes first. Tag duels keep the rule's 6.
-// Relic Seal turns the relics off for the Duel, so their limits too (flag 466202c7, 2026-11-08).
+// Relic Seal turns the relics off for the Duel, so their limits too (flag 466202c7, 2026-11-08). A face-up Infinite Cards
+// on either field removes every limit, the relics' and curses' too (player_rule in approved_relic_effects.py).
 function handSizeLimit(s){
+ if(s.players.some(p=>p.spells?.some(c=>c?.code===94163677&&c.position&5)))return 100;
  const r=state.run;if(snapshot?.tag||!r)return 6;
  if(r.first_player===1&&s.turn===1)return 99;
- const sealed=r.challenge_level===-1||!!r.curses?.includes('relic_seal');
- const copies=key=>sealed?0:(r.artifacts||[]).filter(x=>x===key).length+(r.mirror_copy===key?1:0);
+ const usable=r.challenge_level===-1?[]:r.curses?.includes('relic_seal')?unsealedArtifacts(r):(r.artifacts||[]);
+ const copies=key=>usable.filter(x=>x===key).length+(r.mirror_copy===key&&usable.includes('magic_mirror')?1:0);
  const relics=Math.max(0,(copies('cursed_starving_library')?3:6)+3*copies('deep_pockets')+2*copies('endless_archive')-2*copies('mass_grave')-2*copies('cursed_empty_hand_pact')-4*copies('cursed_crowded_crypt'));
  const limiters=(r.curses||[]).filter(x=>x==='hand_limiter').length;
  return limiters?Math.max(0,relics-(r.challenge_level>=2?3:2)*limiters):relics;
 }
 
 const lpPulseAnimations=new WeakMap();
-function pulseDuelLP(player,owner){if(compatibilityEnabled()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const life=document.querySelector(player===1?'.lpbar .life.enemy strong':'.lpbar .life:not(.enemy) strong');if(!life)return;lpPulseAnimations.get(life)?.cancel();const animation=life.animate([{transform:'scale(1) rotate(0deg)'},{transform:'scale(1.22) rotate(-4deg) translateX(-1px)',offset:.38},{transform:'scale(.96) rotate(3deg) translateX(1px)',offset:.72},{transform:'scale(1) rotate(0deg)'}],{duration:300,easing:'cubic-bezier(.2,.8,.25,1)'});lpPulseAnimations.set(life,animation);trackDuelAnimation(owner,animation.finished.catch(()=>{}).then(()=>{animation.cancel();if(lpPulseAnimations.get(life)===animation)lpPulseAnimations.delete(life)}));}
+function pulseDuelLP(player,owner){if(compatibilityEnabled()||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const life=document.querySelector(player===1?'.lpbar .life.enemy strong':'.lpbar .life:not(.enemy) strong');if(!life)return;lpPulseAnimations.get(life)?.cancel();const animation=life.animate([{transform:'scale(1) rotate(0deg)'},{transform:'scale(1.22) rotate(-4deg) translateX(-1px)',offset:.38},{transform:'scale(.96) rotate(3deg) translateX(1px)',offset:.72},{transform:'scale(1) rotate(0deg)'}],{duration:300,easing:'cubic-bezier(.2,.8,.25,1)'});lpPulseAnimations.set(life,animation);trackDuelAnimation(owner,animationSettled(animation).then(()=>{animation.cancel();if(lpPulseAnimations.get(life)===animation)lpPulseAnimations.delete(life)}));}
 async function playFusionSummonAnimation(cue,field,owner){
   const materials=(cue.materials?.length?cue.materials:(cue.materialCards||[]).map(c=>c.code)).filter(code=>Number(code)>0&&(Number(owner.data?.[Number(code)]?.type)&1)).slice(0,5),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const box=pageRect(field);
@@ -1864,7 +2012,7 @@ function shakeBoard(options){return [document.querySelector('.duel'),document.qu
 // Background effects still finish before the victory settlement reads the board.
 function trackMotion(owner,...effects){
  const list=effects.flat().filter(Boolean);
- if(list.length)trackDuelAnimation(owner,Promise.all(list.map(x=>(x.finished||Promise.resolve(x)).catch(()=>{}))).then(()=>{}));
+ if(list.length)trackDuelAnimation(owner,Promise.all(list.map(x=>x?.finished?animationSettled(x):Promise.resolve(x).catch(()=>{}))).then(()=>{}));
 }
 
 async function playDuelCues(playerAction=false,answered=false){
@@ -1923,17 +2071,17 @@ async function playDuelCue(cue,{field,playerAction,quick=false,owner,legendarySh
   if(hit)playLifeCue(hit,{field,owner,motion,lethal:true});else duelSfx.cue(cue);
   if(life&&!reduced){
    if(!hit){if(!compatibilityEnabled())trackMotion(owner,shakeBoard({strength:6,duration:380}));trackMotion(owner,lifeImpact(life.closest('.life'),field,{player:cue.player,heavy:true,...motion}))}
-   const animation=life.animate([{filter:'brightness(1)',textShadow:'0 0 0 transparent',transform:'scale(1)'},{filter:'brightness(1.8)',textShadow:'0 0 18px #ff583f',transform:'scale(1.13)'},{filter:'brightness(1)',textShadow:'0 0 0 transparent',transform:'scale(1)'}],{duration:520,easing:'ease-out'});await animation.finished.catch(()=>{});animation.cancel();
+   const animation=life.animate([{filter:'brightness(1)',textShadow:'0 0 0 transparent',transform:'scale(1)'},{filter:'brightness(1.8)',textShadow:'0 0 18px #ff583f',transform:'scale(1.13)'},{filter:'brightness(1)',textShadow:'0 0 0 transparent',transform:'scale(1)'}],{duration:520,easing:'ease-out'});await animationSettled(animation);animation.cancel();
   }
   return true;
  }
  if(cue.kind==='signature-summon'){
-  if(!legendaryShown.has(cue.code)&&!reduced){const z=cueZone(cue.card);if(z){duelSfx.cue(cue);trackMotion(owner,summonImpact(z,{method:'special',color:'#75e7ff',animateCard:false,...motion}));const animation=z.animate([{boxShadow:'0 0 0 transparent',filter:'brightness(1)'},{boxShadow:'0 0 24px 5px #75e7ff',filter:'brightness(1.35)'},{boxShadow:'0 0 0 transparent',filter:'brightness(1)'}],{duration:620,easing:'ease-out'});await animation.finished.catch(()=>{});animation.cancel()}}
+  if(!legendaryShown.has(cue.code)&&!reduced){const z=cueZone(cue.card);if(z){duelSfx.cue(cue);trackMotion(owner,summonImpact(z,{method:'special',color:'#75e7ff',animateCard:false,...motion}));const animation=z.animate([{boxShadow:'0 0 0 transparent',filter:'brightness(1)'},{boxShadow:'0 0 24px 5px #75e7ff',filter:'brightness(1.35)'},{boxShadow:'0 0 0 transparent',filter:'brightness(1)'}],{duration:620,easing:'ease-out'});await animationSettled(animation);animation.cancel()}}
   return true;
  }
  if(cue.kind==='summon'&&await legendaryCutIn(cue.code,field,owner,reduced)){legendaryShown.add(cue.code);return true}
- if(cue.kind==='relic'){pulseRelic(app,cue.relic);return true}
- if(cue.kind==='relic-ask'){const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
+ if(cue.kind==='relic'){if(onceRelic(cue.relic)&&!relicUsed(cue.relic)){markRelicUsed(cue.relic);const info=content.artifactInfo?.[cue.relic];if(info&&!relicUsedSet().has('ask:'+cue.relic))await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced})}pulseRelic(app,cue.relic);return true}
+ if(cue.kind==='relic-ask'){relicUsedSet().add('ask:'+cue.relic);const info=content.artifactInfo?.[cue.relic];if(info)await relicAskArt(field,{src:relicImage(info.art),name:content.artifacts?.[cue.relic]?.[0]||'',reduced});return true}
  if(cue.kind==='chain')return playChainCue(cue,{field,owner,motion});
  if(cue.kind==='effect-action'||cue.excavation){
   duelSfx.cue(cue);
@@ -2001,7 +2149,7 @@ function playLifeCue(cue,{field,owner,motion,lethal=false}){
  pulseDuelLP(cue.player,owner);duelSfx.cue(cue);
  const life=document.querySelector(cue.player===1?'.lpbar .life.enemy':'.lpbar .life:not(.enemy)');
  if(life&&!motion.reduced)trackMotion(owner,lifeImpact(life,field,{player:cue.player,heal:cue.amount>0,heavy:lethal||!!cue.directDamage||cue.amount<=-2000,lite:motion.lite||!!cue.cost&&!lethal}));
- if(tier>=3&&!perfect&&!compatibilityEnabled()&&!motion.reduced&&!motion.lite){const impacts=shakeBoard({strength:[5,8,11][tier-3],duration:wallMs([300,380,480][tier-3])});trackDuelAnimation(owner,Promise.all(impacts.map(a=>a.finished.catch(()=>{}))).then(()=>impacts.forEach(a=>a.cancel())))}
+ if(tier>=3&&!perfect&&!compatibilityEnabled()&&!motion.reduced&&!motion.lite){const impacts=shakeBoard({strength:[5,8,11][tier-3],duration:wallMs([300,380,480][tier-3])});trackDuelAnimation(owner,Promise.all(impacts.map(a=>animationSettled(a))).then(()=>impacts.forEach(a=>a.cancel())))}
  if(damage&&!cue.cost)juice.hit(cue.player,damage,cue.before);else if(cue.amount>0)juice.heal(cue.player,cue.amount);
  const r=pageRect(field),nearby=document.querySelectorAll('.float-lp'+(cue.player?'.enemy':':not(.enemy)')).length,lane=nearby%3,delay=lane*100+Math.random()*70;
  Object.assign(el.style,{position:'fixed',left:r.left+r.width*(.40+lane*.10+(Math.random()-.5)*.025)+'px',top:r.top+r.height*(cue.player?.23:.68)+(Math.random()-.5)*18+'px',zIndex:250,animationDelay:delay+'ms',animationFillMode:'both'});
@@ -2057,7 +2205,7 @@ async function playBoardCue(cue,{field,playerAction,quick,owner,motion}){
   }
  }
  // Let the compositor finish before removing flights or advancing to the next action.
- await Promise.all([duelDelay(pace),...cueAnimations.map(animation=>animation.finished.catch(()=>{}))]);for(const animation of cueAnimations)animation.cancel();
+ await Promise.all([duelDelay(pace),...cueAnimations.map(animation=>animationSettled(animation))]);for(const animation of cueAnimations)animation.cancel();
  const clear=()=>{for(const [node,cls] of attackNodes)node.classList.remove(cls);beam?.remove();moving?.remove();caption?.remove()};
  if(engine!==owner||screen!=='duel'){clear();return false}
  if(cue.kind==='move'&&[L.MZONE,L.SZONE].includes(cue.from?.location)){const source=cueZone(cue.from);source?.querySelector('img')?.remove();source?.classList.add('empty')}
@@ -2075,6 +2223,7 @@ let stagedChoice=null;
 
 function promptKey(){return tagUI?snapshot?.tag?.responseNumber:engine?.pending}
 
+const summonWayChoice=m=>m?.type===M.SELECT_OPTION&&(m.options||[]).length>1&&m.options.every(v=>/^(Normal|Tribute) Summon/i.test(String(engine.description(v)||'')));
 function stageChoice(response,label,code=0,source=null){
 
  if(code)setPreview(code,source?{dataset:{zone:[source.controller,source.location,source.sequence].join(',')}}:null);
@@ -2083,7 +2232,10 @@ function stageChoice(response,label,code=0,source=null){
 
  const reviewChain=(m?.type===M.SELECT_CHAIN&&Number.isInteger(response.index)&&response.index>=0)||(m?.type===M.SELECT_EFFECTYN&&response.yes===true);
 
- const reviewEffect=m?.type===M.SELECT_OPTION&&(m.options?.length||engine.choices(m).length)>1;
+ // Choosing how to Normal Summon (Legion the Fiend Jester's Tribute help: "Normal Summon" or "Normal Summon (...)") answers
+ // on the first tap; only effect choices wait for Confirm (flag 29fe9645, 2026-11-26: neither option seemed to react).
+ const summonWay=summonWayChoice(m);
+ const reviewEffect=!summonWay&&m?.type===M.SELECT_OPTION&&(m.options?.length||engine.choices(m).length)>1;
 
  if(!reviewChain&&!reviewEffect)return respond(response);
 
@@ -2255,7 +2407,7 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
 
  if([M.SELECT_CARD,M.SELECT_TRIBUTE,M.SELECT_SUM,M.SELECT_UNSELECT_CARD].includes(m.type))controls=selectionControls(m);
 
- if(m.type===M.SELECT_CHAIN||m.type===M.SELECT_OPTION&&m.options.length>1)controls=duelConfirm('Confirm effect','choice-confirm',stagedChoice?'':'disabled');
+ if(m.type===M.SELECT_CHAIN||m.type===M.SELECT_OPTION&&m.options.length>1&&!summonWayChoice(m))controls=duelConfirm('Confirm effect','choice-confirm',stagedChoice?'':'disabled');
 
  const material=[M.SELECT_SUM,M.SELECT_UNSELECT_CARD,M.SELECT_TRIBUTE].includes(m.type);const subject=m.code||m.card?.code||(material?engine.materialSubject:0);
 
@@ -2266,10 +2418,10 @@ function promptMarkup(m){if(promptHidden&&hiddenPrompt!==m){promptHidden=false;h
 }
 
 // Unstable DNA opens on last Duel's Type and Attribute (itch.io, user 2026-11-22): one tap confirms. Per device, best effort.
-const DNA_PICKS='ygo-unstable-dna';
+const DNA_PICKS='ygo-unstable-dna',DNA_RELICS=['unstable_dna','genetic_override'];
 function lastDnaPick(kind){try{return JSON.parse(localStorage.getItem(DNA_PICKS)||'{}')[kind]}catch{return null}}
 function rememberDnaPick(kind,bit){try{const all=JSON.parse(localStorage.getItem(DNA_PICKS)||'{}');all[kind]=bit;localStorage.setItem(DNA_PICKS,JSON.stringify(all))}catch{}}
-function advancedMarkup(m){if(m.type===M.SELECT_COUNTER)return `${m.cards.map((c,i)=>`<label>${esc(engine.name(c.code))}: <input data-counter="${i}" type="number" min="0" max="${c.count}" value="0"></label>`).join('')}`;const kind=m.type===M.ANNOUNCE_RACE?'race':'attribute';if(announcePrompt!==m){announcePrompt=m;announcePicks=new Set();const last=m.relic==='unstable_dna'&&m.count===1?lastDnaPick(kind):null;if(Number.isInteger(last)&&(BigInt(m.available)>>BigInt(last))&1n)announcePicks.add(last)}return iconChoiceGrid(iconChoices(kind,content.cards,m.available,m.count),kind,x=>`data-do="announce-pick" data-announce="${x.bit}" aria-pressed="${announcePicks.has(x.bit)}"`)}
+function advancedMarkup(m){if(m.type===M.SELECT_COUNTER)return `${m.cards.map((c,i)=>`<label>${esc(engine.name(c.code))}: <input data-counter="${i}" type="number" min="0" max="${c.count}" value="0"></label>`).join('')}`;const kind=m.type===M.ANNOUNCE_RACE?'race':'attribute';if(announcePrompt!==m){announcePrompt=m;announcePicks=new Set();const last=DNA_RELICS.includes(m.relic)&&m.count===1?lastDnaPick(kind):null;if(Number.isInteger(last)&&(BigInt(m.available)>>BigInt(last))&1n)announcePicks.add(last)}return iconChoiceGrid(iconChoices(kind,content.cards,m.available,m.count),kind,x=>`data-do="announce-pick" data-announce="${x.bit}" aria-pressed="${announcePicks.has(x.bit)}"`)}
 
 let behaviourDraft=null,behaviourSending=false,behaviourSession=null;
 
@@ -2338,7 +2490,7 @@ function ensureFusionCue(owner,before,after){
 // Online answers apply at once, but an animation may still be running: the prompt must not wait on screen for it.
 function clearAnsweredPrompt(){removeActions();for(const prompt of document.querySelectorAll('.duel-main .selection-dialog,.duel-main .field-selection,.duel-main .return-prompt,.duel-main .reaction-prompt,.duel-main .field-reaction,.duel-main .reaction-picker,.duel-main .reaction-orb,.duel-main>.prompt'))prompt.remove()}
 
-async function respond(response){if(inspectionPaused())return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+e.message);renderDuel()}finally{busy=false}}
+async function respond(response){if(inspectionPaused())return;clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;heldChainPrompt=null;stagedChoice=null;promptHidden=false;tributeDefaultPrompt=null;if(tagUI&&screen==='duel'){if(!tagUI.session?.duelReady)return toast('Reconnecting…');pickSet.clear();placeSet=[];clearAnsweredPrompt();try{const result=await tagUI.session.request('duel-response',{number:snapshot.tag.responseNumber,response});if(result?.stale&&screen==='duel')renderDuel()}catch(error){toast(error.message);if(screen==='duel')renderDuel()}return}if(busy||screen!=='duel')return;if(lesson&&!lesson.script.check(engine,response)){lesson.coach.nudge();renderDuel();return}busy=true;chainOverride=false;removeActions();pickSet.clear();placeSet=[];clearAnsweredPrompt();const playerAction=engine.pending?.player===0&&snapshot.player===0;try{const beforeSnapshot=snapshot,before={turn:snapshot.turn,phase:snapshot.phase};snapshot=engine.respond(response);const taught=lesson?.script.done();ensureFusionCue(engine,beforeSnapshot,snapshot);if(lesson){lesson.coach.setStep(null);if(taught?.after)lesson.coach.say(taught.after);await playDuelCues(playerAction,true);if(!lesson||screen!=='duel')return;if(snapshot.finished){await finishLesson(snapshot.finished.player);return}renderDuel();scheduleAI();return}if(sandbox){if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await finishSandbox(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel'||!sandbox)return;renderDuel();scheduleAI();return}await command('response',{response:encode(response),checkpoint:phaseCheckpoint(before,snapshot)});if(snapshot.finished){if(!isCardWin(snapshot.finished))await playDuelCues(playerAction,true);await completeDuel(snapshot.finished.player);return}await playDuelCues(playerAction,true);await waitForInspection();if(duelEnding||screen!=='duel')return;renderDuel();scheduleAI()}catch(e){toast('Selection could not resolve: '+e.message);renderDuel()}finally{busy=false}}
 
 let chainMode='sometimes',chainOverride=false,rightClickNoChain=false,rightClickPointer=null,rightClickHoldTimer=0,heldAlwaysChain=false,heldChainPointer=null,heldChainTimer=0,heldChainPrompt=null,manualChainTimer=0,manualChainPrompt=null;
 
@@ -2373,7 +2525,7 @@ function releaseHeldAlwaysChain(e){
  if(screen==='duel'&&!busy&&!heldChainPrompt){renderDuel();scheduleAI();}
 }
 
-function scheduleAI(){clearTimeout(aiTimer);if(duelEnding)return;if(lesson)return scheduleLesson();if(inspectionPaused())return;const pending=engine?.pending;const manualWindow=pending?.type===M.SELECT_CHAIN&&pending.player===0&&engine.player!==0&&!pending.forced&&relicTriggerIndex(pending)<0&&!offerChain(pending)&&pending.selects?.some(c=>(c.controller??c.player)===0&&[L.HAND,L.MZONE,L.SZONE,L.GRAVE,L.REMOVED].includes(c.location));if(manualWindow){if(manualChainPrompt!==pending){clearTimeout(manualChainTimer);manualChainPrompt=pending;manualChainTimer=setTimeout(()=>{if(engine?.pending===pending&&!heldChainPrompt){manualChainPrompt=null;manualChainTimer=0;respond({type:R.SELECT_CHAIN,index:null})}},Math.max(0,Math.min(2000,Number(state?.settings?.manualResponseWindow??200)||0)))}return;}clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;const automatic=automaticChainResponse(engine?.pending,!offerChain(engine?.pending),M,R);if(screen==='duel'&&automatic&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel'){const current=automaticChainResponse(pending,!offerChain(pending),M,R);if(current)respond(current)}},50);return;}const placed=screen==='duel'&&(handDrag.placeFor(engine?.pending)||autoPlacement(engine?.pending)||autoSingle(engine?.pending));if(placed&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel')respond(placed)},50);return;}if(tagUI){if(screen==='duel'&&engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending)&&tagUI.session.duelReady)aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(screen!=='duel'||!engine?.pending)return;if(engine.pending.player===0&&engine.pending.type===M.SELECT_CHAIN&&!offerChain(engine.pending)){aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(engine.pending.player===1){const pending=engine.pending;markCpuDue(pending);aiTimer=setTimeout(()=>{try{const response=engine.auto();const pass=pending.type===M.SELECT_CHAIN&&response.index==null;if(pass)respond(response);else aiTimer=setTimeout(()=>{if(engine.pending===pending&&screen==='duel')respond(response)},engine.inDamageStep?50:120)}catch(e){toast('Opponent paused: '+e.message)}},0)}}
+function scheduleAI(){clearTimeout(aiTimer);if(duelEnding)return;if(lesson)return scheduleLesson();if(inspectionPaused())return;const pending=engine?.pending;const manualWindow=pending?.type===M.SELECT_CHAIN&&pending.player===0&&engine.player!==0&&!pending.forced&&relicTriggerIndex(pending)<0&&!offerChain(pending)&&pending.selects?.some(c=>(c.controller??c.player)===0&&[L.HAND,L.MZONE,L.SZONE,L.GRAVE,L.REMOVED].includes(c.location));if(manualWindow){if(manualChainPrompt!==pending){clearTimeout(manualChainTimer);manualChainPrompt=pending;manualChainTimer=setTimeout(()=>{if(engine?.pending===pending&&!heldChainPrompt){manualChainPrompt=null;manualChainTimer=0;respond({type:R.SELECT_CHAIN,index:null})}},Math.max(0,Math.min(2000,Number(state?.settings?.manualResponseWindow??200)||0)))}return;}clearTimeout(manualChainTimer);manualChainTimer=0;manualChainPrompt=null;const automatic=automaticChainResponse(engine?.pending,!offerChain(engine?.pending),M,R);if(screen==='duel'&&automatic&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel'){const current=automaticChainResponse(pending,!offerChain(pending),M,R);if(current)respond(current)}},50);return;}const placed=screen==='duel'&&(handDrag.placeFor(engine?.pending)||autoPlacement(engine?.pending)||autoSingle(engine?.pending));if(placed&&(!tagUI||tagUI.session.duelReady)){const owner=engine,pending=engine.pending;aiTimer=setTimeout(()=>{if(engine===owner&&engine.pending===pending&&screen==='duel')respond(placed)},50);return;}if(tagUI){if(screen==='duel'&&engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending)&&tagUI.session.duelReady)aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(screen!=='duel'||!engine?.pending)return;if(engine.pending.player===0&&engine.pending.type===M.SELECT_CHAIN&&!offerChain(engine.pending)){aiTimer=setTimeout(()=>{if(engine?.pending?.type===M.SELECT_CHAIN&&!offerChain(engine.pending))respond({type:R.SELECT_CHAIN,index:null})},50);return}if(engine.pending.player===1){const pending=engine.pending;markCpuDue(pending);aiTimer=setTimeout(()=>{try{const response=engine.auto();const pass=pending.type===M.SELECT_CHAIN&&response.index==null;if(pass)respond(response);else aiTimer=setTimeout(()=>{if(engine.pending===pending&&screen==='duel')respond(response)},(engine.inDamageStep?50:120)+cpuDelay())}catch(e){toast('Opponent paused: '+e.message)}},0)}}
 
 // Stall watch (2026-11-03): in a solo duel, once the CPU has been handed a prompt (scheduleAI), it answers within a
 // fraction of a second. If it still hasn't after 10 seconds of unpaused play, offer a behaviour flag with the replay,
@@ -2386,7 +2538,7 @@ function markCpuDue(pending){if(cpuDue?.engine!==engine||cpuDue.pending!==pendin
 document.addEventListener('visibilitychange',()=>{if(cpuDue)cpuDue.since=Date.now()});
 setInterval(()=>{
  const due=cpuDue,now=Date.now(),gap=now-stallTick;stallTick=now;
- if(!due||screen!=='duel'||lesson||tagUI||cpuViewer||engine!==due.engine||engine.finished||duelEnding||engine.pending!==due.pending||engine.pending?.player!==1){cpuDue=null;return}
+ if(!due||screen!=='duel'||lesson||sandbox||tagUI||cpuViewer||engine!==due.engine||engine.finished||duelEnding||engine.pending!==due.pending||engine.pending?.player!==1){cpuDue=null;return}
  if(document.hidden||modal.open||inspectionPaused()||gap>2500){due.since=now;return}
  if(now-due.since<STALL_AFTER||stallOffered.get(engine)===engine.presentationDuel)return;
  stallOffered.set(engine,engine.presentationDuel);stallNote=`Detected automatically: the CPU made no move for 10 seconds (turn ${snapshot?.turn??'?'}, prompt ${engine.pending?.type??'none'}).`;
@@ -2398,7 +2550,7 @@ let duelEnding=false;
 
 // Each ending (this win hold, the DEFEAT overlay, the card-win finale) runs 150 ms past its animation, so
 // the last effects and sounds finish before the next screen.
-async function completeDuel(winner){if(duelEnding)return;duelEnding=true;await waitForInspection();clearTimeout(aiTimer);if(winner===0)await updateCoinMilestones();await finishDuelAnimations(engine);if(isCardWin(snapshot.finished)){removeActions();if(modal.open)modal.close();engine.visuals=[];await playCardWin(snapshot.finished)}else if(winner===0){duelSound('specialsummon',.6);await duelDelay(1150)}renderDuel();await duelFinish(winner);const shopSecret=state.run.secret_challenge==='relicless';await command('finish',{winner,lp:snapshot.lp[0],reason:snapshot.finished?.reason??0,events:engine.summary()});if(winner!==0)track('defeat');engine.destroy();snapshot=null;clearInterval(backgroundAnimationTimer);backgroundAnimationTimer=null;if(state.run.secret_challenge){go('title');return}// Beating the shopkeeper's secret hands back the run from before it, relics included (user, 2026-11-23).
+async function completeDuel(winner){if(duelEnding)return;duelEnding=true;setLiveRitualSummons(0);await waitForInspection();clearTimeout(aiTimer);if(winner===0)await updateCoinMilestones();await finishDuelAnimations(engine);if(isCardWin(snapshot.finished)){removeActions();if(modal.open)modal.close();engine.visuals=[];await playCardWin(snapshot.finished)}else if(winner===0){duelSound('specialsummon',.6);await duelDelay(1150)}renderDuel();await duelFinish(winner);const shopSecret=state.run.secret_challenge==='relicless';await command('finish',{winner,lp:snapshot.lp[0],reason:snapshot.finished?.reason??0,events:engine.summary()});if(winner!==0)track('defeat');engine.destroy();snapshot=null;clearInterval(backgroundAnimationTimer);backgroundAnimationTimer=null;if(state.run.secret_challenge){go('title');return}// Beating the shopkeeper's secret hands back the run from before it, relics included (user, 2026-11-23).
 if(shopSecret){go('shop');toast('Angry Grandpa is beaten! Your run continues with your relics.');await notices();return}go(state.run.stage==='shop'?'shop':'ending');if(winner===0&&!modal.querySelector('.reward-screen,.reward-tally'))showVictoryReceipt();await notices()}
 
 let rewardPresentation=null;
@@ -2436,6 +2588,12 @@ function showDeckActions(el){removeActions();const pop=document.createElement('d
  const add=(label,run)=>{const b=document.createElement('button');b.textContent=label;b.onclick=e=>{e.stopPropagation();removeActions();run()};pop.append(b)};
  if(!busy&&pileSummons(0,'deck').length)add('Special Summon',()=>showPile(0,'deck'));
  add('Inspect',showDeckList);document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';
+}
+// The Graveyard takes two presses like the Deck (Discord 2026-11-23, CITYDRIVER: aiming for the Deck's Inspect button
+// kept opening the Graveyard just below it): the first opens the same small menu.
+function showGraveActions(el,player){removeActions();const pop=document.createElement('div');pop.className='action-pop';
+ const b=document.createElement('button');b.textContent='Inspect';b.onclick=e=>{e.stopPropagation();removeActions();showPile(player,'grave')};pop.append(b);
+ document.body.append(pop);const r=pageRect(el),h=pop.offsetHeight;pop.style.left=Math.max(3,Math.min(pageWidth()-pop.offsetWidth-3,r.left+r.width/2-pop.offsetWidth/2))+'px';pop.style.top=Math.max(4,r.top-h-8)+'px';
 }
 function showPile(player,kind){previewLocation=null;
  // The Deck stays hidden; it only lists the cards that can Special Summon themselves from it right now.
@@ -2490,7 +2648,7 @@ document.addEventListener('click',async e=>{if(e.detail>0&&e.target.closest('[da
 
  if(el.dataset.inspect){setPreview(+el.dataset.inspect,el);inspect(+el.dataset.inspect)}
 
- else if(el.dataset.pile){const [p,k]=el.dataset.pile.split(',');if(k==='deck'&&+p===0)showDeckActions(el);else showPile(+p,k)}
+ else if(el.dataset.pile){const [p,k]=el.dataset.pile.split(',');if(k==='deck'&&+p===0)showDeckActions(el);else if(k==='grave')showGraveActions(el,+p);else showPile(+p,k)}
 
  else if(el.dataset.code&&(el.dataset.zone||el.dataset.hand!==undefined)){
 
@@ -2528,7 +2686,7 @@ document.addEventListener('click',async e=>{if(e.detail>0&&e.target.closest('[da
 
  if(el.dataset.zone){const [p,loc,seq]=el.dataset.zone.split(',').map(Number),m=engine.pending;if(m?.player===0&&[M.SELECT_PLACE,M.SELECT_DISFIELD].includes(m.type)){const found=engine.choices(m).find(a=>a.response.places?.[0]?.player===p&&a.response.places[0].location===loc&&a.response.places[0].sequence===seq);if(found){const place=found.response.places[0];const at=placeSet.findIndex(x=>x.player===p&&x.location===loc&&x.sequence===seq);if(at>=0)placeSet.splice(at,1);else if(placeSet.length<(m.count||1))placeSet.push(place);else placeSet=[place];if(placeSet.length===(m.count||1))return respond({...found.response,places:[...placeSet]});renderDuel()}return}if(el.dataset.code){if(doubleTap('z'+el.dataset.zone,+el.dataset.code))return;if(tapActivateOpponentChain(p,loc,seq,+el.dataset.code))return;showCardActions(el,p,loc,seq,+el.dataset.code);}return}
 
- if(el.dataset.pile){const [p,k]=el.dataset.pile.split(',');if(k==='deck'&&+p===0)showDeckActions(el);else showPile(+p,k);return}
+ if(el.dataset.pile){const [p,k]=el.dataset.pile.split(',');if(k==='deck'&&+p===0)showDeckActions(el);else if(k==='grave')showGraveActions(el,+p);else showPile(+p,k);return}
 
  if(el.dataset.phase){const a=phaseAction(+el.dataset.phase);if(a)respond(a.response);return}
 
@@ -2627,7 +2785,12 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-fav-done]'))closeFavouritePicker()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&favPicker){e.preventDefault();e.stopPropagation();closeFavouritePicker()}},true);
 async function action(a,el={dataset:{}},silent=false){
+ // The header X on Settings is its Back button (user, 2026-11-24): opened from a run (or a Tag room) it returns there
+ // instead of leaving to the main menu; opened from the main menu, Back goes to the main menu anyway.
+ if(a==='title'&&screen==='settings')a='settings-back';
  if(a==='pack-favourite'){void togglePackFavourite(el.dataset.pack,el instanceof Element?el:null);return}
+ if(a==='relic-banish-arm'){const i=+el.dataset.index;banishArmed=banishArmed===i?null:i;playUISound(banishArmed===null?'window-close':'shop-select');renderShop();return}
+ if(a==='relic-banish'){if(busy)return;busy=true;const i=+el.dataset.index;banishArmed=null;try{await command('relic-banish',i);playUISound('window-close');renderShop()}finally{busy=false}return}
  if(a==='relic-lock'){if(busy)return;busy=true;try{await command('relic-lock',+el.dataset.index);renderShop();app.querySelector(`.relic-lock[data-index="${el.dataset.index}"]`)?.classList.add('fav-pop')}finally{busy=false}return}
  if(a==='collection-favourite-packs'){collectionFavouritePacks=!collectionFavouritePacks;collectionPage=0;renderCollection();return}
  // Before any await: browsers only allow an image clipboard write during the tap.
@@ -2678,10 +2841,18 @@ async function action(a,el={dataset:{}},silent=false){
  if(lesson&&a==='duel-options'){dialog('Tutorial',`<div class="duel-options-grid">${btn('Log','log')}${btn('Settings','duel-settings')}${btn('Leave the tutorial','lesson-leave')}</div>`);return}
  if(a==='characters'&&lessonShouldAsk()){dialog('Do you know how to play Yu-Gi-Oh?',`<p>If you are new to the card game, a short tutorial Duel teaches the phases, the kinds of cards and the basic plays.</p>${btn('Yes, start my run','lesson-yes','','primary')}${btn('No, teach me','lesson-no')}`);return}
  if(a==='duel-options'&&!tagUI)modal.dataset.duelOptionsPause='1';
+ // Sandbox duels (startSandbox) never save: their own Options, and no checkpoint, surrender result or backend curse list.
+ if(a==='sandbox-leave'||a==='sandbox-setup'||a==='sandbox-rematch'){closeDialog();await leaveSandbox(a.slice(8));return}
+ if(sandbox&&screen==='duel'){
+  if(['duel-options','pause','pause-title','title','surrender'].includes(a)){if(a!=='duel-options')modal.dataset.duelOptionsPause='1';clearTimeout(aiTimer);dialog('Free Duel',`<div class="duel-options-grid">${btn('Your relics','relic-ledger')}${btn('Opponent relics','active-curses')}${btn('Log','log')}${btn('Settings','duel-settings')}${btn('Restart duel','sandbox-rematch')}${btn('Change setup','sandbox-setup')}${btn('Leave Free Duels','sandbox-leave')}</div>`);return}
+  if(a==='active-curses'){const rows=(state.run.opponent_relics||[]).filter(id=>content.artifacts[id]).map(id=>({kind:'opponent-relic',id,name:content.artifacts[id][0],description:content.artifacts[id][2]}));dialog('Opponent relics',rows.length?modifierRowsMarkup(rows):'<p>The opponent has no relics.</p>');return}
+  if(['flag-behaviour','coin-bonuses','confirm-surrender','resume-duel'].includes(a)){if(a==='resume-duel'){modal.close();scheduleAI()}return}
+ }
 
- if(a==='duel-options'&&tagUI?.isCollector){dialog('Options',`<div class="duel-options-grid">${btn('Log','log')}${btn('Settings','duel-settings')}${btn('Exit','pause')}${btn('Surrender','surrender')}</div>`);return}if(a==='duel-options'){dialog('Options',`<div class="duel-options-grid">${btn('Relics','relic-ledger')}${btn('Curses','active-curses')}${btn('Log','log')}${btn('Coin bonuses','coin-bonuses')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${btn(tagUI?'Exit':'Save / Menu','pause')}${btn('Surrender','surrender')}</div>`);return}
+ if(a==='duel-options'&&tagUI?.isCollector){dialog('Options',`<div class="duel-options-grid">${btn('Log','log')}${btn('Settings','duel-settings')}${btn('Exit','pause')}${btn('Surrender','surrender')}${tagUI.pauseButton?.()||''}</div>`);return}if(a==='duel-options'){dialog('Options',`<div class="duel-options-grid">${btn('Relics','relic-ledger')}${btn('Curses','active-curses')}${btn('Log','log')}${btn('Coin bonuses','coin-bonuses')}${btn('Flag behaviour','flag-behaviour')}${btn('Settings','duel-settings')}${btn(tagUI?'Exit':'Save / Menu','pause')}${btn('Surrender','surrender')}</div>`);return}
 
  if(a==='duel-settings'){dialog('Settings',duelSettingsMarkup());return}
+ if(a==='random-character'){const pool=content.playable.filter(i=>state.profile.unlocked.includes(i)),others=pool.filter(i=>i!==selected),list=others.length?others:pool;if(!list.length)return;selected=list[Math.floor(Math.random()*list.length)];copycatTaps=0;effect();renderCharacters();app.querySelector(`.character-select-page .roster .portrait[data-character="${selected}"]`)?.scrollIntoView({block:'nearest'});return}
  if(a==='character-settings'){openCharacterSettings(selected);return}
  if(a==='char-marks-edit'){openMarksEditor(+el.dataset.charIndex);return}
  if(a==='char-marks-clear'){const i=+el.dataset.charIndex;clearSavedMarks(state.settings,i);refreshCharacterPanes(i);void saveCharacterSettings();return}
@@ -2689,13 +2860,13 @@ async function action(a,el={dataset:{}},silent=false){
  if(a==='char-marks-back'){const i=+el.dataset.charIndex,from=charEditor?.from;charEditor=null;if(from==='duel'){duelSettingsTab='character';dialog('Settings',duelSettingsMarkup())}else openCharacterSettings(i);return}
  if(a==='duel-settings-tab'){duelSettingsTab=el.dataset.tab;const box=el.closest('.duel-settings');box.querySelectorAll('[data-do="duel-settings-tab"]').forEach(b=>{const on=b===el;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});box.querySelectorAll('.duel-set-pane').forEach(p=>p.hidden=p.dataset.pane!==duelSettingsTab);return}
 
-if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);return;}if(a==='collection-collector-back'){collectionKind='cards';renderCollection();return;}if(a==='collector-decklist'){const d=collectorLeaders[+el.dataset.index];if(d)dialog(d.name,Object.entries(d.deck).map(([zone,ids])=>`<h3>${esc(zone==='extra'?'Fusion':zone)}</h3><div class="cardgrid collector-decklist-grid">${ids.map(id=>`<button data-inspect="${id}"><img src="${image(id)}" alt="${esc(card(id)?.name)}"></button>`).join('')}</div>`).join(''));return;}if(a==='coin-bonuses'){await showCoinBonuses();return}if(a==='curse-info'){dialog(content.curses[el.dataset.curse]?.[0]||'Curse',curseInfoMarkup(content,el.dataset.curse,state.run?.challenge_level,+el.dataset.count||1));return}if(a==='cpu'){if(state.profile.cpu_viewer_unlocked)await openCPU();return}if(a==='tag'){await openTag();return}if(a==='draft-pvp'){await openCollector(true);return}if(a==='collector'){await openCollector();return}if(tagUI){if(a==='active-curses'){dialog(tagUI.isCollector?'Opponent relics':'Curses & LVL modifiers',modifierRowsMarkup(tagUI.view.modifiers));return}if(a==='pause'||a==='pause-title'||a==='title'){await tagUI.action('exit',{dataset:{}});return}if(a==='surrender'){dialog(tagUI.isCollector?'Surrender this duel?':'Surrender the team’s run?',tagUI.isCollector?`<p>This concedes the current duel. Your opponent gains one win in the best-of-three match.</p><div class="collector-surrender-actions">${duelConfirm('Confirm surrender','confirm-surrender')}${duelDecision('Cancel surrender','close','',true)}</div>`:duelConfirm('Confirm surrender','confirm-surrender'));return}if(a==='confirm-surrender'){modal.close();await tagUI.session.request('surrender');return}}if(busy&&!['close','toggle-chain','choose-monster-type','golden-card','relic-pick','relic-pick-reroll','weight-pick','card-pick-type','card-pick-select','card-pick-confirm','name-pick-select','name-pick-confirm','relic-ledger','relic-detail','active-curses','curse-info','surrender','confirm-surrender','resume-duel'].includes(a))return;if(!silent&&!['buy','close','select-purchase','shop-reroll','sell-relic'].includes(a)){if((screen==='shop'&&a==='draft')||(screen==='draft'&&a==='shop'))playUISound('window-close');else effect(['start','new','confirm-new'].includes(a));}
+if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);return;}if(a==='collection-collector-back'){collectionKind='cards';renderCollection();return;}if(a==='collector-decklist'){const d=collectorLeaders[+el.dataset.index];if(d)dialog(d.name,Object.entries(d.deck).map(([zone,ids])=>`<h3>${esc(zone==='extra'?'Fusion':zone)}</h3><div class="cardgrid collector-decklist-grid">${ids.map(id=>`<button data-inspect="${id}"><img src="${image(id)}" alt="${esc(card(id)?.name)}"></button>`).join('')}</div>`).join(''));return;}if(a==='coin-bonuses'){await showCoinBonuses();return}if(a==='curse-info'){dialog(content.curses[el.dataset.curse]?.[0]||'Curse',curseInfoMarkup(content,el.dataset.curse,state.run?.challenge_level,+el.dataset.count||1));return}if(a==='cpu'){if(state.profile.cpu_viewer_unlocked)await openCPU();return}if(a==='sandbox'){if(sandboxUnlocked())await openSandbox();return}if(a==='tag'){await openTag();return}if(a==='draft-pvp'){await openCollector(true);return}if(a==='collector'){await openCollector();return}if(tagUI){if(a==='active-curses'){dialog(tagUI.isCollector?'Opponent relics':'Curses & LVL modifiers',modifierRowsMarkup(tagUI.view.modifiers));return}if(a==='pause'||a==='pause-title'||a==='title'){await tagUI.action('exit',{dataset:{}});return}if(a==='surrender'){dialog(tagUI.isCollector?'Surrender this duel?':'Surrender the team’s run?',tagUI.isCollector?`<p>This concedes the current duel. Your opponent gains one win in the best-of-three match.</p><div class="collector-surrender-actions">${duelConfirm('Confirm surrender','confirm-surrender')}${duelDecision('Cancel surrender','close','',true)}</div>`:duelConfirm('Confirm surrender','confirm-surrender'));return}if(a==='confirm-surrender'){modal.close();await tagUI.session.request('surrender');return}}if(busy&&!['close','toggle-chain','choose-monster-type','golden-card','relic-pick','relic-pick-reroll','weight-pick','card-pick-type','card-pick-select','card-pick-confirm','name-pick-select','name-pick-confirm','relic-ledger','relic-detail','active-curses','curse-info','surrender','confirm-surrender','resume-duel'].includes(a))return;if(!silent&&!['buy','close','select-purchase','shop-reroll','sell-relic'].includes(a)){if((screen==='shop'&&a==='draft')||(screen==='draft'&&a==='shop'))playUISound('window-close');else effect(['start','new','confirm-new'].includes(a));}
 
  if(a==='shop-tour'){startShopTour();return}if(a==='active-curses'){const rows=await command('active-curses');dialog('This duel: curses & difficulty',modifierRowsMarkup(rows));return}
 
  if(a==='sell-relic'){const fromShopRelics=screen==='shop'&&!!el.closest('.relic-ledger,.relic-card');if(!fromShopRelics)return;const result=await command('sell-relic',el.dataset.relic);shopSelection.clear();renderShop();dialog('Run relics',relicLedgerMarkup());toast(`Sold ${content.artifacts[result.relic]?.[0]||'relic'} for ${result.coins} coins.`);return}
 
- if(a==='shop-reroll'){busy=true;try{const previous=juice.shopArt(app);await command('shop-reroll');shopSelection.clear();renderShop();if(!juice.reroll(app,previous))playRerollSound();keeperTalk.say('reroll')}finally{busy=false}return}if(a==='shopkeeper-secret')return shopkeeperSecret();if(a==='copycat-secret'){return copycatSecret()}if(a==='gallery'){go('gallery');return}
+ if(a==='shop-reroll'){busy=true;try{const previous=juice.shopArt(app);await command('shop-reroll');shopSelection.clear();renderShop();if(!juice.reroll(app,previous))playRerollSound();keeperTalk.say('reroll')}finally{busy=false}return}if(a==='shopkeeper-secret')return shopkeeperSecret();if(a==='copycat-secret'){return copycatSecret()}if(a==='gallery'){go('gallery');return}if(a==='gallery-tab'){galleryTab=el.dataset.tab==='images'?'images':'audio';renderGallery();return}if(a==='gallery-music'){galleryTrack=galleryTrack===el.dataset.track?null:el.dataset.track;track(screenMusic());syncGalleryPlaying();return}if(a==='gallery-voice'){playGalleryVoice(el.dataset.path);return}
 
  if(a==='choose-variant'){selectedVariants[selected]=+el.dataset.variant;renderCharacters();return}if(a==='levels'){levelMenu();return}if(a==='choose-level'){await command('remember-level',{character:selected,level:+el.dataset.level});selectedLevels[selected]=rememberedLevel(state.profile,selected);modal.close();renderCharacters();return}
 
@@ -2716,9 +2887,10 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
  if(a==='launcher-copy'){const box=app.querySelector('.launcher-notice'),status=box?.querySelector('.launcher-status'),link=box?.querySelector('.launcher-link');let copied=false;try{await navigator.clipboard.writeText(WINDOWS_SETUP_URL);copied=true}catch{}if(!copied&&link){link.focus();link.select()}if(status)status.textContent=copied?tr("Link copied. Paste it into your browser's address bar."):tr('Press Ctrl+C to copy the selected link.');return}
  if(a==='close-game'){closeGame();return}if(a==='patch-notes'){void openPatchNotes(dialog);return}if(a==='champion'){await command('champion');return startDuel(false,0)}if(a==='next-loop'){if(el.disabled)return;el.disabled=true;try{await command('next-loop')}finally{el.disabled=false;if(state.run?.stage==='shop')go('shop')}return}
 
- if(a==='watch-replay'){if(el.dataset.replay)await watchReplay(el.dataset.replay);return}if(a==='history-view'){historyView=el.dataset.view==='records'?'records':'runs';renderRunHistory();return}if(a==='collection-kind'){collectionKind=el.dataset.kind;collectionPage=0;renderCollection();return}if(a==='stats-kind'){statsKind=el.dataset.kind;renderStats();return}if(a==='collection-search'){collectionQuery=document.querySelector('#collection-search').value;collectionPage=0;renderCollection();return}if(a==='collection-prev'||a==='collection-next'){collectionPage+=a==='collection-next'?1:-1;renderCollection();return}if(a==='collection-item'){const id=el.dataset.id;if(id.startsWith('deck:')){const d=content.preconstructedDecks.find(x=>x.id===id.slice(5));dialog(d.name,`<p>${d.cards.length} cards · Released ${esc(d.date)}</p><div class="cardgrid">${d.cards.map(cid=>cardButton(cid,`data-inspect="${cid}"`)).join('')}</div>`)}else if(collectionKind==='packs'){inspectPack(id)}else dialog('',relicInfoMarkup(id));return}if(a==='stats-relic'){const id=el.dataset.relic;if(content.artifacts[id])dialog('',relicInfoMarkup(id));return}
+ if(a==='watch-replay'){if(el.dataset.replay)await watchReplay(el.dataset.replay);return}if(a==='history-view'){historyView=el.dataset.view==='records'?'records':'runs';renderRunHistory();return}if(a==='collection-kind'){collectionKind=el.dataset.kind;collectionPage=0;renderCollection();return}if(a==='stats-kind'){statsKind=el.dataset.kind;cpuStatsOpponent=characterStatsCpu=characterStatsPick=null;renderStats();return}if(a==='collection-search'){collectionQuery=document.querySelector('#collection-search').value;collectionPage=0;renderCollection();return}if(a==='collection-prev'||a==='collection-next'){collectionPage+=a==='collection-next'?1:-1;renderCollection();return}if(a==='collection-item'){const id=el.dataset.id;if(id.startsWith('deck:')){const d=content.preconstructedDecks.find(x=>x.id===id.slice(5));dialog(d.name,`<p>${d.cards.length} cards · Released ${esc(d.date)}</p><div class="cardgrid">${d.cards.map(cid=>cardButton(cid,`data-inspect="${cid}"`)).join('')}</div>`)}else if(collectionKind==='packs'){inspectPack(id,collectionPackCards)}else dialog('',relicInfoMarkup(id));return}if(a==='stats-relic'){const id=el.dataset.relic;if(content.artifacts[id])dialog('',relicInfoMarkup(id));return}
 
  if(a==='new')return newRun();
+ if(a==='difficulty'){newRunEasy=el.dataset.easy==='1';return showRunSlots(true)}
  if(a==='next-level-run'){selected=state.run.character;selectedLevels[selected]=+el.dataset.level;selectedVariants[selected]=state.run.variant||0;showRunSlots(true,`Start a new run on Level ${el.dataset.level}?`);return}
 
  if(a==='new-slot'){const slot=Number(el.dataset.slot);if(state.slots.find(s=>s.slot===slot)?.occupied){dialog('Replace saved run?',`<p>Replace the run in slot ${slot}? Your other slots will be kept.</p>${btn('Replace this run','confirm-new',`data-slot="${slot}"`,'primary')}`);return}return beginNew(slot)}
@@ -2739,7 +2911,7 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
  if(a==='deck-fill'&&screen==='draft'){flushDraftTap();const r=state.run,picks=await command('fill-preview');if(!Array.isArray(picks)||!picks.length){toast('No other card in your collection fits this deck.');return}
   deckFillPicks=picks;const n=picks.length;
   dialog(n===1?'Your deck needs 1 more card':`Your deck needs ${n} more cards`,`<p>These are the strongest cards in your collection that fit. You can still swap any of them afterwards.</p><div class="deck-fill-cards">${picks.map(i=>`<button type="button" data-inspect="${r.pool[i]}" aria-label="${esc(card(r.pool[i]).name)}"><img src="${image(r.pool[i])}" alt="" decoding="async"></button>`).join('')}</div><div class="deck-fill-actions">${btn('Keep building','close')}${btn(n===1?'Add this card':`Add these ${n}`,'deck-fill-confirm','','primary')}</div>`,false);return}
- if(a==='deck-fill-confirm'){const picks=deckFillPicks;deckFillPicks=null;closeDialog();if(picks?.length){await command('toggle',picks);updateDraft()}return}
+ if(a==='deck-fill-confirm'){const picks=deckFillPicks;deckFillPicks=null;closeDialog();if(picks?.length){try{await command('toggle',picks)}finally{updateDraft()}}return}
 
  // Tapping an unknown portrait asks first; only the dialog's Reveal button spends the cost.
  if(a==='reveal-opponent'){const id=+el.dataset.opponent;if(!el.dataset.confirmed){dialog('Confirm Reveal',`<div class="settings-actions">${btn(`Reveal · <span class="reveal-cost-inline">${revealCostLabel(revealCost(state.run))}</span>`,'reveal-opponent',`data-opponent="${id}" data-confirmed="1"`,'primary')}${btn('Cancel','close')}</div>`);return}closeDialog();busy=true;try{await playPortraitReveal({before:document.querySelector(`[data-encounter="${id}"] .encounter-hero`),update:async()=>{await command('reveal-opponent',id);renderRoutes()},after:()=>document.querySelector(`[data-encounter="${id}"] .encounter-hero`),active:()=>screen==='routes'})}finally{busy=false}return}
@@ -2750,7 +2922,10 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
 
  if(a==='peek-deck'){const cards=await command('peek-deck',+el.dataset.opponent);dialog('Opponent deck',`<div class="cardgrid opponent-deck-grid">${cards.map(id=>cardButton(id,`data-inspect="${id}"`)).join('')}</div>`);return}
 
- if(a==='inspect-pack'){inspectPack(el.dataset.pack);return}if(a==='relic-detail'){dialog('Run relics',relicLedgerMarkup(null,screen==='shop',undefined,el.dataset.relic));modal.querySelector('.relic-icon-grid [aria-selected="true"]')?.scrollIntoView({block:'nearest'});return}
+ if(a==='inspect-pack'){inspectPack(el.dataset.pack);return}
+ // An opponent's guaranteed shop relic (user, 2026-11-26): its art and effect.
+ if(a==='route-relic'){const id=el.dataset.relic,r=content.artifacts[id],info=content.artifactInfo[id];if(r)dialog(r[0],`<div class="route-relic-detail">${relicArtwork(relicImage(info?.art))}<p>${esc(r[2])}</p></div>`);return}
+ if(a==='relic-detail'){dialog('Run relics',relicLedgerMarkup(null,screen==='shop',undefined,el.dataset.relic));modal.querySelector('.relic-icon-grid [aria-selected="true"]')?.scrollIntoView({block:'nearest'});return}
 
  if(a==='item-info'){const x=state.run.shop[+el.dataset.index];if(x.kind==='single'){inspect(x.id);return}if(x.kind==='pack'){inspectPack(x.id);return}if(x.kind==='deck'){dialog(x.name,`<p>${x.price} coins. Adds these ${x.cards.length} cards to your collection. Your equipped deck stays the same.</p><div class="cardgrid">${x.cards.map(id=>cardButton(id,`data-inspect="${id}"`)).join('')}</div>`);return}dialog('',relicCard(content,x.id,{price:x.sold?'':priceMarkup(state.run,x.price)}));return}
 
@@ -2762,7 +2937,7 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
 
  if(a==='import-profile-confirm'){const text=pendingDesktopProfile;if(!text)return;pendingDesktopProfile=null;const result=await command('import-profile',text);closeDialog();renderSettings();toast(`Progress imported: ${result.unlocksAdded} new unlocks, ${result.historyAdded} new history entries.`);return}
 
- if(a==='device-secret'){if(state.profile.cpu_viewer_unlocked||secretPlaying)return;if(++deviceSecretTaps===10){secretPlaying=true;try{await meerkatSecretAnimation();await command('unlock-cpu-viewer');toast('Watch CPU duel unlocked');}finally{secretPlaying=false;deviceSecretTaps=0;}}return;}if(a==='global-stats-retry'){renderGlobalStats();return}if(a==='device-stats-tab'){deviceStatsTab=el.dataset.tab;renderPersonalStats();return}if(a==='settings-tab'){settingsTab=el.dataset.tab;renderSettings();return}if(a==='character-stats-retry'){renderCharacterStats();return}
+ if(a==='device-secret'){if(state.profile.cpu_viewer_unlocked||secretPlaying)return;if(++deviceSecretTaps===10){secretPlaying=true;try{await meerkatSecretAnimation();await command('unlock-cpu-viewer');toast('Watch CPU duel unlocked');}finally{secretPlaying=false;deviceSecretTaps=0;}}return;}if(a==='global-stats-retry'){renderGlobalStats();return}if(a==='device-stats-tab'){deviceStatsTab=el.dataset.tab;renderPersonalStats();return}if(a==='settings-tab'){settingsTab=el.dataset.tab;renderSettings();return}if(a.startsWith('hotkey-')&&hotkeyAction(a,el,{settings:state.settings,save:()=>void command('settings',state.settings).catch(e=>toast(e.message)),render:()=>{if(screen!=='settings')return;const top=app.querySelector('.settings-pane')?.scrollTop||0;renderSettings();const pane=app.querySelector('.settings-pane');if(pane)pane.scrollTop=top},toast}))return;if(a==='character-stats-retry'){renderCharacterStats();return}if(a==='cpu-stats-retry'){cpuStatsCache.clear();renderStats();return}if(a==='character-stats-cpu'){characterStatsCpu=characterStatsPick=Number(el.dataset.duelist);renderCharacterStats();return}if(a==='character-stats-pick'){characterStatsPick=Number(el.dataset.duelist);openCharacterStats(characterStatsPick);return}if(a==='character-stats-close'){characterStatsPick=null;renderCharacterStats();return}if(a==='character-stats-sort'){characterListSort=el.dataset.sort;renderCharacterStats();return}if(a==='character-stats-back'){characterStatsCpu=null;renderCharacterStats();return}if(a==='character-cpu-tier'){cpuStatsTier=el.dataset.tier;renderCharacterStats();return}if(a==='cpu-stats-opponent'){cpuStatsOpponent=Number(el.dataset.opponent);openCpuOpponent(cpuStatsOpponent);return}if(a==='cpu-stats-sort'){cpuListSort=el.dataset.sort;renderCpuStats();return}if(a==='cpu-stats-tier'){cpuStatsTier=el.dataset.tier;renderCpuStats();return}if(a==='cpu-stats-back'){cpuStatsOpponent=null;renderCpuStats();return}
 
  if(a==='reset-progress'){dialog('Delete all progress?',`<p>Your run, achievements and all unlocks will be erased.</p>${btn('Continue to final confirmation','reset-progress-confirm')}`);return}
 
@@ -2860,7 +3035,7 @@ if(a==='defeated-collector-deck'){showDefeatedCollector(+el.dataset.index);retur
 
  if(a==='announce-pick'){const bit=+el.dataset.announce,one=engine.pending?.count===1;if(announcePicks.has(bit))announcePicks.delete(bit);else{if(one)announcePicks.clear();announcePicks.add(bit)}document.querySelectorAll('.prompt [data-announce]').forEach(b=>b.setAttribute('aria-pressed',announcePicks.has(+b.dataset.announce)));return}
 
- if(a==='announce'){const m=engine.pending,values=[...announcePicks].map(bit=>1n<<BigInt(bit));if(values.length!==m.count)return toast('Choose '+m.count+' options.');if(m.relic==='unstable_dna'&&announcePicks.size===1)rememberDnaPick(m.type===M.ANNOUNCE_RACE?'race':'attribute',[...announcePicks][0]);return respond(m.type===M.ANNOUNCE_RACE?{type:R.ANNOUNCE_RACE,races:values}:{type:R.ANNOUNCE_ATTRIB,attributes:values.map(Number)})}
+ if(a==='announce'){const m=engine.pending,values=[...announcePicks].map(bit=>1n<<BigInt(bit));if(values.length!==m.count)return toast('Choose '+m.count+' options.');if(DNA_RELICS.includes(m.relic)&&announcePicks.size===1)rememberDnaPick(m.type===M.ANNOUNCE_RACE?'race':'attribute',[...announcePicks][0]);return respond(m.type===M.ANNOUNCE_RACE?{type:R.ANNOUNCE_RACE,races:values}:{type:R.ANNOUNCE_ATTRIB,attributes:values.map(Number)})}
 
  if(a==='counters'){const counters=[...document.querySelectorAll('[data-counter]')].map(x=>+x.value);if(counters.reduce((a,b)=>a+b,0)!==engine.pending.count)return toast('Select the required counter total.');return respond({type:R.SELECT_COUNTER,counters})}
 
@@ -2879,8 +3054,8 @@ document.addEventListener('change',e=>{if(screen!=='draft')return;if(e.target&&e
 
 // Sliders preview every movement; the settings are saved once, when the slider is released.
 // UI Scale zooms on release: zooming mid-drag moves the slider under the pointer.
-document.addEventListener('change',e=>{if(e.target.id==='ui-scale')applyDisplayOptions(state.settings);if(e.target.id==='voice')playUISound('kill-perfect.wav',{spoken:true});if(e.target.id==='menu')menuSelectionSound();if(e.target.id==='master')playUISound('shop-select');if(['manual-response-window','text-size','ui-scale','fps-cap','master','music','sound','voice','menu'].includes(e.target.id))void command('settings',state.settings)});
-document.addEventListener('input',async e=>{if(e.target.id==='card-pick-search'||e.target.id==='name-pick-search'){const cardSearch=e.target.id==='card-pick-search';(cardSearch?cardPick:namePick).q=e.target.value;clearTimeout(pickSearchTimer);pickSearchTimer=setTimeout(cardSearch?refreshCardPick:refreshNamePick,120);return}if(e.target.id==='manual-response-window'){const value=Math.max(0,Math.min(2000,Number(e.target.value)||0));state.settings.manualResponseWindow=value;e.target.nextElementSibling.textContent=`${value} ms`}if(e.target.id==='text-size'){state.settings.textSize=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'%';applyDisplayOptions(state.settings)}if(e.target.id==='ui-scale'){const v=uiScaleValue(e.target.value);state.settings.uiScale=v;e.target.nextElementSibling.textContent=uiScaleLabel(v)}if(e.target.id==='fps-cap'){state.settings.fpsCap=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+' FPS';applyDisplayOptions(state.settings)}if(e.target.id==='deck-columns'){const value=+e.target.value;state.settings.deckColumns=value;e.target.nextElementSibling.textContent=deckColumnsLabel(value);applyDisplayOptions(state.settings)}if(['master','music','sound','voice','menu'].includes(e.target.id)){state.settings[e.target.id]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'%';track(screenMusic())}if(e.target.id==='announce-search'){const q=e.target.value.toLowerCase();document.querySelectorAll('.prompt [data-response]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))}});
+document.addEventListener('change',e=>{if(e.target.id==='ui-scale')applyDisplayOptions(state.settings);if(e.target.id==='voice')playUISound('kill-perfect.wav',{spoken:true});if(e.target.id==='menu')menuSelectionSound();if(e.target.id==='master')playUISound('shop-select');if(['manual-response-window','cpu-delay','text-size','ui-scale','fps-cap','master','music','sound','voice','menu'].includes(e.target.id))void command('settings',state.settings)});
+document.addEventListener('input',async e=>{if(e.target.id==='card-pick-search'||e.target.id==='name-pick-search'){const cardSearch=e.target.id==='card-pick-search';(cardSearch?cardPick:namePick).q=e.target.value;clearTimeout(pickSearchTimer);pickSearchTimer=setTimeout(cardSearch?refreshCardPick:refreshNamePick,120);return}if(e.target.id==='cpu-delay'){const value=Math.max(0,Math.min(1000,Number(e.target.value)||0));state.settings.cpuDelay=value;e.target.nextElementSibling.textContent=`${value} ms`}if(e.target.id==='manual-response-window'){const value=Math.max(0,Math.min(2000,Number(e.target.value)||0));state.settings.manualResponseWindow=value;e.target.nextElementSibling.textContent=`${value} ms`}if(e.target.id==='text-size'){state.settings.textSize=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'%';applyDisplayOptions(state.settings)}if(e.target.id==='ui-scale'){const v=uiScaleValue(e.target.value);state.settings.uiScale=v;e.target.nextElementSibling.textContent=uiScaleLabel(v)}if(e.target.id==='fps-cap'){state.settings.fpsCap=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+' FPS';applyDisplayOptions(state.settings)}if(e.target.id==='deck-columns'){const value=+e.target.value;state.settings.deckColumns=value;e.target.nextElementSibling.textContent=deckColumnsLabel(value);applyDisplayOptions(state.settings)}if(['master','music','sound','voice','menu'].includes(e.target.id)){state.settings[e.target.id]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'%';track(screenMusic())}if(e.target.id==='announce-search'){const q=e.target.value.toLowerCase();document.querySelectorAll('.prompt [data-response]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))}});
 
 // Escape (and a right-click on empty space) also closes menus on PC (Prunk44, 2026-11-12): it presses the open window's
 // visible Close button, or on a menu screen its Back/close button. Never during a run's screens or a duel, where the
@@ -2888,6 +3063,9 @@ document.addEventListener('input',async e=>{if(e.target.id==='card-pick-search'|
 const MENU_SCREENS=['settings','cosmetics','collection','achievements','stats','tutorial','gallery'];
 function escapeTarget(){
  if(modal.open){if(modal.querySelector('.inspect,.pile-inspection'))return closeDialog;const close=[...modal.querySelectorAll('[data-do="close"],[data-do="reward-overlay-close"]')].find(b=>b.offsetParent&&!b.disabled);return close?()=>close.click():null}
+ // Any other window (card search, a pack's cards, the upload reminder) closes like the controller's B closes it.
+ const other=[...document.querySelectorAll('dialog[open]')].filter(d=>d!==modal).pop();
+ if(other)return ()=>{if(other.dispatchEvent(new Event('cancel',{cancelable:true})))other.close()};
  if(!MENU_SCREENS.includes(screen)||tagUI||lesson)return null;
  const back=[...app.querySelectorAll('[data-do="settings-back"],[data-do="tutorial-back"],[data-do="collection-collector-back"],header [data-do="title"]')].find(b=>b.offsetParent&&!b.disabled);
  return back?()=>back.click():null;
@@ -2914,7 +3092,49 @@ document.addEventListener('contextmenu',e=>{
 });
 
 // Space never skips Battle while the cancel guard has it disabled.
-installDuelKeys({root:app,inDuel:()=>screen==='duel'&&!cpuViewer,canAct:()=>!busy&&performance.now()>=battleBlockedUntil&&!document.querySelector('.encounter-cinematic,.legendary-summon,.exodia-finale'),logOpen:()=>modal.open&&!!modal.querySelector('.duel-log'),openLog:()=>action('log'),closeLog:()=>{closeDialog();scheduleAI()}});
+installDuelKeys({root:app,inDuel:()=>screen==='duel'&&!cpuViewer,canAct:()=>!busy&&performance.now()>=battleBlockedUntil&&!document.querySelector('.encounter-cinematic,.legendary-summon,.exodia-finale'),logOpen:()=>modal.open&&!!modal.querySelector('.duel-log'),openLog:()=>action('log'),closeLog:()=>{closeDialog();scheduleAI()},
+ options:()=>{const el=[...app.querySelectorAll('[data-do="duel-options"],[data-do="pause"]')].find(padUsable);if(el&&!modal.open)el.click()}});
+
+// Every other hotkey (hotkeys.js keymap, user 2026-11-24). Each one presses a button the screen already shows, so
+// what a click checks still applies; a handler returns false when its button isn't there and the key stays free.
+hotkeys.setSource(()=>state?.settings?.hotkeys);
+function hotkeyScope(){
+ if(!content||screen==='loading'||document.querySelector('.encounter-cinematic,.legendary-summon,.exodia-finale,.pack-theatre,.lesson-coach.shop-tour'))return null;
+ if(modal.open)return modal.querySelector('.inspect')?'card':'dialog';
+ if(document.querySelector('dialog[open]'))return 'dialog';
+ if(screen==='tag')return app.querySelector('[data-do="buy-selected"]')?'shop':'menu';
+ return ['duel','shop','draft','routes','title'].includes(screen)?screen:'menu';
+}
+const pressVisible=(selector,scope=app)=>{const el=[...scope.querySelectorAll(selector)].find(padUsable);if(!el||busy)return false;el.click();return true};
+// The card under the mouse: the same card a controller's X would inspect.
+function inspectHovered(){const el=[...document.querySelectorAll(':hover')].pop()?.closest?.('[data-inspect],[data-preview],[data-code],[data-id]');return !!el&&inspectElement(el)}
+// Tabs: Settings, Duel settings, Collection, Stats and the deck editor's card-kind tabs.
+function stepTab(dir){
+ const area=modal.open?modal:app;
+ for(const selector of ['[role="tablist"] [role="tab"]','.draft-tabs [data-draft-tab]','.collection-nav button']){
+  const tabs=[...area.querySelectorAll(selector)].filter(padUsable);if(tabs.length<2)continue;
+  const at=tabs.findIndex(t=>t.getAttribute('aria-selected')==='true'||t.classList.contains('active')||t.classList.contains('primary'));
+  const next=tabs[((at<0?0:at+dir)%tabs.length+tabs.length)%tabs.length];next.click();next.focus?.({preventScroll:true});return true;
+ }
+ return false;
+}
+const hotkeyHandlers={
+ inspect:()=>inspectHovered(),
+ settings:()=>{if(busy)return false;if(screen==='duel'){if(cpuViewer)return false;action('duel-settings');return true}if(pressVisible('[data-do="settings"]'))return true;if(screen!=='title')return false;action('settings');return true},
+ 'shop.buy':()=>pressVisible('[data-do="buy-selected"]'),
+ 'shop.reroll':()=>pressVisible('[data-do="shop-reroll"]'),
+ 'shop.next':()=>pressVisible(screen==='draft'?'.draft-next':'.shop-next[data-do="routes"]'),
+ 'shop.deck':()=>pressVisible(screen==='draft'?'[data-do="reward-return"],[data-do="shop"]':'[data-do="draft"]'),
+ 'deck.search':()=>{if(pressVisible('[data-effect-search]'))return true;const box=[...app.querySelectorAll('#collection-search,#collector-search,input[type="search"]')].find(padUsable);if(!box)return false;box.focus();box.select?.();return true},
+ 'tab.prev':()=>stepTab(-1),
+ 'tab.next':()=>stepTab(1),
+ 'title.prev':()=>{action('menu-prev');return true},
+ 'title.next':()=>{action('menu-next');return true},
+};
+// The numbered choices outside a duel: the opponents on the duel select screen, left to right.
+function routeChoice(i){if(screen!=='routes')return false;const starts=[...app.querySelectorAll('.routes [data-do="start"]')].filter(padUsable);if(!starts[i]||busy)return false;starts[i].click();return true}
+for(const n of [1,2,3,4,5])hotkeyHandlers['choice-'+n]=()=>routeChoice(n-1);
+hotkeys.installHotkeys({scope:hotkeyScope,handlers:hotkeyHandlers,repeats:new Set(['tab.prev','tab.next','title.prev','title.next'])});
 
 // B / Circle (user, 2026-11-15): Android also turns a controller's B into its Back button, so one press can arrive twice;
 // whichever comes first handles it. Back closes a card's Summon / Set / Inspect menu before anything else.
@@ -2941,7 +3161,7 @@ document.addEventListener('contextmenu',e=>{
 // Enter in a search box presses its Search button (user, 2026-11-18): Collection and the Ultimate Collector screen.
 const SEARCH_BUTTONS={'collection-search':'[data-do="collection-search"]','collector-search':'[data-collector="search"]'};
 document.addEventListener('keydown',e=>{const target=e.key==='Enter'&&!e.isComposing&&SEARCH_BUTTONS[e.target?.id];if(!target)return;const button=document.querySelector(target);if(!button)return;e.preventDefault();button.click()});
-window.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='duel-emotes'){e.preventDefault();action('duel-emotes',e.target);return;}if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='device-secret'){e.preventDefault();action('device-secret',e.target);return;}if(screen==='title'&&e.key===(matchMedia('(orientation:portrait)').matches?'ArrowDown':'ArrowRight'))action('menu-next');if(screen==='title'&&e.key===(matchMedia('(orientation:portrait)').matches?'ArrowUp':'ArrowLeft'))action('menu-prev');});
+window.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='duel-emotes'){e.preventDefault();action('duel-emotes',e.target);return;}if(['Enter',' '].includes(e.key)&&e.target?.dataset?.do==='device-secret'){e.preventDefault();action('device-secret',e.target);return;}});
 
 
 
@@ -3010,9 +3230,10 @@ async function boot(){try{
  const effects=await preloadStartupAssets(({loaded,total,bytes})=>{document.querySelector('#loading-count').textContent=`${loaded} / ${total} assets · ${(bytes/1048576).toFixed(1)} MB`;const bar=document.querySelector('#loading-progress');bar.max=total;bar.value=loaded;},{images:preloadVisuals,music:preloadVisuals,local:await assetsAreLocal()});
 
  // Finisher voice lines play from their downloaded files (juice.js), so they skip the up-front decode.
- document.querySelector('#loading-status').textContent='Step 6 of 6 · Preparing sound effects…';await preloadSoundEffects(effects.filter(path=>!/\/(?:kill-[a-z]+|you-lose)\.wav$|\/sfx\/lose\//.test(path)));
+ if(bootDiag)bootDiag.stage='sounds';document.querySelector('#loading-status').textContent='Step 6 of 6 · Preparing sound effects…';const soundCheck=await preloadSoundEffects(effects.filter(path=>!/\/(?:kill-[a-z]+|you-lose)\.wav$|\/sfx\/lose\//.test(path)));
+ if(soundCheck.undecodable||soundCheck.failed)console.warn('Sound effects unavailable:',soundCheck);
 
- screen='title';render();await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
+ screen='title';render();await notices();document.dispatchEvent(new CustomEvent('game-startup-ready',{detail:{newDevice:Object.keys(saved).length===0}}));if(!new URLSearchParams(location.search).has('desktop'))cloudStartup(Object.keys(saved).length===0);firefoxNotice();soundNotice(soundCheck);if(new URLSearchParams(location.search).has('desktop')){if(new URLSearchParams(location.search).get('mode')==='cpu')await openCPU();else await openTag();}
  startDeviceSync();clearRetry();
 
  window.shadowTest={command,state:()=>state,collector:()=>tagUI?.isCollector?tagUI:null,engine:()=>engine,screen:()=>screen,go,startDuel,respond};
@@ -3020,11 +3241,11 @@ async function boot(){try{
  }catch(e){console.error(e);
  // Python failing to start is retried once on its own; the delay lets pwa.js apply a waiting update first.
  const retried=startupRetried(),retrying=bootDiag?.stage==='python'&&retryOnce({reload:()=>setTimeout(()=>location.reload(),600)});
- const report=bootDetails({version:replayVersion,error:e,zip:bootDiag?.zip,stderr:bootDiag?.stderr,native:!!window.ShadowNative,retried});
+ const report=bootDetails({version:replayVersion,error:e,zip:bootDiag?.zip,stderr:bootDiag?.stderr,native:!!window.ShadowNative,retried,desktop:window.ShadowDesktop?.platform||(window.ShadowDesktop?'windows':null),stage:bootDiag?.stage});
  app.innerHTML=retrying?`<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h1>Could not start</h1><p>Retrying once…</p></section>`
   :`<section class="loading"><img class="loading-wizard" src="assets/time-wizard.png" alt="Time Wizard"><h1>Could not start</h1>${bootDiag?.stage==='python'
    // Python still failed after the retry: what to do, in the player's language; the technical error stays in Details.
-   ?`<p>The game engine could not start on this device. Your saves are safe.</p><p>${window.ShadowNative?'Close the app fully and open it again. If it keeps happening, update Android System WebView and Chrome from the Play Store, then press Copy details and send them to us on Discord.':'Close this tab and open the game again. If it keeps happening, update your browser or try another one, then press Copy details and send them to us on Discord.'}</p>`
+   ?`<p>The game engine could not start on this device. Your saves are safe.</p><p>${window.ShadowDesktop?.platform==='linux'?'Close the app and open it again. If it keeps happening, update your system (WebKitGTK), then press Copy details and send them to us on Discord.':window.ShadowDesktop?'Close the app and open it again. If it keeps happening, update Windows and Microsoft Edge WebView2, then press Copy details and send them to us on Discord.':window.ShadowNative?'Close the app fully and open it again. If it keeps happening, update Android System WebView and Chrome from the Play Store, then press Copy details and send them to us on Discord.':'Close this tab and open the game again. If it keeps happening, update your browser or try another one, then press Copy details and send them to us on Discord.'}</p>`
    :`<p>${esc(e.message)}</p>`}<button id="retry-startup">Retry loading</button><details class="boot-details"><summary>Details</summary><pre>${esc(report)}</pre></details><button id="copy-boot-details">Copy details</button></section>`;
  document.querySelector('#retry-startup')?.addEventListener('click',()=>location.reload());
  const copyButton=document.querySelector('#copy-boot-details');copyButton?.addEventListener('click',async()=>{copyButton.textContent=await copyText(report)?'Copied':'Copy failed'});
@@ -3140,15 +3361,19 @@ async function openCPU(){
 
 
 
+// Collection › Packs: packs holding cards of a Support theme or a Type (pack-summary.js packFilterCount), most first.
+const PACK_FILTER_LABELS={'card draw':'Draw cards','removal and control':'Removal and control'};
+function packCardsFilter(){const {themes,types}=packFilterOptions(content),opt=(v,label)=>`<option value="${esc(v)}" ${v===collectionPackCards?'selected':''}>${esc(label)}</option>`;return `<label>Cards<select data-collection-filter="pack-cards">${opt('','Any card')}<optgroup label="${esc(tr('Support'))}">${themes.map(x=>opt('theme:'+x,PACK_FILTER_LABELS[x]||x)).join('')}</optgroup><optgroup label="${esc(tr('Monster Type'))}">${types.map(x=>opt('race:'+x,x)).join('')}</optgroup></select></label>`}
 function collectionFilters(){return [['type',collectionType,['All types','Monster','Spell','Trap']],['attribute',collectionAttribute,['All attributes','EARTH','WATER','FIRE','WIND','LIGHT','DARK','DIVINE']]].map(([key,value,choices])=>`<label>${key}<select data-collection-filter="${key}">${choices.map(x=>`<option value="${x}" ${x===value?'selected':''}>${x}</option>`).join('')}</select></label>`).join('')}
 
-document.addEventListener('change',e=>{const key=e.target.dataset?.collectionFilter;if(!key)return;if(key==='type')collectionType=e.target.value;if(key==='attribute')collectionAttribute=e.target.value;if(key==='effect')collectionEffect=e.target.value;if(key==='registration')collectionRegistration=e.target.value;collectionPage=0;renderCollection()});
+document.addEventListener('change',e=>{const key=e.target.dataset?.collectionFilter;if(!key)return;if(key==='type')collectionType=e.target.value;if(key==='attribute')collectionAttribute=e.target.value;if(key==='effect')collectionEffect=e.target.value;if(key==='registration')collectionRegistration=e.target.value;if(key==='pack-cards')collectionPackCards=e.target.value;collectionPage=0;renderCollection()});
 
 function boosterDescription(p){const base=allCardsPackDescription(p),summary=packSummary(content,p.id),archetypes=summary.match(/Archetypes:[^.]+/);return [base||summary,base&&archetypes?.[0]].filter(Boolean).join(' ')}
 // Each part in its own span so the Millennium Puzzle sentence translates as one text run.
 function boosterDescriptionHtml(p){const base=allCardsPackDescription(p);if(!base)return esc(boosterDescription(p));const archetypes=packSummary(content,p.id).match(/Archetypes:([^.]+)/);return `<span>${esc(base)}</span>${archetypes?` <span>Archetypes:</span> <span>${esc(archetypes[1].trim())}</span>`:''}`}
 
-async function inspectPack(pid){
+// `filter`: the Collection › Packs "Cards" filter ("theme:Equip Spells"), so the window opens on those cards.
+async function inspectPack(pid,filter=''){
 
  const p=packInfo(pid);if(!p)return;
  if(p.randomized){dialog(p.name,`<p>${esc(RANDOM_PACK_TEXT)}</p>`);return}
@@ -3163,6 +3388,7 @@ async function inspectPack(pid){
  // The window keeps its height while filtered (mobile.css), so the links don't jump under the finger as the list shrinks.
  const setTerm=a=>{if(a&&!termFilter)modal.style.setProperty('--pack-term-height',Math.round(pageRect(modal).height)+'px');termFilter=!a||termFilter&&termFilter.kind===a.dataset.packTerm&&termFilter.value===a.dataset.value?null:{kind:a.dataset.packTerm,value:a.dataset.value,label:a.textContent,match:packTermMatcher(content,a.dataset.packTerm,a.dataset.value)};markTerms();applyTerm()};
  summary.addEventListener('click',e=>{const a=e.target.closest('[data-pack-term]');if(!a)return;e.preventDefault();setTerm(a)});
+ const start=parsePackFilter(filter);if(start){termFilter={...start,label:tr(PACK_FILTER_LABELS[start.value]||start.value),match:packTermMatcher(content,start.kind,start.value)};markTerms()}
 
  try{
 
@@ -3182,9 +3408,19 @@ async function inspectPack(pid){
 
 }
 
-function relicNegated(){return screen==='duel'&&state.run?.curses?.includes('relic_seal')}
+// With an id: that relic has no copy left working under Relic Seal. Without: every relic is negated (Level 2+, or one relic).
+function relicNegated(id){if(screen!=='duel'||!state.run?.curses?.includes('relic_seal'))return false;const left=unsealedArtifacts(state.run);return id==null?!left.length:!left.includes(id)}
+const relicSealPartial=()=>screen==='duel'&&!!state.run?.curses?.includes('relic_seal')&&!relicNegated()
 
-function relicIndicatorMarkup(){return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics().map(id=>`<button data-do="relic-detail" data-relic="${id}" class="${relicNegated()?'negated':''}" aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated()?'Negated this duel. ':''}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}</button>`).join('')}</div>`}
+// Once-per-Duel relics (user 2026-11-24, after Hoshigan on Discord: Boss Monster gave no sign): the first time one acts
+// in a Duel its art shows big over the board (like a relic's own prompt) and its relic bar icon greys out until the Duel
+// ends. Per engine.presentationDuel, since solo play reuses one MobileDuel.
+const usedRelics={duel:null,keys:new Set()};
+const onceRelic=id=>/\bonce per duel\b/i.test(content.artifacts?.[id]?.[2]||'');
+function relicUsedSet(){const key=engine?`${engine.presentationDuel}`:null;if(usedRelics.duel!==key||usedRelics.engine!==engine){usedRelics.duel=key;usedRelics.engine=engine;usedRelics.keys=new Set()}return usedRelics.keys}
+const relicUsed=id=>screen==='duel'&&relicUsedSet().has(id);
+function markRelicUsed(id){relicUsedSet().add(id);for(const el of document.querySelectorAll(`.active-relic-strip [data-relic="${CSS.escape(id)}"]`)){el.classList.add('used');el.setAttribute('aria-label',`${content.artifacts[id]?.[0]||id}: Used this duel. ${content.artifacts[id]?.[2]||''}`)}}
+function relicIndicatorMarkup(){return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics().map(id=>`<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id)?'negated':''}${relicUsed(id)?' used':''}" aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id)?'Negated this duel. ':''}${relicUsed(id)?'Used this duel. ':''}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}</button>`).join('')}</div>`}
 
 function clockStatus(){const turns=state.run?.clock_turns||0,amount=600-100*Math.floor(turns/10);return `<p class="muted">Now: ${amount>0?`${amount} damage`:amount<0?`heals ${-amount} LP`:'no effect'} · changes in ${10-turns%10} turns</p>`}
 // A fused relic's pieces, shown only once the player has fused it (user, 2026-11-05); until then "???".
@@ -3203,10 +3439,10 @@ setFusionState(()=>({found:state.profile?.fused_relics||[],owned:(tagUI?.view?.r
 // beside the picked relic's card.
 const relicCopies=id=>(state.run?.artifacts||[]).filter(x=>x===id).length;
 // Relics that grow with the run's Ritual Summons show where they stand now (Discord, Nov 15: Ritual Scar's current ATK).
-function ritualCountStatus(id){const n=state.run?.ritual_scar_count||0,atk=id==='cursed_ritual_scar'?100*n-300:id==='grand_ritual_altar'?200*n:null;return atk===null?'':`<small>Currently ${atk>0?'+':''}${atk} ATK</small>`}
-function ownedRelicCard(id,allowSell=true){const cursed=(state.run?.cursed_artifacts||[]).includes(id),coins=Math.floor((content.artifacts[id]?.[1]||0)/2);return relicCard(content,id,{count:relicCopies(id),negated:relicNegated(),status:relicNegated()?'NEGATED THIS DUEL':'',extra:fusionMaterialMarkup(id)+(id==='cursed_ominous_clock'?clockStatus():'')+(id==='magic_mirror'&&state.run.mirror_copy?`<small>Current copy: ${esc(content.artifacts[state.run.mirror_copy]?.[0]||'')}</small>`:'')+ritualCountStatus(id),action:allowSell&&screen==='shop'&&!cursed?`<button class="sell-owned-relic" data-do="sell-relic" data-relic="${esc(id)}" aria-label="Sell ${esc(content.artifacts[id][0])} for ${coins} coins">Sell · ${coins} coins</button>`:''})}
+function ritualCountStatus(id){const n=ritualScarCount(state.run),atk=id==='cursed_ritual_scar'?100*n-300:id==='grand_ritual_altar'?200*n:null;return atk===null?'':`<small>Currently ${atk>0?'+':''}${atk} ATK</small>`}
+function ownedRelicCard(id,allowSell=true){const cursed=(state.run?.cursed_artifacts||[]).includes(id),coins=Math.floor((content.artifacts[id]?.[1]||0)/2);return relicCard(content,id,{count:relicCopies(id),negated:relicNegated(id),status:relicNegated(id)?'NEGATED THIS DUEL':'',extra:fusionMaterialMarkup(id)+(id==='cursed_ominous_clock'?clockStatus():'')+(id==='magic_mirror'&&state.run.mirror_copy?`<small>Current copy: ${esc(content.artifacts[state.run.mirror_copy]?.[0]||'')}</small>`:'')+ritualCountStatus(id),action:allowSell&&screen==='shop'&&!cursed?`<button class="sell-owned-relic" data-do="sell-relic" data-relic="${esc(id)}" aria-label="Sell ${esc(content.artifacts[id][0])} for ${coins} coins">Sell · ${coins} coins</button>`:''})}
 // curses: list the Level 6 permanent curses too; never in a duel, where the Curses window shows them.
-function relicLedgerMarkup(only=null,allowSell=true,curses=screen!=='duel',pick=null){if(only)return ownedRelicCard(only,allowSell);const r=state.run||{};return relicLedger(content,ownedRelics(),{curses:curses&&r.challenge_level>=6?permanentCurseEntries(content,r.persistent_curses,key=>curseDescription(content,key,r.challenge_level)):[],intro:`Permanent run relics · ${relicNegated()?'Relic Seal negates all duel effects until this duel ends.':'Effects apply when their listed conditions are met.'}`,cards:id=>ownedRelicCard(id,allowSell),counts:relicCopies,negated:relicNegated(),level:state.run?r.challenge_level??0:null,pick})}
+function relicLedgerMarkup(only=null,allowSell=true,curses=screen!=='duel',pick=null){if(only)return ownedRelicCard(only,allowSell);const r=state.run||{};return relicLedger(content,ownedRelics(),{curses:curses&&r.challenge_level>=6?permanentCurseEntries(content,r.persistent_curses,key=>curseDescription(content,key,r.challenge_level)):[],intro:`Permanent run relics · ${relicNegated()?'Relic Seal negates all duel effects until this duel ends.':relicSealPartial()?'Relic Seal negates half of your relics until this duel ends.':'Effects apply when their listed conditions are met.'}`,cards:id=>ownedRelicCard(id,allowSell),counts:relicCopies,negated:relicNegated(),level:state.run?r.challenge_level??0:null,pick})}
 
 // Each sentence is its own text run, so the interface languages translate them (prompt audit, 2026-11-18).
 function liveCardDetails(code){if(screen!=='duel'||!snapshot)return '';const rows=[];for(let p=0;p<2;p++)snapshot.players[p].monsters.forEach((c,i)=>{if(!c||c.code!==code||p===1&&!(c.position&5))return;const base=card(code);const delta=c.attack-Math.max(0,base.atk);const defenseDelta=c.defense-Math.max(0,base.defense);const attacking=engine.pending?.player===p&&engine.pending?.type===M.SELECT_BATTLECMD;const available=attacking&&engine.pending.attacks?.some(x=>x.sequence===i);rows.push(`<p class="live-stats">${p?'Opponent':'Your'} zone ${i+1}: ATK ${c.attack} (${delta>=0?'+':''}${delta}) · DEF ${c.defense} (${defenseDelta>=0?'+':''}${defenseDelta}) versus printed stats.${c.position&12?' <span>Defense Position.</span>':''}${attacking?(available?' <span>Attack available.</span>':' <span>Cannot declare an attack right now.</span>'):''}${engine.battleProtected?.[1-p]?' <span>Opposing monsters and LP are protected by Waboku this turn.</span>':''}${p===0&&relicNegated()?' <span>Relic bonuses and penalties are negated.</span>':''}</p>`)});return rows.join('')}
@@ -3238,13 +3474,13 @@ installShopGestures(document,{
 let historyView='runs';
 function characterRecordsMarkup(rows){
  const by=new Map();
- for(const r of rows){const c=content.characters[r.character];if(!c)continue;const e=by.get(r.character)||{id:r.character,name:c.name,sprite:c.sprite,runs:0,wins:0,levels:new Map()};e.runs++;const won=r.result==='complete';if(won)e.wins++;const lv=r.challenge_level||0,l=e.levels.get(lv)||[0,0];l[1]++;if(won)l[0]++;e.levels.set(lv,l);by.set(r.character,e)}
+ for(const r of rows){const c=content.characters[r.character];if(!c)continue;const e=by.get(r.character)||{id:r.character,name:c.name,sprite:c.sprite,runs:0,wins:0,levels:new Map()};e.runs++;const won=r.result==='complete';if(won)e.wins++;const lv=r.easy?-2:r.challenge_level||0,l=e.levels.get(lv)||[0,0];l[1]++;if(won)l[0]++;e.levels.set(lv,l);by.set(r.character,e)}
  const cleared=id=>Math.min(6,Number(state.profile.character_levels?.[id]??-1));
  const list=[...by.values()].sort((a,b)=>cleared(b.id)-cleared(a.id)||b.wins-a.wins||b.runs-a.runs||a.name.localeCompare(b.name));
  if(!list.length)return '';
- return `<table class="character-records"><thead><tr><th scope="col">Duelist</th><th scope="col">Highest level cleared</th><th scope="col">Runs</th><th scope="col">Wins</th><th scope="col">Win rate</th></tr></thead><tbody>${list.map(e=>`<tr><th scope="row"><img loading="lazy" decoding="async" src="assets/${e.sprite}" alt=""><span><b>${esc(e.name)}</b><small>${[...e.levels].sort((a,b)=>a[0]-b[0]).map(([lv,[w,n]])=>`<i><span>Level ${lv}</span> ${w}/${n}</i>`).join('')}</small></span></th><td>${cleared(e.id)>=0?`Level ${cleared(e.id)}`:'—'}</td><td>${e.runs}</td><td>${e.wins}</td><td>${Math.round(100*e.wins/e.runs)}%</td></tr>`).join('')}</tbody></table>`;
+ return `<table class="character-records"><thead><tr><th scope="col">Duelist</th><th scope="col">Highest level cleared</th><th scope="col">Runs</th><th scope="col">Wins</th><th scope="col">Win rate</th></tr></thead><tbody>${list.map(e=>`<tr><th scope="row"><img loading="lazy" decoding="async" src="assets/${e.sprite}" alt=""><span><b>${esc(e.name)}</b><small>${[...e.levels].sort((a,b)=>a[0]-b[0]).map(([lv,[w,n]])=>`<i><span>${lv===-2?'Easy':'Level '+lv}</span> ${w}/${n}</i>`).join('')}</small></span></th><td>${cleared(e.id)>=0?`Level ${cleared(e.id)}`:'—'}</td><td>${e.runs}</td><td>${e.wins}</td><td>${Math.round(100*e.wins/e.runs)}%</td></tr>`).join('')}</tbody></table>`;
 }
-function renderRunHistory(){const rows=state.history||state.profile.run_history||[];shell('Collection',`<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k==='history'?'primary':'')).join('')}</div><div class="history-views">${[['runs','Runs'],['records','Records']].map(([k,label])=>btn(label,'history-view',`data-view="${k}" aria-pressed="${historyView===k}"`,historyView===k?'primary':'')).join('')}</div><div class="scroll run-history">${(historyView==='records'?characterRecordsMarkup(rows):rows.map((r,index)=>{const c=content.characters[r.character],date=r.finished_at||r.started_at;return `<article class="panel run-history-row ${r.result==='complete'?'run-won':'run-lost'}"><button class="run-history-card" data-do="run-card-view" data-index="${index}" aria-label="View run card"><img loading="lazy" src="assets/${c?.sprite}" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg></button><div><h2>${esc(c?.name||'Unknown character')} · ${r.result==='complete'?'Completed':'Lost'}</h2><p>${r.mode==='tag'?'Tag with '+esc(content.characters[r.partner]?.name||'teammate'):'Solo'} · LVL ${r.challenge_level||0} · Loop ${(r.loop||0)+1} · ${r.round||0}/9 victories</p><p>${date?new Date(date*1000).toLocaleString():'Date not recorded'} · ${r.lp||0} LP · ${coinLabel(r.gold)} coins</p>${r.loss?.text?`<p>${esc(r.loss.text)}</p>`:''}<details><summary>Run details &amp; replays</summary>${runReplayStrip(r)}<p>Relics: ${(r.artifacts||[]).filter(id=>content.artifacts[id]).map(id=>esc(content.artifacts[id][0])).join(', ')||'None'}</p>${r.encore_won?'<p>Optional champion defeated.</p>':''}${runTimelineMarkup(r)}</details></div></article>`}).join(''))||'<div class="panel"><h2>No recorded runs yet</h2><p>Completed and lost runs will appear here. Older runs that were already deleted cannot be reconstructed.</p></div>'}</div>`);void markRunReplays()}
+function renderRunHistory(){const rows=state.history||state.profile.run_history||[];shell('Collection',`<div class="collection-nav">${COLLECTION_TABS.map(([k,label])=>btn(label,'collection-kind',`data-kind="${k}"`,k==='history'?'primary':'')).join('')}</div><div class="history-views">${[['runs','Runs'],['records','Records']].map(([k,label])=>btn(label,'history-view',`data-view="${k}" aria-pressed="${historyView===k}"`,historyView===k?'primary':'')).join('')}</div><div class="scroll run-history">${(historyView==='records'?characterRecordsMarkup(rows):rows.map((r,index)=>{const c=content.characters[r.character],date=r.finished_at||r.started_at;return `<article class="panel run-history-row ${r.result==='complete'?'run-won':'run-lost'}"><button class="run-history-card" data-do="run-card-view" data-index="${index}" aria-label="View run card"><img loading="lazy" src="assets/${c?.sprite}" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg></button><div><h2>${esc(c?.name||'Unknown character')} · ${r.result==='complete'?'Completed':'Lost'}</h2><p>${r.mode==='tag'?'Tag with '+esc(content.characters[r.partner]?.name||'teammate'):'Solo'} · ${r.easy?'Easy':'LVL '+(r.challenge_level||0)} · Loop ${(r.loop||0)+1} · ${r.round||0}/9 victories</p><p>${date?new Date(date*1000).toLocaleString():'Date not recorded'} · ${r.lp||0} LP · ${coinLabel(r.gold)} coins</p>${r.loss?.text?`<p>${esc(r.loss.text)}</p>`:''}<details><summary>Run details &amp; replays</summary>${runReplayStrip(r)}<p>Relics: ${(r.artifacts||[]).filter(id=>content.artifacts[id]).map(id=>esc(content.artifacts[id][0])).join(', ')||'None'}</p>${r.encore_won?'<p>Optional champion defeated.</p>':''}${runTimelineMarkup(r)}</details></div></article>`}).join(''))||'<div class="panel"><h2>No recorded runs yet</h2><p>Completed and lost runs will appear here. Older runs that were already deleted cannot be reconstructed.</p></div>'}</div>`);void markRunReplays()}
 
 
 
@@ -3298,24 +3534,141 @@ document.addEventListener('shop-ultra',()=>{if(state?.settings.sound){packSound(
 
 
 
-startStats(()=>!cpuViewer&&!lesson&&!['loading','title','settings','cosmetics','collection','achievements','tutorial','gallery'].includes(screen));
+startStats(()=>!cpuViewer&&!lesson&&!sandbox&&!['loading','title','settings','cosmetics','collection','achievements','tutorial','gallery'].includes(screen));
 
 const statsSince=date=>date?`<p>Since ${esc(new Date(date).toLocaleDateString())}</p>`:'';
 
 // Character Stats: every player's finished runs, one row per character, wins / losses per challenge level.
+// Pressing a character opens its record against each CPU, by tier (user, 2026-11-24).
+let characterStatsCpu=null;
+// Layout F (user, 2026-11-25), like CPU Stats: every duelist's finished solo runs in a sortable, searchable list beside
+// the picked one's win rate by Challenge Level and toughest CPUs. "All CPU records" opens renderCharacterCpu. Narrow
+// screens show one at a time (Back returns to the list).
+let characterStatsPick=null,characterListSort='played';
+const CHARACTER_LIST_SORTS=[['played','Most played'],['best','Best win rate'],['worst','Lowest win rate'],['name','A–Z']],CHARACTER_LEVELS=[-1,0,1,2,3,4,5,6];
+// Coloured by the player's run win rate: red low, green high (most duelists win 10-30% of runs).
+const charRateColor=r=>`hsl(${Math.round(120*Math.min(1,r/.35))},62%,52%)`;
+// Best/Lowest put duelists with under 10 runs last.
+function sortCharacterList(rows){const few=r=>r.n<10,list=[...rows];
+ if(characterListSort==='name')return list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(characterListSort==='best'||characterListSort==='worst'){const dir=characterListSort==='best'?-1:1;return list.sort((a,b)=>few(a)-few(b)||dir*(a.rate-b.rate)||b.n-a.n)}
+ return list.sort((a,b)=>b.n-a.n||b.w-a.w)}
+let characterStatsRows=[];
 async function renderCharacterStats(){
- shell('Stats',`${statsNavigation('characters')}<div class="scroll character-stats" id="character-stats-panel"><p>Loading worldwide results…</p></div>`);
- const panel=document.querySelector('#character-stats-panel'),levels=[-1,0,1,2,3,4,5,6];
+ if(Number.isInteger(characterStatsCpu)&&content.characters[characterStatsCpu])return renderCharacterCpu(characterStatsCpu);characterStatsCpu=null;
+ shell('Stats',`${statsNavigation('characters')}<div class="scroll character-stats cpu-stats" id="character-stats-panel"><p>Loading worldwide results…</p></div>`);
+ const panel=document.querySelector('#character-stats-panel');
  try{const s=await fetchStats();if(!panel.isConnected)return;const results=s.results||{},count=(i,l,k)=>Number(results[`${i}:${l}:${k}`])||0;
-  // Cells are shaded red to green by win rate; a single run only tints faintly, so small samples don't shout.
-  const shade=(w,l)=>{const n=w+l,rate=w/n;return `background:hsla(${Math.round(rate*120)},55%,42%,${(Math.min(1,n/10)*.35+.06).toFixed(2)})`};
-  const pct=(w,l)=>w+l?Math.round(100*w/(w+l))+'%':'–';
-  // Most played characters first.
-  const played=i=>levels.reduce((n,l)=>n+count(i,l,'w')+count(i,l,'l'),0);
-  const rows=[...(content.playable||[])].sort((a,b)=>played(b)-played(a)).map(i=>{let tw=0,tl=0;const cells=levels.map(l=>{const w=count(i,l,'w'),lost=count(i,l,'l');tw+=w;tl+=lost;return w||lost?`<td data-v="${w/(w+lost)}" data-n="${w+lost}" style="${shade(w,lost)}" title="${pct(w,lost)} win rate"><span class="cs-w" title="Wins">${w}</span><span class="cs-sep">/</span><span class="cs-l" title="Losses">${lost}</span></td>`:'<td class="cs-none">–</td>'}).join('');
-   return `<tr data-name="${esc(content.characters[i]?.name||'')}"><th scope="row">${esc(content.characters[i]?.name||'?')}</th>${cells}<td class="cs-rate" ${tw+tl?`data-v="${tw/(tw+tl)}" data-n="${tw+tl}" style="${shade(tw,tl)}"`:''}>${pct(tw,tl)}<small>${tw+tl?`${tw+tl} ${tw+tl===1?'run':'runs'}`:''}</small></td></tr>`}).join('');
-  panel.innerHTML=`${statsSince(s.resultsSince)}${statsSearch('characters','Search characters')}<div class="character-stats-wrap"><table class="character-stats-table"><thead><tr><th scope="col">Character</th>${levels.map(l=>`<th scope="col">Lvl ${l}</th>`).join('')}<th scope="col">Win rate</th></tr></thead><tbody>${rows}</tbody></table></div><p class="stats-no-match" hidden>No matching characters.</p>`;sortableStats(panel,'characters');
+  characterStatsRows=(content.playable||[]).filter(i=>content.characters[i]).map(i=>{const levels=CHARACTER_LEVELS.map(l=>({l,w:count(i,l,'w'),x:count(i,l,'l')})),w=levels.reduce((n,v)=>n+v.w,0),x=levels.reduce((n,v)=>n+v.x,0);
+   return {id:i,name:content.characters[i].name,sprite:content.characters[i].sprite,levels,w,x,n:w+x,rate:w+x?w/(w+x):0}}).filter(r=>r.n>0);
+  if(!characterStatsRows.length){panel.innerHTML=`${statsSince(s.resultsSince)}<p>No matching characters.</p>`;return}
+  const rows=sortCharacterList(characterStatsRows),open=rows.find(r=>r.id===characterStatsPick)?.id??(cpuWide()?rows[0].id:null);
+  const item=r=>`<button type="button" class="cpu-item${r.id===open?' on':''}" data-do="character-stats-pick" data-duelist="${r.id}" data-name="${esc(r.name)}" aria-pressed="${r.id===open}"><img loading="lazy" decoding="async" src="assets/${esc(r.sprite)}" alt=""><b>${esc(r.name)}</b><small>${`{0} runs`.replace('{0}',r.n.toLocaleString())}</small><span class="cpu-pill" style="color:${charRateColor(r.rate)}">${Math.round(100*r.rate)}%</span></button>`;
+  panel.innerHTML=`${statsSince(s.resultsSince)}<div class="cpu-split character-split${open!==null?' cpu-open':''}"><section class="cpu-list"><div class="cpu-list-tools">${statsSearch('characters','Search characters')}<div class="cpu-sorts" role="group">${CHARACTER_LIST_SORTS.map(([k,label])=>btn(label,'character-stats-sort',`data-sort="${k}" aria-pressed="${k===characterListSort}"`,k===characterListSort?'primary':'')).join('')}</div></div><div class="cpu-items">${rows.map(item).join('')}</div><p class="stats-no-match" hidden>No matching characters.</p></section><section class="cpu-detail" id="character-detail" aria-live="polite"></section></div>`;
+  const search=panel.querySelector('.stats-search'),view=statsView.characters||={q:''},fold=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const filter=()=>{const q=fold(view.q).trim();let shown=0;for(const el of panel.querySelectorAll('.cpu-item')){el.hidden=!!q&&!fold(el.dataset.name).includes(q);shown+=!el.hidden}panel.querySelector('.stats-no-match').hidden=!!shown||!q};
+  search.addEventListener('input',()=>{view.q=search.value;filter()});filter();
+  if(open!==null)renderCharacterDetail(open);
  }catch(error){const reason=await explainOnlineError(error);if(panel.isConnected)panel.innerHTML=`<p>${esc(reason)}</p>${btn('Retry','character-stats-retry')}`}
+}
+function openCharacterStats(id){const split=document.querySelector('.character-split');if(!split)return renderCharacterStats();
+ for(const el of split.querySelectorAll('.cpu-item')){const on=Number(el.dataset.duelist)===id;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
+ split.classList.add('cpu-open');if(!cpuWide())document.querySelector('#character-stats-panel')?.scrollTo(0,0);renderCharacterDetail(id)}
+// The level chart comes from the numbers already loaded; the toughest CPUs (5 with the highest CPU win rate, from 15
+// duels; 5 if none has 15) are the character's CPU records, one cached request shared with "All CPU records".
+function renderCharacterDetail(id){
+ const target=document.querySelector('#character-detail'),r=characterStatsRows.find(x=>x.id===id),c=content.characters[id];if(!target||!r||!c)return;target.dataset.duelist=id;
+ const top=Math.max(.05,...r.levels.map(v=>v.w+v.x?v.w/(v.w+v.x):0));
+ const bar=v=>{const n=v.w+v.x,rate=n?v.w/n:0;return `<div class="char-level"><b>${n?Math.round(100*rate)+'%':'–'}</b><i style="height:${n?Math.max(3,100*rate/top).toFixed(1):0}%;background:${charRateColor(rate)}"></i></div>`};
+ target.innerHTML=`${btn('Back','character-stats-close','','cpu-back')}<div class="cpu-detail-body"><div class="cpu-hero"><div class="cpu-hero-pic"><img src="assets/${esc(c.sprite)}" alt=""></div><h2>${esc(c.name)}</h2><strong style="color:${charRateColor(r.rate)}">${Math.round(100*r.rate)}%</strong><small>Run win rate</small><div class="cpu-facts"><div><b>${r.n.toLocaleString()}</b><span>Runs</span></div><div><b>${r.w.toLocaleString()}</b><span>Won</span></div><div><b>${r.x.toLocaleString()}</b><span>Lost</span></div></div></div><div class="cpu-vs"><h3>By Challenge Level</h3><p class="char-level-note"><span>Win rate</span> · <span>Runs</span></p><div class="char-levels">${r.levels.map(bar).join('')}</div><div class="char-level-labels">${r.levels.map(v=>`<span><span>${`Lvl {0}`.replace('{0}',v.l)}</span><small title="${`{0} runs`.replace('{0}',(v.w+v.x).toLocaleString())}">${(v.w+v.x).toLocaleString(undefined,{notation:'compact',maximumFractionDigits:1})}</small></span>`).join('')}</div><h3>Toughest CPUs</h3><div id="character-tough"><p>Loading CPU results…</p></div><button type="button" class="char-all-cpu" data-do="character-stats-cpu" data-duelist="${id}">All CPU records</button></div></div>`;
+ void renderCharacterTough(id);
+}
+async function renderCharacterTough(id){
+ const target=document.querySelector('#character-tough');if(!target)return;
+ try{const s=await cachedCpuStats(null,id);if(!target.isConnected||document.querySelector('#character-detail')?.dataset.duelist!==String(id))return;
+  const tally=new Map();for(const group of Object.values(s.tiers||{}))for(const r of cpuRows(group)){const t=tally.get(r.id)||{...r,w:0,l:0};t.w+=r.w;t.l+=r.l;tally.set(r.id,t)}
+  const all=[...tally.values()].map(t=>({...t,n:t.w+t.l,rate:t.l/(t.w+t.l)})),enough=all.filter(t=>t.n>=15),list=(enough.length?enough:all.filter(t=>t.n>=5)).sort((a,b)=>b.rate-a.rate||b.n-a.n).slice(0,5);
+  if(!list.length){target.innerHTML='<p>No CPU duels for this duelist yet.</p>';return}const most=Math.max(.01,list[0].rate);
+  target.innerHTML=list.map(t=>`<div class="cpu-vs-row"><span class="cpu-vs-who"><img loading="lazy" decoding="async" src="assets/${esc(t.sprite)}" alt=""><span>${esc(t.name)}</span></span><span class="cpu-vs-track"><i style="width:${Math.max(2,100*t.rate/most).toFixed(1)}%;background:${cpuRateColor(t.rate)}"></i></span><b>${Math.round(100*t.rate)}%</b><small>${`{0} duels`.replace('{0}',t.n.toLocaleString())}</small></div>`).join('');
+ }catch(error){const reason=await explainOnlineError(error);if(target.isConnected)target.innerHTML=`<p>${esc(reason)}</p>`}
+}
+
+// CPU Stats (user, 2026-11-24): every player's finished solo duels against each CPU, grouped by the tier of the deck
+// it played; pressing an opponent shows its record against each player character. Counts arrive as the player's
+// [wins, losses] (global-stats.js recordCpuResult) and are shown from the CPU's side. Read only when this tab is open,
+// and kept for a minute so going back and forth costs no extra requests.
+// One tab per tier (user, 2026-11-24: "otherwise it will be one massive list"); the chosen tab is shared by the overview
+// and an opponent's page, so pressing a Tier 2 opponent opens its Tier 2 record.
+let cpuStatsOpponent=null,cpuStatsTier='1';const cpuStatsCache=new Map();
+const cpuTierTabs=(groups,selected,action='cpu-stats-tier')=>`<div class="device-record-tabs cpu-tier-tabs" role="tablist">${groups.map(([k,label])=>btn(label,action,`data-tier="${k}" role="tab" aria-selected="${k===selected}"`,k===selected?'primary':'')).join('')}</div>`;
+async function cachedCpuStats(opponent,character=null){const key=character!==null?'c'+character:opponent??'all',hit=cpuStatsCache.get(key);if(hit&&Date.now()-hit.at<60000)return hit.data;const data=await fetchCpuStats(opponent,character);cpuStatsCache.set(key,{at:Date.now(),data});return data}
+const cpuTierLabel=t=>Number(t)===0?'Opening duel':'Tier '+t;
+function cpuStatsTable(first,list,player=false){
+ // list: [{id,name,sprite,w,l}] from the player's side. The CPU tab shows CPU wins (= player losses) first; a player
+ // character's page (player=true) shows that duelist's own wins.
+ const shade=(cw,n)=>`background:hsla(${Math.round(cw/n*120)},55%,42%,${(Math.min(1,n/10)*.35+.06).toFixed(2)})`,heads=player?['Wins','Losses','Win rate']:['CPU wins','CPU losses','CPU win rate'];
+ return `<div class="character-stats-wrap"><table class="character-stats-table relic-stats-table cpu-stats-table"><thead><tr><th scope="col">${first}</th><th scope="col">Duels</th>${heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${list.map(t=>{const n=t.w+t.l,cw=player?t.w:t.l,rate=cw/n,name=esc(t.name),portrait=t.sprite?`<img loading="lazy" decoding="async" src="assets/${esc(t.sprite)}" alt="">`:'';
+  return `<tr data-name="${name}"><th scope="row">${t.open?`<button type="button" class="relic-stats-name" data-do="cpu-stats-opponent" data-opponent="${t.id}">${portrait}${name}</button>`:`<span class="cpu-stats-name">${portrait}${name}</span>`}</th><td data-v="${n}" data-n="${n}">${n}</td><td class="cs-w" data-v="${cw}" data-n="${n}">${cw}</td><td class="cs-l" data-v="${n-cw}" data-n="${n}">${n-cw}</td><td class="cs-rate" data-v="${rate}" data-n="${n}" style="${shade(cw,n)}">${Math.round(100*rate)}%</td></tr>`}).join('')}</tbody></table></div>`;
+}
+// Tier groups for tabs: Opening duel, Tier 1-4, and Tier 4's Ultimate Collector decks apart.
+function cpuGroups(tiers,open){const groups=[];for(const t of ['0','1','2','3','4']){const rows=cpuRows(tiers[t]).map(r=>({...r,open}));if(t==='4'){const uc=rows.filter(r=>content.characters[r.id].ultimate_collector);groups.push(['4','Tier 4',rows.filter(r=>!uc.includes(r))],['uc','Ultimate Collectors',uc])}else groups.push([t,cpuTierLabel(t),rows])}return groups.filter(([,,rows])=>rows.length)}
+async function renderCharacterCpu(character){
+ const c=content.characters[character];
+ shell('Stats',`${statsNavigation('characters')}<div class="scroll character-stats cpu-stats" id="character-cpu-panel"><p>Loading CPU results…</p></div>`);
+ const panel=document.querySelector('#character-cpu-panel'),head=`<div class="cpu-stats-head">${btn('Back','character-stats-back')}<img src="assets/${esc(c.sprite)}" alt=""><h2>${esc(c.name)}</h2></div>`;
+ try{const s=await cachedCpuStats(null,character);if(!panel.isConnected)return;
+  const shown=cpuGroups(s.tiers||{},false),pick=shown.find(([k])=>k===cpuStatsTier)||shown.find(([k])=>k==='1')||shown[0];if(pick)cpuStatsTier=pick[0];
+  panel.innerHTML=`${head}${statsSince(s.since)}${pick?`${cpuTierTabs(shown,pick[0],'character-cpu-tier')}${statsSearch('character-cpu','Search opponents')}<div class="stats-group">${cpuStatsTable('Opponent',pick[2],true)}</div><p class="stats-no-match" hidden>No matching opponents.</p>`:'<p>No CPU duels for this duelist yet.</p>'}`;
+  if(pick)sortableStats(panel,'character-cpu');
+ }catch(error){const reason=await explainOnlineError(error);if(panel.isConnected)panel.innerHTML=`${head}<p>${esc(reason)}</p>${btn('Retry','cpu-stats-retry')}`}
+}
+const cpuRows=group=>Object.entries(group||{}).map(([id,[w,l]])=>({id:Number(id),w:Number(w)||0,l:Number(l)||0})).filter(t=>t.w+t.l>0&&content.characters[t.id]).map(t=>({...t,name:content.characters[t.id].name,sprite:content.characters[t.id].sprite})).sort((a,b)=>b.w+b.l-(a.w+a.l)||b.l-a.l);
+// Layout C (user, 2026-11-25): the tier's opponents in a sortable, searchable list beside the picked one's record
+// against each duelist. Narrow screens show one at a time (Back returns to the list). Picking an opponent updates the
+// detail in place, so the list keeps its scroll; each opponent's record is one cached request.
+let cpuListSort='played';
+const CPU_LIST_SORTS=[['played','Most played'],['tough','Toughest'],['easy','Easiest'],['name','A–Z']];
+// Coloured by the CPU's win rate: green is easy for players, red is tough (most CPUs sit under 30%).
+const cpuRateColor=r=>`hsl(${Math.round(120*(1-Math.min(1,r*2.2)))},62%,52%)`;
+const cpuWide=()=>matchMedia('(min-width: 760px)').matches;
+// rows: player-side {w,l}; the CPU won l. Toughest/Easiest put opponents with under 10 duels last.
+function sortCpuList(rows){const n=r=>r.w+r.l,rate=r=>r.l/n(r),few=r=>n(r)<10,list=[...rows];
+ if(cpuListSort==='name')return list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(cpuListSort==='tough'||cpuListSort==='easy'){const dir=cpuListSort==='tough'?-1:1;return list.sort((a,b)=>few(a)-few(b)||dir*(rate(a)-rate(b))||n(b)-n(a))}
+ return list.sort((a,b)=>n(b)-n(a)||b.l-a.l)}
+const cpuPill=r=>`<span class="cpu-pill" style="color:${cpuRateColor(r)}">${Math.round(100*r)}%</span>`;
+async function renderCpuStats(){
+ shell('Stats',`${statsNavigation('cpu')}<div class="scroll character-stats cpu-stats" id="cpu-stats-panel"><p>Loading CPU results…</p></div>`);
+ const panel=document.querySelector('#cpu-stats-panel');
+ try{const s=await cachedCpuStats(null);if(!panel.isConnected)return;
+  // Tabs only for tiers with results; the chosen one falls back to Tier 1, then the first with results.
+  const shown=cpuGroups(s.tiers||{},true),pick=shown.find(([k])=>k===cpuStatsTier)||shown.find(([k])=>k==='1')||shown[0];
+  if(!pick){panel.innerHTML=`${statsSince(s.since)}<p>No CPU duels recorded yet.</p>`;return}
+  cpuStatsTier=pick[0];const rows=sortCpuList(pick[2]);
+  // Wide screens open the top opponent; narrow ones only an opponent the player picked.
+  const open=rows.find(r=>r.id===cpuStatsOpponent)?.id??(cpuWide()?rows[0].id:null);
+  const item=r=>`<button type="button" class="cpu-item${r.id===open?' on':''}" data-do="cpu-stats-opponent" data-opponent="${r.id}" data-name="${esc(r.name)}" aria-pressed="${r.id===open}"><img loading="lazy" decoding="async" src="assets/${esc(r.sprite)}" alt=""><b>${esc(r.name)}</b><small>${`{0} duels`.replace('{0}',(r.w+r.l).toLocaleString())}</small>${cpuPill(r.l/(r.w+r.l))}</button>`;
+  panel.innerHTML=`${statsSince(s.since)}${cpuTierTabs(shown,pick[0])}<div class="cpu-split${open!==null?' cpu-open':''}"><section class="cpu-list"><div class="cpu-list-tools">${statsSearch('cpu','Search opponents')}<div class="cpu-sorts" role="group">${CPU_LIST_SORTS.map(([k,label])=>btn(label,'cpu-stats-sort',`data-sort="${k}" aria-pressed="${k===cpuListSort}"`,k===cpuListSort?'primary':'')).join('')}</div></div><div class="cpu-items">${rows.map(item).join('')}</div><p class="stats-no-match" hidden>No matching opponents.</p></section><section class="cpu-detail" id="cpu-detail" aria-live="polite"></section></div>`;
+  const search=panel.querySelector('.stats-search'),view=statsView.cpu||={q:''},fold=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const filter=()=>{const q=fold(view.q).trim();let shown=0;for(const el of panel.querySelectorAll('.cpu-item')){el.hidden=!!q&&!fold(el.dataset.name).includes(q);shown+=!el.hidden}panel.querySelector('.stats-no-match').hidden=!!shown||!q};
+  search.addEventListener('input',()=>{view.q=search.value;filter()});filter();
+  if(open!==null)void renderCpuDetail(open);
+ }catch(error){const reason=await explainOnlineError(error);if(panel.isConnected)panel.innerHTML=`<p>${esc(reason)}</p>${btn('Retry','cpu-stats-retry')}`}
+}
+// Mark the picked opponent and fill the detail beside the list (or in its place on a narrow screen).
+function openCpuOpponent(id){const split=document.querySelector('.cpu-split');if(!split)return renderCpuStats();
+ for(const el of split.querySelectorAll('.cpu-item')){const on=Number(el.dataset.opponent)===id;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
+ split.classList.add('cpu-open');if(!cpuWide())document.querySelector('#cpu-stats-panel')?.scrollTo(0,0);void renderCpuDetail(id)}
+async function renderCpuDetail(id){
+ const target=document.querySelector('#cpu-detail'),c=content.characters[id];if(!target||!c)return;target.dataset.opponent=id;
+ const tier=cpuStatsTier==='uc'?'4':cpuStatsTier,label=cpuStatsTier==='uc'?'Ultimate Collectors':cpuTierLabel(tier),back=btn('Back','cpu-stats-back','','cpu-back');
+ target.innerHTML=`${back}<p>Loading CPU results…</p>`;
+ try{const s=await cachedCpuStats(id);if(!target.isConnected||target.dataset.opponent!==String(id))return;
+  const vs=cpuRows((s.tiers||{})[tier]),w=vs.reduce((n,r)=>n+r.w,0),l=vs.reduce((n,r)=>n+r.l,0),n=w+l,top=Math.max(.01,...vs.map(r=>r.l/(r.w+r.l)));
+  if(!n){target.innerHTML=`${back}<p>No duels against this CPU yet.</p>`;return}
+  const row=r=>{const rate=r.l/(r.w+r.l);return `<div class="cpu-vs-row" data-name="${esc(r.name)}"><span class="cpu-vs-who"><img loading="lazy" decoding="async" src="assets/${esc(r.sprite)}" alt=""><span>${esc(r.name)}</span></span><span class="cpu-vs-track"><i style="width:${Math.max(2,100*rate/top).toFixed(1)}%;background:${cpuRateColor(rate)}"></i></span><b>${Math.round(100*rate)}%</b><small>${`{0} duels`.replace('{0}',(r.w+r.l).toLocaleString())}</small></div>`};
+  target.innerHTML=`${back}<div class="cpu-detail-body"><div class="cpu-hero"><div class="cpu-hero-pic"><img src="assets/${esc(c.sprite)}" alt=""></div><h2>${esc(c.name)}</h2><strong style="color:${cpuRateColor(l/n)}">${Math.round(100*l/n)}%</strong><small><span>CPU win rate</span> · <span>${label}</span></small><div class="cpu-facts"><div><b>${n.toLocaleString()}</b><span>Duels</span></div><div><b>${l.toLocaleString()}</b><span>CPU wins</span></div><div><b>${w.toLocaleString()}</b><span>CPU losses</span></div></div></div><div class="cpu-vs"><h3>Against each duelist</h3>${vs.map(row).join('')}</div></div>`;
+ }catch(error){const reason=await explainOnlineError(error);if(target.isConnected)target.innerHTML=`${back}<p>${esc(reason)}</p>${btn('Retry','cpu-stats-retry')}`}
 }
 
 async function renderGlobalStats(){
@@ -3378,22 +3731,22 @@ function playCoinPickup(gain=1){
 
 function duelAnimationState(owner){let state=duelAnimations.get(owner);if(!state){state={pending:new Set(),nextCoinAt:0,lane:0,bossVictoryShown:false};duelAnimations.set(owner,state)}return state}
 
-function trackDuelAnimation(owner,promise){const state=duelAnimationState(owner);state.pending.add(promise);promise.finally(()=>state.pending.delete(promise));return promise}
+function trackDuelAnimation(owner,promise){const state=duelAnimationState(owner);promise=capWait(promise,12000);state.pending.add(promise);promise.finally(()=>state.pending.delete(promise));return promise}
 
 const VICTORY_HOLD=800;
 async function finishDuelAnimations(owner){
 
  // The PERFECT or overkill finisher has the screen to itself before the victory banners.
- await juice.finisherDone();
+ await capWait(juice.finisherDone(),8000);
  const animations=duelAnimationState(owner);let banner;
- if(!animations.bossVictoryShown&&snapshot?.finished?.player===0&&!isCardWin(snapshot.finished)&&(state.run?.encore_active||((state.run?.round||0)+1)%3===0)){animations.bossVictoryShown=true;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const field=document.querySelector('.field-wrap');if(field){const box=pageRect(field),flash=document.createElement('div');flash.setAttribute('aria-hidden','true');Object.assign(flash.style,{position:'fixed',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',zIndex:300,pointerEvents:'none',background:'radial-gradient(ellipse at center, #ffe28c88 0%, #ffd45b33 52%, transparent 78%)'});document.body.append(flash);const animation=flash.animate([{opacity:0},{opacity:.9,offset:.35},{opacity:0}],{duration:760,easing:'ease-out'});await animation.finished.catch(()=>{});flash.remove()}}}
+ if(!animations.bossVictoryShown&&snapshot?.finished?.player===0&&!isCardWin(snapshot.finished)&&(state.run?.encore_active||((state.run?.round||0)+1)%3===0)){animations.bossVictoryShown=true;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const field=document.querySelector('.field-wrap');if(field){const box=pageRect(field),flash=document.createElement('div');flash.setAttribute('aria-hidden','true');Object.assign(flash.style,{position:'fixed',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',zIndex:300,pointerEvents:'none',background:'radial-gradient(ellipse at center, #ffe28c88 0%, #ffd45b33 52%, transparent 78%)'});document.body.append(flash);const animation=flash.animate([{opacity:0},{opacity:.9,offset:.35},{opacity:0}],{duration:760,easing:'ease-out'});await animationSettled(animation);flash.remove()}}}
  let shown=0;
  // This runs after the last cues and again when the duel closes; the tutorial's banner plays once.
  if((animations.pending.size||lesson&&!animations.lessonBanner)&&snapshot?.finished?.player===0&&!isCardWin(snapshot.finished)&&!document.querySelector('.victory-settlement')){
 
   const field=document.querySelector('.field-wrap');
 
-  if(field){const box=pageRect(field);banner=document.createElement('div');banner.className='victory-settlement';banner.setAttribute('role','status');banner.innerHTML='<div class="victory-rays"></div><div class="victory-title"><span>DUEL WON</span><strong>VICTORY</strong>'+(lesson?'':'<small>Collecting battle rewards</small>')+'</div>';Object.assign(banner.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});document.body.append(banner);shown=performance.now();if(lesson)animations.lessonBanner=true;}
+  if(field){const box=pageRect(field);banner=document.createElement('div');banner.className='victory-settlement';banner.setAttribute('role','status');banner.innerHTML='<div class="victory-rays"></div><div class="victory-title"><span>DUEL WON</span><strong>VICTORY</strong>'+(lesson||sandbox?'':'<small>Collecting battle rewards</small>')+'</div>';Object.assign(banner.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});document.body.append(banner);shown=performance.now();if(lesson)animations.lessonBanner=true;}
 
  }
 
@@ -3403,7 +3756,7 @@ async function finishDuelAnimations(owner){
 
 async function updateCoinMilestones(silent=false){
 
- if(!engine||!snapshot||snapshot.tag?.pvp||!py||lesson)return;
+ if(!engine||!snapshot||snapshot.tag?.pvp||!py||lesson||sandbox)return;
 
  const owner=engine,run=state.run,events=owner.tagFacade?snapshot.tag.rewardEvents:owner.summary();if(!events)return;
 
@@ -3420,7 +3773,10 @@ async function updateCoinMilestones(silent=false){
 
   const seen=coinMilestones.get(owner)||new Set();coinMilestones.set(owner,seen);const animation=duelAnimationState(owner);
 
-  for(const [label,coins] of Object.entries(earned)){if(seen.has(label))continue;seen.add(label);if(silent)continue;
+  // The "+N coins" pop-ups during the duel follow Coin Reward Pop-ups and Coin & Shop Effects, like the payout window's
+  // texts (juice.rewardText); turned off they still played (player report, 2026-11-24).
+  const popups=effectOn('coins')&&effectOn('coinText');
+  for(const [label,coins] of Object.entries(earned)){if(seen.has(label))continue;seen.add(label);if(silent||!popups)continue;
 
    const now=Date.now(),wait=Math.max(0,animation.nextCoinAt-now),lane=animation.lane++%3;animation.nextCoinAt=now+wait+336;trackDuelAnimation(owner,new Promise(resolve=>setTimeout(()=>{if(engine!==owner||screen!=='duel'){resolve();return}const field=document.querySelector('.field-wrap');if(!field){resolve();return}const box=pageRect(field),el=document.createElement('div');el.className='float-coins';el.title=label;el.setAttribute('aria-label',label+': +'+coins+' coins');el.innerHTML=`<b>+${coins}</b><img src="assets/ui/coins.png" alt="coins">`;Object.assign(el.style,{left:box.left+box.width*(.38+lane*.12)+'px',top:box.top+box.height*.76+'px'});document.body.append(el);setTimeout(()=>{el.remove();resolve()},2040);playCoinPickup();},wait)));
 
@@ -3473,9 +3829,12 @@ const deviceSync=new DeviceSync(command);
 
 async function showDeviceSync(message=''){
 
- const {linked}=await deviceSync.run('status');
+ const {linked,group,last}=await deviceSync.run('status');
+ const when=last?.at?new Date(last.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+ // Link ID: two devices showing different IDs are on different links (Sir Renity, 2026-11-26).
+ const info=linked?`<p class="muted" data-no-i18n>${translateWith('Link ID {0} · Last sync {1}',esc(String(group).slice(0,4).toUpperCase()),esc(when))}${last?.error?`<br>${translateWith('Last error: {0}',esc(last.error))}`:''}</p>`:'';
 
- dialog('Link devices',`<p>Sync unlocked characters, completed achievements, card sleeves, challenge levels and secret unlocks. Runs, cards, Ultimate Collector duelists and device statistics stay on this device.</p>${message}<p>${linked?'This device is linked. Unlocks sync automatically while online in menus.':'Generate a code here, then enter it on your other device.'}</p>${btn('Generate code','device-sync-create')}${linked?btn('Sync now','device-sync-now')+btn('Disconnect this device','device-sync-unlink'):`<label>Code from your other device <input id="device-link-code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>${btn('Link Devices','device-sync-join')}`}`);
+ dialog('Link devices',`<p>Sync unlocked characters, completed achievements, card sleeves, challenge levels and secret unlocks. Runs, cards, Ultimate Collector duelists and device statistics stay on this device.</p>${message}<p>${linked?'This device is linked. Unlocks sync automatically while online in menus.':'Generate a code here, then enter it on your other device.'}</p>${info}${btn('Generate code','device-sync-create')}${linked?btn('Sync now','device-sync-now')+btn('Disconnect this device','device-sync-unlink'):''}<label>${linked?"Or join another device's link with its code":'Code from your other device'} <input id="device-link-code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>${btn('Link Devices','device-sync-join')}`);
 
 }
 
@@ -3511,6 +3870,23 @@ const CLOUD_ASKED='ygo-cloud-save-asked';let cloudRestore=null;
 function showCloudCode(intro){const code=deviceBackup.status().code;if(code)dialog('Cloud save code',cloudCodeMarkup(code,intro,btn,esc))}
 // Firefox notice (user, 2026-11-13): every time the game opens in Firefox, explain that Compatibility Mode is on there
 // because effects flickered a lot otherwise, and suggest another browser. Shown after any startup dialog closes.
+// Sound effects this device could not decode (boot step 6 goes on without them, 2026-11-24). Shown once per device and
+// again only if it still happens after an update. The Linux app's WebKitGTK decodes audio through GStreamer: its
+// "good" plugins play the WAV and MP3 effects, libav the music.
+function soundNotice(check){
+ // The music is AAC (.m4a). The Linux app's GStreamer plays it only with libav, which Debian and Ubuntu leave out, so a
+ // player had sound effects but no music and no hint why (2026-11-24). canPlayType asks the media engine itself.
+ const linux=window.ShadowDesktop?.platform==='linux';
+ let noMusic=false;if(linux)try{noMusic=!document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"')}catch{}
+ if(!check?.undecodable&&!noMusic)return;
+ const key='ygo-sound-notice',seen=(()=>{try{return localStorage.getItem(key)}catch{return null}})();if(seen===replayVersion)return;
+ if(modal.open){modal.addEventListener('close',()=>setTimeout(()=>soundNotice(check),300),{once:true});return}
+ try{localStorage.setItem(key,replayVersion)}catch{}
+ const effects=!!check?.undecodable;
+ dialog(effects?'Sound effects are off':'Music is off',`<p>${esc(effects?'This device could not play the game\'s sound effects, so the game runs without them.':'This device cannot play the game\'s music, so the game runs without it.')}</p>${linux
+  ?`<p>${esc('The Linux app plays sound through GStreamer. Install its "good" plugins and libav with your package manager, then restart the game:')}</p><pre class="sound-help">Ubuntu, Debian, Mint: gstreamer1.0-plugins-good gstreamer1.0-libav\nFedora: gstreamer1-plugins-good gstreamer1-plugin-libav\nArch, Manjaro: gst-plugins-good gst-libav\nopenSUSE: gstreamer-plugins-good gstreamer-plugins-libav</pre>`
+  :`<p>${esc('Updating your browser, or trying another one, usually fixes this.')}</p>`}`);
+}
 function firefoxNotice(){
  if(window.ShadowNative||!compatibilityBrowser())return;
  if(modal.open){modal.addEventListener('close',()=>setTimeout(firefoxNotice,300),{once:true});return}
@@ -3523,11 +3899,11 @@ function cloudStartup(newDevice){
  if(newDevice&&localStorage.getItem('ygo-cloud-saves-enabled')===null&&!localStorage.getItem(CLOUD_ASKED)){localStorage.setItem(CLOUD_ASKED,'true');dialog('Cloud save',cloudFirstBootMarkup(btn))}
 }
 
-document.addEventListener('change',async event=>{
-
- if(event.target.id!=='device-recovery-file')return;
-
- try{const file=event.target.files[0];if(!file)return;if(file.size>16*1024*1024)throw Error('Recovery file is too large.');let recovery;try{recovery=recoveryFromFile(JSON.parse(await file.text()))}catch(error){throw error instanceof SyntaxError?Error('Choose a save file exported from the game.'):error}validateRecovery(recovery);
+// One importer for every "import a save file" button (survey, 2026-11-25: Settings › Devices & App failed while the web
+// panel's Import save backup in About and Tutorial worked). The web panel (tools/pwa/pwa.js) calls it once the game runs
+// and keeps its own copy only for a game that failed to start.
+async function importSaveFile(file){
+ try{if(!file)return;if(file.size>20*1024*1024)throw Error('Recovery file is too large.');let recovery;try{recovery=recoveryFromFile(JSON.parse(await file.text()))}catch(error){throw error instanceof SyntaxError?Error('Choose a save file exported from the game.'):error}validateRecovery(recovery);
 
  if(!confirm('Import this save? This replaces current runs, progress and Ultimate Collectors.'))return;
 
@@ -3537,8 +3913,12 @@ document.addEventListener('change',async event=>{
 
  location.reload();
 
- }catch(error){deviceBackup.resume();dialog('Save recovery',`<p>${esc(error.message)}</p>`)}finally{event.target.value=''}
-
+ }catch(error){deviceBackup.resume();dialog('Save recovery',`<p>${esc(error.message)}</p>`)}
+}
+window.ygoImportSaveFile=importSaveFile;
+document.addEventListener('change',async event=>{
+ if(event.target.id!=='device-recovery-file')return;
+ try{await importSaveFile(event.target.files[0])}finally{event.target.value=''}
 });
 
 
@@ -3550,6 +3930,8 @@ window.addEventListener('resize',()=>tagUI?.drawTurnTimer?.());
 // Hover previews share the same facts as Inspect, including per-copy stat changes.
 
 installHandHover(app);
+// Opens the card window for a card tile (controller X, the Inspect hotkey).
+function inspectElement(el){const id=Number(el.dataset.inspect||el.dataset.preview||el.dataset.code||el.dataset.id);if(!id||!card(id))return false;if(screen==='duel')setPreview(id,el);noteCardNavSource(el);inspect(id);return true}
 // Controller buttons replay existing inputs; these hooks cover what has no pointer equivalent.
 const padUsable=el=>!!el&&!el.disabled&&el.checkVisibility();
 // Y in the deck editor hides or shows the controller's hover details (this session only).
@@ -3610,7 +3992,7 @@ installGamepad({
   if(screen==='cpu'&&cpuViewer){cpuViewer.back();return true}
   if(['characters','collection','stats','achievements'].includes(screen)){go('title');return true}
   return false},
- inspect:el=>{const id=Number(el.dataset.inspect||el.dataset.preview||el.dataset.code||el.dataset.id);if(!id||!card(id))return false;if(screen==='duel')setPreview(id,el);noteCardNavSource(el);inspect(id);return true},
+ inspect:el=>inspectElement(el),
  back:d=>{if(d===modal||d.classList.contains('replay-upload-reminder')){const at=window.padBackAt;window.padBackAt=0;try{window.androidBack()}finally{window.padBackAt=at}return}if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()},
 });
 
@@ -3622,7 +4004,7 @@ installMouseDetails(app,el=>{
 
  const packDetails=pid=>{const p=packInfo(pid);return p?.randomized?`<h3>${esc(p.name)}</h3><p>${esc(RANDOM_PACK_TEXT)}</p>`:p?`<h3>${esc(p.name)}</h3><p>${boosterDescriptionHtml(p)}</p>`:null;};
 
- if(el.closest('.duel')&&(el.dataset.relic||el.dataset.enemyRelic)){const key=el.dataset.relic||el.dataset.enemyRelic,a=content.artifacts[key];if(!a)return null;const enemy=!!el.dataset.enemyRelic;return `<h3>${enemy?'Opponent relic: ':''}${esc(a[0])}</h3>${!enemy&&relicNegated()?'<p>Negated this duel.</p>':''}<p>${esc(a[2])}</p>`;}
+ if(el.closest('.duel')&&(el.dataset.relic||el.dataset.enemyRelic)){const key=el.dataset.relic||el.dataset.enemyRelic,a=content.artifacts[key];if(!a)return null;const enemy=!!el.dataset.enemyRelic;return `<h3>${enemy?'Opponent relic: ':''}${esc(a[0])}</h3>${!enemy&&relicNegated(key)?'<p>Negated this duel.</p>':''}<p>${esc(a[2])}</p>`;}
 
  if(el.dataset.curse){const key=el.dataset.curse;return content.curses[key]?`<h3>${esc(content.curses[key][0])}</h3><p>${esc(curseDescription(content,key,run?.challenge_level||0))}</p>`:null;}
 

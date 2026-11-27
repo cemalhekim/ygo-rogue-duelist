@@ -4,6 +4,7 @@ import {validEmote,showDuelEmote,clearDuelEmotes} from './duel-emotes.js';
 import {storeReplay,saveRecording,captureBehaviour,uploadBehaviour,sendUnsentFlags} from './replays.js';
 import {TagPeer} from './tag-peer.js';
 import {TagDuel} from './tag-duel.js';
+import {M} from './duel.js';
 import {replayVersion} from './replay-version.js';
 import {isDuelAdmin,isRunAdmin,showAdminText} from './room-admin.js';
 const encode=value=>JSON.parse(JSON.stringify(value,(_,v)=>typeof v==='bigint'?{__bigint:String(v)}:v));
@@ -37,8 +38,8 @@ export function mismatchMessage(partnerBuild,ownBuild=replayVersion){
 // Both clients run the duel from one shared response log. Only the seat the engine is waiting for can extend it, so
 // a player's own answer applies at once and travels behind them. The host keeps the journal and answers for the CPU.
 export class TagSession {
- constructor({endpoint,sleeve=null,character,variant=0,profile,level=0,content,backend,onView=()=>{},onDuel=()=>{},onStatus=()=>{},onPacks=()=>{},onAbandoned=()=>{},duelFactory=null,randomCards=null}){
-  this.sleeve=sleeve;this.partnerSleeve=null;Object.assign(this,{character,variant,profile,level,content,backend,onView,onDuel,onStatus,onPacks,onAbandoned,duelFactory,randomCards});
+ constructor({endpoint,sleeve=null,character,variant=0,profile,level=0,easy=false,content,backend,onView=()=>{},onDuel=()=>{},onStatus=()=>{},onPacks=()=>{},onAbandoned=()=>{},duelFactory=null,randomCards=null}){
+  this.sleeve=sleeve;this.partnerSleeve=null;Object.assign(this,{character,variant,profile,level,easy,content,backend,onView,onDuel,onStatus,onPacks,onAbandoned,duelFactory,randomCards});
   this.packEvents=new Set();this.pending=new Map();this.queue=Promise.resolve();this.connected=false;this.active=false;this.aiTimer=null;this.log=[];this.presented=Promise.resolve();this.greeted=false;this.resyncs=0;
   this.contentHash=contentHash(content);
   this.peer=new TagPeer(endpoint,{onState:(s,detail)=>this.status(s,detail),onMessage:m=>this.enqueue(()=>this.receive(decode(m)))});
@@ -108,10 +109,10 @@ export class TagSession {
    try{
    if(this.seat===0){
     // Lobby seats are replaceable. Never reuse the departed guest's loadout.
-    if(this.active&&this.view?.phase==='lobby')await this.backend('tag-create',{code:this.code,characters:[this.character,message.character],variants:[this.variant,message.variant||0],profiles:[this.profile,message.profile],level:this.level,lobby:true});
+    if(this.active&&this.view?.phase==='lobby')await this.backend('tag-create',{code:this.code,characters:[this.character,message.character],variants:[this.variant,message.variant||0],profiles:[this.profile,message.profile],level:this.level,easy:!!this.easy,lobby:true});
     if(!this.active){
      const restored=this.peer.resumed?await this.backend('tag-restore',{code:this.code,optional:!this.peer.started}):null;
-     if(!restored)await this.backend('tag-create',{code:this.code,characters:[this.character,message.character],variants:[this.variant,message.variant||0],profiles:[this.profile,message.profile],level:this.level,lobby:true});
+     if(!restored)await this.backend('tag-create',{code:this.code,characters:[this.character,message.character],variants:[this.variant,message.variant||0],profiles:[this.profile,message.profile],level:this.level,easy:!!this.easy,lobby:true});
      if(!this.peer.started){await this.peer.request('started');this.peer.started=true}
      this.active=true;
     }
@@ -314,7 +315,8 @@ export class TagSession {
   this.aiTimer=setTimeout(()=>paced.then(()=>{if(ticket===this.aiTicket)return this.enqueue(async()=>{
    if(ticket!==this.aiTicket||this.engine!==owner||owner.pending?.player!==1)return;
    const before={turn:owner.turn,phase:owner.phase},response=owner.auto();owner.respond(response);await this.commit({seat:null,response:encode(response)},before);
-  })}),this.engine.inDamageStep?40:120);
+  // The host's CPU Action Delay setting (mobile.js) slows the CPU's actions, not its chain-window passes.
+  })}),(this.engine.inDamageStep?40:120)+(this.engine.pending?.type===M.SELECT_CHAIN?0:(globalThis.shadowCpuDelay?.()||0)));
  }
  // Room tool actions (room-admin.js, tools/room-admin) arrive from the hub on both devices. Each shows text and emotes
  // itself; the host alone changes the duel (one shared log entry, so the guest applies it at the same step) or the run
