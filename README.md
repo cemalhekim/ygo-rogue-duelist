@@ -2,6 +2,19 @@
 
 A single-player roguelike deckbuilder built on Yu-Gi-Oh! duels: pick a duelist, draft from era-accurate booster packs, collect relics and fight through a campaign of CPU opponents.
 
+## Handheld edition (this fork)
+
+This fork adds a controller-only client for Windows handhelds such as the ROG Ally: the whole interface is rewritten in Godot 4 for a gamepad on a 1920x1080 stage, with a pixel-art look. The game itself (duel engine, CPU, campaign rules) is the original, unchanged, behind a small translation layer. Build and install notes: [handheld/README.md](handheld/README.md); controls: [docs/HANDHELD-CONTROLS.md](docs/HANDHELD-CONTROLS.md).
+
+| | |
+|---|---|
+| ![Title](docs/handheld/title.png) | ![Character select](docs/handheld/character-select.png) |
+| ![Pack opening](docs/handheld/pack-opening.png) | ![Deck editor](docs/handheld/deck-editor.png) |
+| ![Run map](docs/handheld/run-map.png) | ![Duel](docs/handheld/duel.png) |
+| ![Direct attack](docs/handheld/duel-attack.png) | ![Shop](docs/handheld/shop.png) |
+
+## Original game
+
 - **Webapp:** [itch.io](https://thronior.itch.io/ygo-rogue). It also runs in desktop browsers.
 - **Android:** install `YGO-Rogue-Android.apk` from the latest [GitHub release](https://github.com/Thronior/ygo-rogue-duelist/releases) on Android 10 or newer. See [android/README.md](android/README.md) for controls and save behavior.
 
