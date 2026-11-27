@@ -23,6 +23,9 @@ The controls follow `docs/HANDHELD-CONTROLS.md`. Saves go to `YGO_SAVES`, or by 
 cd handheld/godot && godot --path . --windowed --resolution 1280x720
 ```
 
+A fresh clone first needs the generated game data (`android/web/content.json`, `build.json`, `assets/`; not in git):
+`uv run --with pillow python tools/build_android.py --sync-only`. Run it again after pulling a new game version.
+
 Node and Python 3 must be on PATH. `YGO_REPO`, `YGO_NODE`, `YGO_PYTHON` and `YGO_SAVES` override what the client uses.
 
 ## Windows build (ROG Ally)

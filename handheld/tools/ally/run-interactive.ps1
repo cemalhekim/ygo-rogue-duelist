@@ -1,7 +1,7 @@
 # Runs a PowerShell script on the user's desktop (the interactive session): programs started over SSH land in session 0
 # and are invisible. A one-off scheduled task with an Interactive principal runs the script, then it is unregistered.
-#   run-interactive.ps1 -Script <path.ps1> [-Arguments '<args>'] [-TimeoutSec 120] [-User Cemal]
-param([Parameter(Mandatory)][string]$Script, [string]$Arguments = '', [int]$TimeoutSec = 120, [string]$User = 'Cemal')
+#   run-interactive.ps1 -Script <path.ps1> [-Arguments '<args>'] [-TimeoutSec 120] [-User <name>]
+param([Parameter(Mandatory)][string]$Script, [string]$Arguments = '', [int]$TimeoutSec = 120, [string]$User = $env:USERNAME)
 $ErrorActionPreference = 'Stop'
 $name = 'YGO-Handheld-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 # conhost --headless: no console window (Windows 11 would open Windows Terminal for powershell.exe, even when hidden).

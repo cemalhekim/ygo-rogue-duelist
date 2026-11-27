@@ -6,6 +6,14 @@ A single-player roguelike deckbuilder built on Yu-Gi-Oh! duels: pick a duelist, 
 
 This fork adds a controller-only client for Windows handhelds such as the ROG Ally: the whole interface is rewritten in Godot 4 for a gamepad on a 1920x1080 stage, with a pixel-art look. The game itself (duel engine, CPU, campaign rules) is the original, unchanged, behind a small translation layer. Build and install notes: [handheld/README.md](handheld/README.md); controls: [docs/HANDHELD-CONTROLS.md](docs/HANDHELD-CONTROLS.md).
 
+### Install (Windows, x64)
+
+1. Download `YGO-Rogue-Duelist-Handheld-<version>-win64.zip` from this fork's [releases](https://github.com/cemalhekim/ygo-rogue-duelist/releases/latest).
+2. Unzip it into a folder you can write to, for example `C:\Games` (not `C:\Program Files`).
+3. Run `YGO Handheld.exe`. Nothing else has to be installed: Node.js and Python travel in the folder.
+
+The build is unsigned, so Windows SmartScreen asks once ("More info" > "Run anyway"). A controller is required. On a ROG Ally add the exe to Armoury Crate's Game Library, or set Command Center > Control Mode to Gamepad; otherwise the pad acts as mouse and keyboard. Saves live in `%APPDATA%\Godot\app_userdata\YGO Rogue Duelist Handheld` and survive updates: to update, replace the folder with the new zip's.
+
 | | |
 |---|---|
 | ![Title](docs/handheld/title.png) | ![Character select](docs/handheld/character-select.png) |
