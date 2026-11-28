@@ -131,6 +131,8 @@ static func device(key: String, fallback: Variant) -> Variant:
 static func set_device(key: String, v: Variant) -> void:
 	device(key, null)
 	_device[key] = v
+	if key == Hotkeys.DEVICE_KEY:
+		Hotkeys.invalidate()
 	# Written beside the file, then moved over it: a crash mid-write never leaves a cut file.
 	var tmp := _device_path() + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)

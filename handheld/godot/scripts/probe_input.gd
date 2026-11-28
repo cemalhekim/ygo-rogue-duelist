@@ -5,11 +5,12 @@ class_name ProbeInput
 ##   click:x,y            moves there, left press and release      rclick:x,y   the same with the right button
 ##   mousedown:x,y        moves there and holds the left button    mouseup:x,y  moves there and lets go
 ##   drag:x1,y1>x2,y2     press at the first point, eight motion steps over 0.16 s, release at the second
-##   wheel:up|down        one wheel notch at the pointer
+##   wheel:up|down[,f]    one wheel event at the pointer: a notch (factor 1), or factor f (a trackpad step, 0.25)
 ##   key:<name>           a key press and release by its web key name: p, q, Escape, Enter, Backspace, Space, ArrowLeft,
 ##                        F2, 1, … (key:ctrl+p holds Ctrl)
 ##   mode:pad|desk        sets the input mode at once
-##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip)
+##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip; the table is
+##                        hotkeys.js without title.prev / title.next / card.prev / card.next)
 
 const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "mode:", "hotkeys:"]
 const KEYS := {
@@ -50,9 +51,11 @@ static func run(step: String, tree: SceneTree) -> void:
 			_move(a.lerp(z, (i + 1) / 8.0))
 		_button(MOUSE_BUTTON_LEFT, false)
 	elif step.begins_with("wheel:"):
-		var w := MOUSE_BUTTON_WHEEL_UP if arg == "up" else MOUSE_BUTTON_WHEEL_DOWN
-		_button(w, true)
-		_button(w, false)
+		var parts := arg.split(",")
+		var w := MOUSE_BUTTON_WHEEL_UP if parts[0] == "up" else MOUSE_BUTTON_WHEEL_DOWN
+		var f := float(parts[1]) if parts.size() > 1 else 1.0
+		_button(w, true, f)
+		_button(w, false, f)
 	elif step.begins_with("key:"):
 		_key(arg, true)
 		_key(arg, false)
@@ -72,8 +75,9 @@ static func _move(to: Vector2) -> void:
 	m.relative = to - Pointer.pos
 	Pad.handle_real(m)
 
-static func _button(index: MouseButton, down: bool) -> void:
+static func _button(index: MouseButton, down: bool, factor: float = 1.0) -> void:
 	var e := InputEventMouseButton.new()
+	e.factor = factor
 	e.button_index = index
 	e.pressed = down
 	e.position = Pointer.pos
@@ -100,7 +104,10 @@ static func _key(name: String, down: bool) -> void:
 ## The keymap's rules, checked against the web's own behaviour.
 static func _check() -> void:
 	var map := Hotkeys.resolve(null)
-	print("probe: hotkeys %d actions, default conflicts %s" % [map.size(), Hotkeys.conflicts(map)])
+	var web := 29  # hotkeys.js ACTIONS (choice-1..5 expanded)
+	var dropped := ["title.prev", "title.next", "card.prev", "card.next"]
+	print("probe: hotkeys %d actions (hotkeys.js %d minus %s: %s), default conflicts %s" % [map.size(), web, dropped,
+			"ok" if map.size() == web - dropped.size() and dropped.all(func(id): return not map.has(id)) else "MISMATCH", Hotkeys.conflicts(map)])
 	var r := Hotkeys.bind(map, "tab.next", 0, "q")
 	print("probe: hotkeys bind tab.next=q -> tab.next %s tab.prev %s swapped %s error '%s'" % [r.map["tab.next"], r.map["tab.prev"], r.swapped, r.error])
 	print("probe: hotkeys bind back slot 0 -> error '%s'; bind settings=Tab -> error '%s'" % [Hotkeys.bind(map, "back", 0, "x").error, Hotkeys.bind(map, "settings", 0, "Tab").error])

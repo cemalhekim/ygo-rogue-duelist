@@ -7,6 +7,10 @@ class_name Hotkeys
 ## "ArrowLeft", "Enter", "Escape", "Backspace", "F2", … Ctrl / Alt / Meta presses are never hotkeys.
 ## Scopes: "any" meets every scope; "card" is the open card window, "dialog" any other open window, "menu" every other
 ## screen; "title", "duel", "shop", "draft", "routes" are those screens. A layer names its scope with hotkey_scope().
+##
+## Handheld difference from hotkeys.js: the web's title.prev / title.next (arrow keys on the main menu) and card.prev /
+## card.next (arrow keys in the card window) are left out. Arrow keys always take the D-pad path here (Pad), which already
+## turns the title carousel and steps a card window, so those four actions could never fire.
 
 const SLOTS := 2
 const GROUPS := ["General", "Duel", "Choices", "Shop and deck", "Menus"]
@@ -38,10 +42,6 @@ const ACTIONS := [
 	{"id": "deck.search", "group": "Shop and deck", "label": "Search cards", "keys": ["f"], "scopes": ["draft", "menu"]},
 	{"id": "tab.prev", "group": "Menus", "label": "Previous tab", "keys": ["q"], "scopes": ["draft", "menu", "dialog"]},
 	{"id": "tab.next", "group": "Menus", "label": "Next tab", "keys": ["e"], "scopes": ["draft", "menu", "dialog"]},
-	{"id": "title.prev", "group": "Menus", "label": "Main menu: previous", "keys": ["ArrowLeft", "ArrowUp"], "scopes": ["title"]},
-	{"id": "title.next", "group": "Menus", "label": "Main menu: next", "keys": ["ArrowRight", "ArrowDown"], "scopes": ["title"]},
-	{"id": "card.prev", "group": "Menus", "label": "Card window: previous card", "keys": ["ArrowLeft"], "scopes": ["card"]},
-	{"id": "card.next", "group": "Menus", "label": "Card window: next card", "keys": ["ArrowRight"], "scopes": ["card"]},
 ]
 ## Hints under a label (web HINTS).
 const HINTS := {
@@ -200,17 +200,19 @@ static func reset(map: Dictionary, id: String) -> Dictionary:
 	next[id] = resolve(null)[id]
 	return next
 
-## The live keymap from the device settings (resolved again only when the saved overrides change).
-static var _cached_from := "<none>"
+## The live keymap from the device settings, resolved once and again only after the saved overrides change
+## (GameSettings.set_device of DEVICE_KEY calls invalidate()).
 static var _cached := {}
+static var _dirty := true
 
 static func current() -> Dictionary:
-	var saved = GameSettings.device(DEVICE_KEY, null)
-	var tag := JSON.stringify(saved)
-	if tag != _cached_from:
-		_cached_from = tag
-		_cached = resolve(saved)
+	if _dirty:
+		_dirty = false
+		_cached = resolve(GameSettings.device(DEVICE_KEY, null))
 	return _cached
+
+static func invalidate() -> void:
+	_dirty = true
 
 ## Saves a full keymap as overrides in the device settings.
 static func save(map: Dictionary) -> void:

@@ -69,16 +69,32 @@ static func word(ci: CanvasItem, text: String, c: Vector2, color: Color) -> void
 	_word(ci, text, c, color)
 
 static func _word(ci: CanvasItem, word: String, c: Vector2, color: Color) -> void:
-	var w := word.length() * 4 - 1
+	var w := word_blocks(word)
 	var x0 := PixelDraw.snap(c.x - w * P / 2.0)
 	var y0 := PixelDraw.snap(c.y - 2.5 * P)
+	var x := 0
 	for i in word.length():
-		var rows: Array = LETTERS.get(word[i], LETTERS["?"])
+		var cols := _cols(word[i])
+		var rows: Array = WIDE.get(word[i], LETTERS.get(word[i], LETTERS["?"]))
 		for row in rows.size():
 			var bits: int = rows[row]
-			for col in 3:
-				if bits & (4 >> col):
-					ci.draw_rect(Rect2(x0 + (i * 4 + col) * P, y0 + row * P, P, P), color)
+			for col in cols:
+				if bits & ((1 << (cols - 1)) >> col):
+					ci.draw_rect(Rect2(x0 + (x + col) * P, y0 + row * P, P, P), color)
+		x += cols + 1
+
+## The width of `word` in blocks (letters three blocks wide, WIDE ones four, one block apart).
+static func word_blocks(word: String) -> int:
+	var w := -1
+	for ch in word:
+		w += _cols(ch) + 1
+	return maxi(w, 0)
+
+static func _cols(ch: String) -> int:
+	return 4 if WIDE.has(ch) else 3
+
+## Letters a 3x5 block cannot draw unmistakably, four blocks wide (Q: an O with a diagonal tail).
+const WIDE := {"Q": [6, 9, 9, 10, 5]}
 
 ## Small pixel icons (rows of a bitmap, "#" = block): stars, the No cross, locks, arrows, a check, a heart.
 const ICONS := {

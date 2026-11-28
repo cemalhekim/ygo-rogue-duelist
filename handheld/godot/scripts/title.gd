@@ -5,7 +5,7 @@ extends Control
 ## unlocked), on a fixed 1920x1080 stage. Left/right turns the carousel (wrapping), A opens the front card, Up reaches the
 ## Close button, B asks "Quit game?" (a handheld has no window close button).
 ## Desk mode: a click on a side card turns it to the front, a click on the front card opens it, the pointer on a side
-## card lifts it; hotkeys title.prev / title.next turn the carousel, settings opens Settings.
+## card lifts it; the arrow keys turn the carousel (D-pad path), the settings hotkey opens Settings.
 
 const MENU := [
 	["Online", 14731897, "spell", "Tag Duels · Draft Duels · Ultimate Collector", "online"],
@@ -178,10 +178,6 @@ func hotkey(action: String) -> bool:
 	if cards.is_empty():
 		return false
 	match action:
-		"title.prev", "title.next":
-			on_close = false
-			pad_dir(Vector2i(-1 if action == "title.prev" else 1, 0))
-			return true
 		"settings":
 			Sfx.play("open")
 			open.emit("settings")

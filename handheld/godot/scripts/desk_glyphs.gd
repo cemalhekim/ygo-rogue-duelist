@@ -57,7 +57,7 @@ static func width(token: String, h: float) -> float:
 	if Hotkeys.ARROWS.has(key):
 		return cap
 	var label := Hotkeys.key_label(key).to_upper()
-	return maxf(cap, (label.length() * 4 - 1 + 6) * P)
+	return maxf(cap, (PixelGlyphs.word_blocks(label) + 6) * P)
 
 ## Draws the prompt left-aligned in `rect`, centred on its height.
 static func draw(ci: CanvasItem, token: String, rect: Rect2) -> void:

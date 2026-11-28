@@ -12,19 +12,37 @@ extends Node
 ##   pointer_click(id, button: MouseButton) -> bool   LEFT / RIGHT / WHEEL_UP / WHEEL_DOWN on a target, for what the
 ##                                   generic mapping cannot express (tabs, a choice cell, a slider step); true = done
 ##   pointer_drag(id, phase: String, pos: Vector2) -> bool   phase "start" (left press on the target; true = a drag
-##                                   begins and the click mapping is skipped), "move", "end" (stage coordinates)
+##                                   begins and the click mapping is skipped), "move", "end" (stage coordinates).
+##                                   After a true "start" the layer gets exactly one "end": on the release, on a pad
+##                                   input (mode back to pad), or as soon as it is no longer the top layer (a dialog
+##                                   opened over it) — then while it still exists, possibly busy or closing; "move"
+##                                   only comes while it is the top layer. The return value of "move" / "end" is unused.
 ##   pointer_pages() -> bool         true while the wheel pages the layer (wheel up = LT, down = RT)
 ##   panel_rect() -> Rect2           (Modal) the window's panel: a left click outside it is B
 ## Generic mapping: hover = pointer_focus on a change of target; left click = pointer_focus, then Pad.press("a");
 ## right click on an "inspect" target = pointer_focus, then "x", anywhere else "b"; wheel = "lt" / "rt" where the layer
-## pages. Pad.locked() blocks the mouse too. Layers read `Pointer.pos` (stage coordinates) for positions inside a target.
+## pages (one step per notch or whole trackpad step, at most one per 150 ms). Pad.locked() blocks the mouse too.
+## Hover is evaluated on motion and again, without motion, after a click and after Pad.lock() (layers call it when they
+## open or close), so a resting pointer focuses what now lies under it. Layers read `Pointer.pos` (stage coordinates) for positions inside a target.
 
-## Mouse movement (stage px) that selects desk mode from pad mode.
+## Mouse movement (stage px) that selects desk mode from pad mode, within one movement (motion events no more than
+## MOVE_GAP_MS apart: small nudges minutes apart never add up).
 const THRESHOLD := 4.0
+const MOVE_GAP_MS := 300
+## The wheel: factor (one notch = 1.0; a trackpad gesture sends fractions) adds up to whole steps, at most one step
+## per WHEEL_GAP_MS (a smooth-scroll gesture does not page several times at once).
+const WHEEL_GAP_MS := 150
+const WHEEL_IDLE_MS := 400
 
 ## The pointer's position on the stage.
 var pos := Vector2(960, 540)
 var _drift := 0.0
+var _last_motion := 0
+var _wheel := 0.0
+var _wheel_ready_at := 0
+var _wheel_last := 0
+## Hover is evaluated again on the next frame that Pad is not locked (after a click, a layer opening or closing).
+var _recheck := false
 var _hover_layer: Node = null
 var _hover_id: Variant = null
 ## A drag in progress: [layer, id], empty for none.
@@ -44,6 +62,22 @@ func _on_mode(mode: String) -> void:
 		_end_drag()
 	_cursor.refresh()
 
+## What lies under a resting pointer may have changed (a click acted, a layer opened or closed; Pad.lock() calls this):
+## hover is evaluated again once Pad is unlocked, in desk mode only.
+func request_hover() -> void:
+	_recheck = true
+
+func _process(_dt: float) -> void:
+	if not _recheck or Pad.locked():
+		return
+	_recheck = false
+	if not Pad.desk():
+		return
+	if not _drag.is_empty() and not (is_instance_valid(_drag[0]) and _drag[0] == Pad.top_layer()):
+		_end_drag()
+	if _drag.is_empty():
+		_hover()
+
 ## The target the pointer rests on in `layer` (null when none, or in pad mode).
 func hovered(layer: Node) -> Variant:
 	return _hover_id if Pad.desk() and layer != null and layer == _hover_layer else null
@@ -52,6 +86,10 @@ func handle(event: InputEventMouse) -> void:
 	pos = event.position
 	_cursor.refresh()
 	if event is InputEventMouseMotion:
+		var now := Time.get_ticks_msec()
+		if now - _last_motion > MOVE_GAP_MS:
+			_drift = 0.0
+		_last_motion = now
 		if not Pad.desk():
 			_drift += event.relative.length()
 			if _drift <= THRESHOLD:
@@ -61,7 +99,7 @@ func handle(event: InputEventMouse) -> void:
 			if is_instance_valid(_drag[0]) and _drag[0] == Pad.top_layer():
 				_drag[0].pointer_drag(_drag[1], "move", pos)
 			else:
-				_drag = []
+				_end_drag()
 			return
 		if not Pad.locked():
 			_hover()
@@ -79,7 +117,13 @@ func handle(event: InputEventMouse) -> void:
 	var layer := Pad.top_layer()
 	if layer == null:
 		return
-	var hit := _hit(layer)
+	if b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not _wheel_step(b):
+		return
+	_click(b, layer, _hit(layer))
+	if _drag.is_empty():
+		request_hover()
+
+func _click(b: InputEventMouseButton, layer: Node, hit: Dictionary) -> void:
 	match b.button_index:
 		MOUSE_BUTTON_LEFT:
 			if not hit.is_empty():
@@ -105,6 +149,24 @@ func handle(event: InputEventMouse) -> void:
 				return
 			if layer.has_method("pointer_pages") and layer.pointer_pages():
 				Pad.press("lt" if b.button_index == MOUSE_BUTTON_WHEEL_UP else "rt")
+
+## One wheel event: true when it completes a step (see WHEEL_GAP_MS).
+## Events inside the gap after a step are dropped (not saved up), and fractions left over from a gesture that ended
+## (WHEEL_IDLE_MS without wheel events) are forgotten, so one burst never turns into a step later.
+func _wheel_step(b: InputEventMouseButton) -> bool:
+	var now := Time.get_ticks_msec()
+	var dir := 1.0 if b.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0
+	if _wheel * dir < 0.0 or now - _wheel_last > WHEEL_IDLE_MS:
+		_wheel = 0.0
+	_wheel_last = now
+	if now < _wheel_ready_at:
+		return false
+	_wheel += dir * (b.factor if b.factor > 0.0 else 1.0)
+	if absf(_wheel) < 1.0:
+		return false
+	_wheel = 0.0
+	_wheel_ready_at = now + WHEEL_GAP_MS
+	return true
 
 ## Hover: a change of target moves the layer's focus there; leaving every target changes nothing.
 func _hover() -> void:
@@ -142,6 +204,7 @@ func _hit(layer: Node) -> Dictionary:
 			return t
 	return {}
 
+## Ends a drag: "end" goes to the layer that started it while it still exists, even when it is no longer on top.
 func _end_drag() -> void:
 	if _drag.is_empty():
 		return
@@ -149,3 +212,6 @@ func _end_drag() -> void:
 	_drag = []
 	if is_instance_valid(d[0]):
 		d[0].pointer_drag(d[1], "end", pos)
+		if OS.has_environment("YGO_PROBE"):
+			print("pointer: drag end sent to ", d[0].get_script().get_global_name(), " (top layer: ", d[0] == Pad.top_layer(), ")")
+	request_hover()

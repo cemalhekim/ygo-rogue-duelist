@@ -126,6 +126,8 @@ static func _dialog_of(n: Node) -> Node:
 
 func lock(ms: int = 100) -> void:
 	_locked_until = Time.get_ticks_msec() + ms
+	# A layer opened or closed: what lies under a resting mouse pointer changed.
+	Pointer.request_hover()
 
 func locked() -> bool:
 	return Time.get_ticks_msec() < _locked_until

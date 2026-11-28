@@ -47,8 +47,8 @@ func _place() -> void:
 	var r := box()
 	_button.position = Vector2(r.get_center().x - BUTTON_SIZE.x / 2.0, r.end.y - BUTTON_SIZE.y - 22)
 	_button.visible = _shown.value > 0.01
-	# Lit while the cursor is on it (it is no focus target of the pad).
-	_button.focused = Pad.desk() and showing() and button_rect().has_point(Pointer.pos)
+	# Lit teal while the cursor is on it: no gold frame, which stays the single selection marker on the screen below.
+	_button.active = Pad.desk() and showing() and button_rect().has_point(Pointer.pos)
 
 func _process(dt: float) -> void:
 	if not _shown.settled():
