@@ -7,6 +7,8 @@ extends Control
 ## awarded and saved by `new`, so no campaign command is sent here.
 ## Pad: closed/opening A reveals (OPEN PACK, Open all, Reveal all), B closes; revealed A next pack, X inspects the focused
 ## card, D-pad moves between the cards and the button (left/right in card order), LT/RT page the summary.
+## Desk mode: PackPointer (clicks on the pack, the buttons and the cards; right click or the inspect key on a turned
+## card; the wheel pages the summary).
 
 signal done
 
@@ -313,34 +315,7 @@ func pad_dir(d: Vector2i) -> void:
 			elif d.y < 0 and focus == "all":
 				_move("open")
 		"revealed", "summary":
-			_card_step(d)
-
-## Cards: left/right in card order (on to the button after the last card), up/down by the 90° cone rule; down from
-## the bottom row reaches the button, up from the button the nearest card.
-func _card_step(d: Vector2i) -> void:
-	var tiles := _tiles()
-	if tiles.is_empty():
-		return
-	var rects: Array = []
-	for t in tiles:
-		rects.append(Rect2(t.position, t.size))
-	if focus == "card":
-		if d.x != 0:
-			var n := card + d.x
-			if n >= tiles.size():
-				_move("next")
-			elif n >= 0:
-				_move("card", n)
-			return
-		var hit := FocusNav.nearest(rects, card, d)
-		if hit >= 0:
-			_move("card", hit)
-		elif d.y > 0:
-			_move("next")
-	elif d.y < 0:
-		_move("card", FocusNav.closest(rects, action.position + action.size / 2.0))
-	elif d.x < 0:
-		_move("card", tiles.size() - 1)
+			PackPointer.card_step(self, d)
 
 func pad_button(name: String) -> void:
 	if not modals.is_empty():
@@ -367,10 +342,7 @@ func pad_button(name: String) -> void:
 				"revealed", "summary":
 					_next()
 		"x":
-			var tiles := _tiles()
-			if state in ["revealed", "summary"] and focus == "card" and card < tiles.size():
-				tiles[card].scl.kick(-2.0)
-				_push(CardDialog.new(tiles[card].id))
+			PackPointer.inspect(self)
 		"lt", "rt":
 			if state == "summary":
 				var p := summary.page + (1 if name == "rt" else -1)
@@ -386,6 +358,21 @@ func pad_button(name: String) -> void:
 			Sfx.play("back")
 			Pad.rumble(0.2, 0.1, 0.05)
 			_finish()
+
+func pointer_targets() -> Array:
+	return PackPointer.targets(self)
+
+func pointer_focus(id: Variant) -> void:
+	PackPointer.focus(self, id)
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	return PackPointer.click(self, id, button)
+
+func pointer_pages() -> bool:
+	return state == "summary" and modals.is_empty()
+
+func hotkey_scope() -> String:
+	return "dialog"
 
 func _push(m: Modal) -> void:
 	modals.append(m)

@@ -183,13 +183,24 @@ func _draw() -> void:
 		draw_string(f, Vector2(r.position.x, r.position.y + 30), h[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.NAME)
 	if pages > 1:
 		# Page n/m with its LT/RT prompts, left of the Close button.
-		var text := "Page %d/%d" % [page + 1, pages]
+		var text := _page_text()
 		var d := UIKit.font("display")
-		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		var x := 1650.0 - 52.0 - w
-		# A prompt only toward a page that exists, like the legend.
-		if page > 0:
-			UIKit.draw_prompt(self, "lt", Rect2(x - 56.0, 51, 36, 36))
+		var x := 1650.0 - 52.0 - d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		var pager := pager_rects()
+		# A prompt only toward a page that exists, like the legend; desk mode: clickable arrows (the wheel pages too).
+		for k in 2:
+			if (page > 0) if k == 0 else (page < pages - 1):
+				if Pad.desk():
+					PixelGlyphs.icon(self, ["play_left", "play_right"][k], pager[k].get_center(), UIKit.TEXT)
+				else:
+					UIKit.draw_prompt(self, ["lt", "rt"][k], pager[k])
 		draw_string(d, Vector2(x, 82), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-		if page < pages - 1:
-			UIKit.draw_prompt(self, "rt", Rect2(x + w + 16.0, 51, 36, 36))
+
+func _page_text() -> String:
+	return "Page %d/%d" % [page + 1, pages]
+
+## The LT / RT prompts beside "Page n/m" (desk mode: the clickable arrows), on the stage.
+func pager_rects() -> Array:
+	var w := UIKit.font("display").get_string_size(_page_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var x := 1650.0 - 52.0 - w
+	return [Rect2(x - 56.0, 51, 36, 36), Rect2(x + w + 16.0, 51, 36, 36)]

@@ -8,11 +8,12 @@ class_name ProbeInput
 ##   wheel:up|down[,f]    one wheel event at the pointer: a notch (factor 1), or factor f (a trackpad step, 0.25)
 ##   key:<name>           a key press and release by its web key name: p, q, Escape, Enter, Backspace, Space, ArrowLeft,
 ##                        F2, 1, … (key:ctrl+p holds Ctrl)
+##   type:<text>          types the text key by key (press and release, with its character; "_" types a space)
 ##   mode:pad|desk        sets the input mode at once
 ##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip; the table is
 ##                        hotkeys.js without title.prev / title.next / card.prev / card.next)
 
-const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "mode:", "hotkeys:"]
+const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "type:", "mode:", "hotkeys:"]
 const KEYS := {
 	"Escape": KEY_ESCAPE, "Enter": KEY_ENTER, "Backspace": KEY_BACKSPACE, "Space": KEY_SPACE, "Tab": KEY_TAB,
 	"Delete": KEY_DELETE, "ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowUp": KEY_UP, "ArrowDown": KEY_DOWN,
@@ -59,6 +60,10 @@ static func run(step: String, tree: SceneTree) -> void:
 	elif step.begins_with("key:"):
 		_key(arg, true)
 		_key(arg, false)
+	elif step.begins_with("type:"):
+		for ch in arg.replace("_", " "):
+			_key("Space" if ch == " " else ch, true)
+			_key("Space" if ch == " " else ch, false)
 	elif step.begins_with("mode:"):
 		Pad.set_mode(arg)
 	elif step == "hotkeys:check":
@@ -95,6 +100,8 @@ static func _key(name: String, down: bool) -> void:
 		e.unicode = name.to_lower().unicode_at(0)
 	elif code == KEY_NONE:
 		code = OS.find_keycode_from_string(name)
+	if code == KEY_SPACE:
+		e.unicode = 32
 	e.keycode = code
 	e.physical_keycode = code
 	e.key_label = code

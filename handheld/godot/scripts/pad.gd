@@ -12,6 +12,8 @@ extends Node
 ## any joypad button or stick movement selects pad; a mouse movement over 4 stage px, a mouse button, the wheel or a
 ## key selects desk. Mouse events go on to Pointer; keys are matched against Hotkeys in the top layer's scope first
 ## (top_layer().hotkey_scope() / hotkey(action)), then fall back to the movement keys, Enter and Escape / Backspace.
+## A layer with a text field being typed into implements text_input(event: InputEventKey) -> bool: it gets every key
+## press except the arrows (and Ctrl / Alt / Meta presses) before the hotkeys; true = the key was typed.
 
 signal moved(dir: Vector2i)
 signal pressed(name: String)
@@ -209,6 +211,9 @@ func _key(e: InputEventKey) -> void:
 	if not locked():
 		var layer := top_layer()
 		if layer:
+			# A text field being typed into takes the key first (letters, digits, Space, Backspace): no hotkey, no WASD.
+			if layer.has_method("text_input") and layer.text_input(e):
+				return
 			var scope: String = layer.hotkey_scope() if layer.has_method("hotkey_scope") else ("dialog" if layer is Modal else "menu")
 			var act := Hotkeys.action_for(e, scope)
 			if act == "back":
@@ -216,6 +221,9 @@ func _key(e: InputEventKey) -> void:
 				_button("b", false)
 				return
 			if act != "" and layer.has_method("hotkey") and layer.hotkey(act):
+				return
+			# web "inspect": the card under the mouse, as a right click on it.
+			if act == "inspect" and Pointer.inspect_under(layer):
 				return
 	if d != Vector2i.ZERO:
 		_hold_dir(e.physical_keycode, d)

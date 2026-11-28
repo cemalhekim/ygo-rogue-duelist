@@ -9,6 +9,8 @@ extends Control
 ## (a token or a list: [["lb", "rb"], "Tabs", ["hk:tab.prev", "hk:tab.next"]], ["lt", "Page", "mouse:wheel"]); without
 ## it every button takes DeskGlyphs.DEFAULTS (a = left click, b = the Back key, dpad = the arrow keys). An entry with no
 ## desk equivalent ("" or [] as third item, a button without a default, an action without a key) is not shown.
+## A desk-only entry names no pad button ("" as first item: ["", "Browse", ["keys:arrows", "mouse:wheel"]]) and is not
+## shown in pad mode.
 
 const GAP := 12.0
 
@@ -39,7 +41,7 @@ func _process(dt: float) -> void:
 ## The entries drawn in the current mode: in desk mode, those with a desk prompt.
 func _visible() -> Array:
 	if not Pad.desk():
-		return entries
+		return entries.filter(func(e): return str(e[0]) != "")
 	return entries.filter(func(e): return not desk_tokens(e).is_empty())
 
 func _width(e: Array) -> float:

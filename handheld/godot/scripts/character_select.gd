@@ -4,6 +4,10 @@ extends Control
 ## details on the right, then a save slot dialog that starts the run.
 ## Focus areas: "roster" (D-pad in the grid), "variant" (RB; left/right picks, A confirms), "start" (START RUN).
 ## A on a tile goes to START RUN, A on START RUN or Start opens the slot dialog, LB returns to the roster, B to the title.
+## Desk mode: a click on a tile picks that duelist, a click on the picked tile or START RUN opens the slots, a click on a
+## variant button picks it. The pointer on a tile only marks it (a light keyline): the roster never changes under a
+## passing pointer; it brings the focus back to the roster as Up / Left would, on a variant button or START RUN the
+## focus goes there.
 
 signal back
 signal started
@@ -56,6 +60,9 @@ func _ready() -> void:
 	_refresh()
 
 func _process(dt: float) -> void:
+	var over = Pointer.hovered(self)
+	for n in tiles.size():
+		tiles[n].hover = over is int and over == n
 	_in.target = 1.0
 	_in.step(dt)
 	var k := clampf(_in.value, 0.0, 1.0)
@@ -216,3 +223,50 @@ func _begin(slot: int, replace: bool) -> void:
 	for m in modals:
 		m.busy = false
 	top.status = Game.last_error if Game.last_error != "" else "The run could not be started."
+
+## Desk mode (Pointer contract): the tiles (id = roster slot), the variant buttons ("v:0", "v:1") and "start".
+func pointer_targets() -> Array:
+	if _starting or tiles.is_empty():
+		return []
+	var list: Array = []
+	for n in tiles.size():
+		list.append({"id": n, "rect": Rect2(tiles[n].position, tiles[n].size)})
+	if panel.has_alternate:
+		for i in 2:
+			list.append({"id": "v:%d" % i, "rect": panel.variant_buttons[i].stage_rect()})
+	list.append({"id": "start", "rect": panel.start_button.stage_rect()})
+	return list
+
+func pointer_focus(id: Variant) -> void:
+	if id is int:
+		_focus("roster")
+	elif str(id).begins_with("v:"):
+		_focus("variant")
+	elif not panel.locked:
+		_focus("start")
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button != MOUSE_BUTTON_LEFT:
+		return false
+	if id is int:
+		if id != sel:
+			sel = id
+			area = "roster"
+			tiles[sel].scl.kick(-2.0)
+			Sfx.play("tick")
+			_refresh()
+		elif not panel.locked:
+			tiles[sel].scl.kick(-2.0)
+			_open_slots()
+		return true
+	if str(id).begins_with("v:"):
+		var v := int(str(id).substr(2))
+		if v == 1 and not panel.alternate_open:
+			return true
+		variants[_index()] = v
+		area = "variant"
+		panel.variant_buttons[v].punch()
+		Sfx.play("press")
+		_refresh()
+		return true
+	return false

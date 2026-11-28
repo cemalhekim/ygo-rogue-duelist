@@ -23,6 +23,8 @@ var focused := false:
 		focused = v
 ## The duelist shown in the panel while the focus is elsewhere (variant picker, START RUN).
 var selected := false
+## Desk mode: the mouse rests on this tile (a light keyline, never the gold focus frame).
+var hover := false
 var scl := Spring.new(1.0, 320.0, 18.0)
 var _art: TextureRect
 var _overlay: Control
@@ -142,6 +144,8 @@ func _draw_overlay() -> void:
 	elif selected:
 		# The chosen duelist: the "current" ring (teal, as a selected tab), allocation-free.
 		PixelDraw.ring(_overlay, PixelDraw.snap_rect(r.grow(1)), UIKit.PX, 2, UIKit.CURRENT_EDGE)
+	elif hover:
+		PixelDraw.ring(_overlay, PixelDraw.snap_rect(r.grow(1)), UIKit.PX, 2, Color(1, 1, 1, 0.55))
 
 ## One face and size for a whole roster: the largest on-grid step at which the longest name fits `width`, in the display
 ## face if every name fits it, else in the body face (never one tile in each).

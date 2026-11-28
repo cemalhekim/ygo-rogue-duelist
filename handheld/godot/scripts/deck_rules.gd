@@ -126,14 +126,16 @@ static func in_level(c: Dictionary, value: String) -> bool:
 	var lv := int(c.get("level", 0))
 	return lv >= lo and lv <= hi
 
-## card-search.js matchesSearch() for the filters the pad menu offers: Randomized only, Marked Yes, Monster Type,
-## Attribute, Level and the effect categories (any or all of them). Text search waits for the on-screen keyboard.
+## card-search.js matchesSearch(): Randomized only, Marked Yes, the text search "q" (desk mode's search field; the pad
+## menu has no text field), Monster Type, Attribute, Level and the effect categories (any or all of them).
 static func matches(c: Dictionary, filters: Dictionary, r: Dictionary = {}) -> bool:
 	if c.is_empty():
 		return false
 	if filters.get("random", false) and not DeckGenres.random_id(int(c.get("id", 0))):
 		return false
 	if filters.get("marked", false) and mark(r, int(c.get("id", 0))) != 1:
+		return false
+	if str(filters.get("q", "")) != "" and not query_matches(c, str(filters.q)):
 		return false
 	if filters.get("race", "") != "" and str(c.get("race", "")) != filters.race:
 		return false
@@ -148,6 +150,15 @@ static func matches(c: Dictionary, filters: Dictionary, r: Dictionary = {}) -> b
 	if filters.get("all", false):
 		return effects.all(func(e): return e in tags)
 	return effects.any(func(e): return e in tags)
+
+## i18n.js cardMatchesQuery(): every word of the query appears in the card's name or text (case folded; the web also
+## folds accents, which the English card data does not use).
+static func query_matches(c: Dictionary, query: String) -> bool:
+	var text := (str(c.get("name", "")) + " " + str(c.get("desc", ""))).to_lower()
+	for w in query.to_lower().split(" ", false):
+		if not text.contains(w):
+			return false
+	return true
 
 ## card-marks.js cardMark(): 1 Yes, -1 No, 0 none (Maybe), from run.card_marks {id: mark}.
 static func mark(r: Dictionary, id: int) -> int:

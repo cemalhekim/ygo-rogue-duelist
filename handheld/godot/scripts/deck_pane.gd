@@ -15,6 +15,8 @@ var rows := 4
 var tile_w := 104.0
 ## The text shown when the pane has no card (web splitDeckMarkup's empty line).
 var empty_text := ""
+## The same in desk mode ("" keeps empty_text).
+var desk_empty_text := ""
 var items: Array = []
 ## Stack Duplicate Cards: copies per shown representative (pool index → n); empty when stacks are off.
 var copies := {}
@@ -46,6 +48,11 @@ func _init(heading: String, at: Vector2, columns: int, row_count: int, card_w: f
 	grid.clip_contents = true
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(grid)
+	Pad.mode_changed.connect(_on_mode)
+
+## The heading's prompts and the empty line follow the input mode.
+func _on_mode(_mode: String) -> void:
+	queue_redraw()
 
 func per_page() -> int:
 	return cols * rows
@@ -182,15 +189,29 @@ func _draw() -> void:
 	var hw := f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 	draw_string(UIKit.font("display"), Vector2(PAD + 4 + hw + 12, 38), str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color("cfe0e6"))
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
+		var text := _page_text()
 		var d := UIKit.font("display")
 		var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var x := size.x - PAD - 40.0 - w
-		# A prompt only toward a page that exists, and only on the pane LT/RT page (the one holding the focus).
-		if page > 0 and focus >= 0:
-			UIKit.draw_prompt(self, "lt", Rect2(x - 48.0, 9, 32, 32))
+		var pager := pager_rects()
+		# A prompt only toward a page that exists, and only on the pane LT/RT page (the one holding the focus); desk mode:
+		# clickable arrows on every paged pane (the wheel pages the pane under the pointer).
+		for k in 2:
+			if (page > 0) if k == 0 else (page < pages() - 1):
+				if Pad.desk():
+					PixelGlyphs.icon(self, ["play_left", "play_right"][k], pager[k].get_center(), UIKit.TEXT)
+				elif focus >= 0:
+					UIKit.draw_prompt(self, ["lt", "rt"][k], pager[k])
 		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-		if page < pages() - 1 and focus >= 0:
-			UIKit.draw_prompt(self, "rt", Rect2(x + w + 10.0, 9, 32, 32))
-	if items.is_empty() and empty_text != "":
-		UIKit.draw_block(self, UIKit.font("text"), Rect2(PAD + 20, HEAD + 40, size.x - PAD * 2 - 40, 120), empty_text, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	var empty := desk_empty_text if Pad.desk() and desk_empty_text != "" else empty_text
+	if items.is_empty() and empty != "":
+		UIKit.draw_block(self, UIKit.font("text"), Rect2(PAD + 20, HEAD + 40, size.x - PAD * 2 - 40, 120), empty, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+
+func _page_text() -> String:
+	return "Page %d/%d" % [page + 1, pages()]
+
+## The LT / RT prompts beside "Page n/m" (desk mode: the clickable arrows), in the pane's coordinates.
+func pager_rects() -> Array:
+	var w := UIKit.font("display").get_string_size(_page_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var x := size.x - PAD - 40.0 - w
+	return [Rect2(x - 48.0, 9, 32, 32), Rect2(x + w + 10.0, 9, 32, 32)]

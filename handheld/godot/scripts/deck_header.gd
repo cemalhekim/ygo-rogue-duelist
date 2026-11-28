@@ -36,7 +36,10 @@ func _draw() -> void:
 	var d := UIKit.font("display")
 	draw_string(d, Vector2(48, 74), "Build your deck", HORIZONTAL_ALIGNMENT_LEFT, -1, 60, UIKit.TEXT)
 	_draw_count_line(Rect2(48, 92, 1480, 40))
+	# Desk mode names the mouse (web: right click inspects, the wheel scrolls).
 	var help := "Press X to inspect a card" + (" · LT / RT turn the pages" if paged else "")
+	if Pad.desk():
+		help = "Right click to inspect a card" + (" · The wheel turns the pages" if paged else "")
 	var tf := UIKit.font("text")
 	draw_string(tf, Vector2(48, 158), help, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(tf, help, 1480, 22, 18), UIKit.NAME)
 	_draw_tabs()
@@ -92,7 +95,7 @@ func tab_rects() -> Array:
 func _draw_tabs() -> void:
 	var rects := tab_rects()
 	var d := UIKit.font("display")
-	UIKit.draw_prompt(self, "lb", Rect2(52, TAB_Y + 10, 36, 36))
+	UIKit.draw_binding(self, "lb", "hk:tab.prev", Rect2(52, TAB_Y + 10, 36, 36))
 	for i in rects.size():
 		var t: String = DeckRules.TABS[i]
 		var r: Rect2 = rects[i]
@@ -105,18 +108,23 @@ func _draw_tabs() -> void:
 		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		draw_string(d, Vector2(r.get_center().x - w / 2.0, r.get_center().y + 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if on else UIKit.MUTED)
 	var last: Rect2 = rects[-1]
-	UIKit.draw_prompt(self, "rb", Rect2(last.end.x + 14, TAB_Y + 10, 36, 36))
+	UIKit.draw_binding(self, "rb", "hk:tab.next", Rect2(last.end.x + 14, TAB_Y + 10, 36, 36))
 	# Status line (handheld design §6), right-aligned beside the tabs.
 	var tf := UIKit.font("text")
-	var left := last.end.x + 80.0
-	var room := 1872.0 - left
+	var room := status_rect().size.x
 	var fs := UIKit.fit_line(tf, status, room, 26, 18)
 	var sw := tf.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(tf, Vector2(1872.0 - sw, TAB_Y + 38), status, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("cfe0e6"))
 
+## The status line's box (desk mode: a click opens Sort / filter, as Y), in the header's coordinates.
+func status_rect() -> Rect2:
+	return Rect2(tab_rects()[-1].end.x + 80.0, TAB_Y, 1872.0 - tab_rects()[-1].end.x - 80.0, TAB_H)
+
 ## The status line (handheld design §6): the active sort and filters and the number of matching cards.
 static func status_line(sort: String, filters: Dictionary, n: int) -> String:
 	var parts: Array = ["Sort: " + sort]
+	if str(filters.get("q", "")) != "":
+		parts.append("“%s”" % filters.q)
 	if filters.get("marked", false):
 		parts.append("Marked Yes")
 	if filters.get("random", false):

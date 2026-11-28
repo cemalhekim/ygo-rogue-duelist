@@ -5,6 +5,11 @@ extends Modal
 ## the ★ (Marked Yes) and ? (Randomized only) flags and the 48 effect categories as icon toggles; then the web
 ## toolbar's reset ("Reset filters") and "Deselect all". Left/right changes a row's value, A toggles an icon or presses
 ## a button, the D-pad moves by the focus rule; the grid behind follows every change. B closes.
+## Desk mode adds the web search window's text field ("Search names / effect text", top right): the physical keyboard
+## types into it while it holds the focus (the deck.search hotkey opens the window there; a click, the pointer or Up from
+## the first row reach it); every key goes to the field then, Enter closes the window, Down or a click elsewhere
+## returns to the rows (hovering them does not, so a resting pointer never takes the keyboard away). Rows
+## change on a click (left or right half) or the wheel; icons and buttons work on a click. Pad mode has no field.
 
 signal changed(sort: String, filters: Dictionary)
 signal reset
@@ -15,6 +20,9 @@ const ROW_H := 60.0
 const CELL := 64.0
 const CELL_GAP := 8.0
 const GRID_Y := 448.0
+const PLACEHOLDER := "Search names / effect text"
+## web: the search field takes at most this many characters here (the field's width at 18 px).
+const MAX_Q := 40
 
 var sort := "Newest"
 var filters := {}
@@ -29,6 +37,8 @@ var _rows: Array = []
 var _cells: Array = []
 var _items: Array = []
 var _nudge := Spring.new(0.0, 380.0, 20.0)
+## Desk mode: the search field holds the focus and the keyboard types into it (Pad's text_input).
+var typing := false
 
 func _init(current_sort: String, current: Dictionary, races: Array, counter: Callable, fixed: bool, has_random: bool) -> void:
 	super(Vector2(1560, 900), "Sort / filter")
@@ -72,6 +82,9 @@ func _build_items() -> void:
 			_items.append(["button", i, Rect2(buttons[i].position, buttons[i].size)])
 
 func _legend() -> void:
+	if typing:
+		set_legend([["a", "Done", "key:Enter"], ["b", "Close"]])
+		return
 	match _items[sel][0]:
 		"row":
 			set_legend([["dpad", "Change"], ["b", "Close"]])
@@ -83,8 +96,12 @@ func _legend() -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	_nudge.step(dt)
+	# A pad press leaves the field (pad mode shows none).
+	if typing and not Pad.desk():
+		typing = false
+		_legend()
 	for i in buttons.size():
-		buttons[i].focused = _items[sel][0] == "button" and _items[sel][1] == i and not covered
+		buttons[i].focused = not typing and _items[sel][0] == "button" and _items[sel][1] == i and not covered
 
 func _row_rect(i: int) -> Rect2:
 	return Rect2(60, 100 + i * (ROW_H + 8), card.size.x - 120, ROW_H)
@@ -114,7 +131,9 @@ func _cell_on(cell: Array) -> bool:
 func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	var tf := UIKit.font("text")
-	var focus_kind: String = _items[sel][0]
+	var focus_kind: String = "search" if typing else _items[sel][0]
+	if Pad.desk():
+		_draw_search(t)
 	for i in _rows.size():
 		var row: Array = _rows[i]
 		var r := _row_rect(i)
@@ -160,11 +179,42 @@ func draw_card(t: float) -> void:
 	UIKit.draw_block(card, tf, Rect2(60, 686, card.size.x - 120, 40), name_line, 26, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(card, tf, Rect2(60, card.size.y - 60, card.size.x - 120, 40), "%d cards" % _count, 28, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 
+func _search_rect() -> Rect2:
+	return Rect2(card.size.x - 580, 20, 520, 60)
+
+## The web's search field: the query (or the placeholder) and, while typing, a blinking caret and the focus frame.
+func _draw_search(t: float) -> void:
+	var r := _search_rect()
+	card.draw_style_box(UIKit.box(UIKit.PANEL_HI if typing else Color("183642"), 12, UIKit.CURRENT_EDGE if typing else Color("456371")), r)
+	var tf := UIKit.font("text")
+	var q := str(filters.get("q", ""))
+	var shown := q if q != "" else PLACEHOLDER
+	var fs := UIKit.fit_line(tf, shown + "_", r.size.x - 40, 26, 18)
+	var base := r.get_center().y + fs * 0.36
+	card.draw_string(tf, Vector2(r.position.x + 20, base), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT if q != "" else UIKit.MUTED)
+	if typing and fmod(t, 1.0) < 0.6:
+		var x := r.position.x + 20 + (tf.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if q != "" else 0.0)
+		card.draw_rect(PixelDraw.snap_rect(Rect2(x + 2, r.get_center().y - fs * 0.5, 3, fs)), UIKit.TEXT)
+	if typing and not covered:
+		UIKit.draw_focus(card, r, 12, t)
+
+## The deck.search hotkey: the window opens with the field focused.
+func start_typing() -> void:
+	typing = true
+	_legend()
+
 func _rects() -> Array:
 	return _items.map(func(it): return it[2])
 
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing():
+		return
+	if typing:
+		if d.y > 0:
+			typing = false
+			sel = 0
+			_legend()
+			Sfx.play("tick")
 		return
 	var kind: String = _items[sel][0]
 	if kind == "row" and d.x != 0:
@@ -174,6 +224,11 @@ func pad_dir(d: Vector2i) -> void:
 	# Up from the icon grid's first line reaches the last row, which is too wide to sit in the cone of a side icon.
 	if next < 0 and kind == "cell" and d.y < 0:
 		next = _rows.size() - 1
+	# Desk mode: Up from the first row reaches the search field.
+	if next < 0 and d.y < 0 and Pad.desk() and kind == "row" and _items[sel][1] == 0:
+		start_typing()
+		Sfx.play("tick")
+		return
 	if next >= 0 and next != sel:
 		sel = next
 		_legend()
@@ -208,6 +263,11 @@ func _emit() -> void:
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
+	if typing and name == "a":
+		# web: Enter in the search field applies and closes (every change already applied).
+		Sfx.play("press")
+		close()
+		return
 	if name == "a":
 		match _items[sel][0]:
 			"cell":
@@ -238,3 +298,72 @@ func pad_button(name: String) -> void:
 					deselect.emit()
 		return
 	super(name)
+
+## The keyboard while the search field holds the focus (Pad: before the hotkeys): characters and Backspace edit the
+## query; the grid behind follows at once.
+func text_input(e: InputEventKey) -> bool:
+	if not typing or busy or is_closing():
+		return false
+	var q := str(filters.get("q", ""))
+	if e.keycode == KEY_BACKSPACE:
+		q = q.left(q.length() - 1)
+	elif e.unicode >= 32 and e.unicode != 127:
+		if q.length() >= MAX_Q:
+			return true
+		q += String.chr(e.unicode)
+	else:
+		return false
+	if q == "":
+		filters.erase("q")
+	else:
+		filters["q"] = q
+	_emit()
+	return true
+
+## Desk mode (Pointer contract): the search field ("search") and every item (id = index in _items, as `sel`).
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var list: Array = [{"id": "search", "rect": to_stage(_search_rect())}]
+	for i in _items.size():
+		list.append({"id": i, "rect": to_stage(_items[i][2])})
+	return list
+
+func pointer_focus(id: Variant) -> void:
+	if busy or is_closing():
+		return
+	if id is String:
+		if not typing:
+			start_typing()
+			Sfx.play("tick")
+	elif not typing and id != sel:
+		# While typing, a passing (or resting) pointer leaves the field its focus; a click moves it.
+		sel = id
+		_legend()
+		Sfx.play("tick")
+
+## A row changes on a click (left half back, right half on) or the wheel (up back, down on).
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if typing and id is int and button != MOUSE_BUTTON_RIGHT:
+		typing = false
+		_legend()
+	if id is String:
+		if button != MOUSE_BUTTON_LEFT:
+			return false
+		pointer_focus(id)
+		return true
+	if busy or is_closing() or _items[id][0] != "row":
+		return false
+	var dx := 0
+	match button:
+		MOUSE_BUTTON_LEFT:
+			dx = -1 if pointer_on_card().x < (_items[id][2] as Rect2).position.x + 360 + ((_items[id][2] as Rect2).size.x - 380) / 2.0 else 1
+		MOUSE_BUTTON_WHEEL_UP:
+			dx = -1
+		MOUSE_BUTTON_WHEEL_DOWN:
+			dx = 1
+		_:
+			return false
+	pointer_focus(id)
+	_change_row(_items[id][1], dx)
+	return true

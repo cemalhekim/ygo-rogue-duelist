@@ -6,6 +6,9 @@ extends Control
 ## X inspects, Y opens sort / filter, LB/RB switch the type tab, LT/RT page the focused pane, Start "Next duel"
 ## (refused below the minimum), Select opens Settings (web header Settings), B back to the title (between duels: "Back
 ## to shop" / "Back to rewards").
+## Desk mode and the legend: DeckInput (hover focuses a card, a click adds / removes it, a right click or the inspect key
+## inspects, the wheel turns the pane under the pointer, tabs / status line / Next duel take clicks, hotkeys of the web's
+## "draft" scope; deck.search opens Sort / filter with its search field typed into from the keyboard).
 
 signal back
 signal next_duel
@@ -50,6 +53,7 @@ func _ready() -> void:
 	add_child(header)
 	deck_pane = DeckPane.new("Deck", DECK_AT, 6, 4, TILE_W)
 	deck_pane.empty_text = "Press A on a card in your collection to add it."
+	deck_pane.desk_empty_text = "Click a card in your collection to add it."
 	add_child(deck_pane)
 	coll_pane = DeckPane.new("Collection", Vector2(DECK_AT.x + deck_pane.size.x + 24, DECK_AT.y), 9, 4, TILE_W)
 	add_child(coll_pane)
@@ -161,27 +165,7 @@ func _focused_index() -> int:
 	return int(list[pane.focus]) if pane.focus >= 0 and pane.focus < list.size() else -1
 
 func _update_legend() -> void:
-	var list: Array
-	if not modals.is_empty():
-		list = modals[-1].legend_entries
-	else:
-		list = []
-		if _focused_index() >= 0:
-			list += [["a", "Add / remove"], ["x", "Inspect"]]
-		list += [["y", "Sort / filter"], [["lb", "rb"], "Tabs"]]
-		# Only toward a page that exists (like the pane heading's prompts).
-		var paging: Array = []
-		if pane.page > 0:
-			paging.append("lt")
-		if pane.page < pane.pages() - 1:
-			paging.append("rt")
-		if not paging.is_empty():
-			list.append([paging, "Page"])
-		# A disabled action shows no glyph: Start does nothing over 60 cards (below the minimum it tells why).
-		if not _too_many():
-			list.append(["start", "Next duel"])
-		list.append(["select", "Settings"])
-		list.append(["b", back_label])
+	var list := DeckInput.legend(self)
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
@@ -216,20 +200,9 @@ func pad_button(name: String) -> void:
 		"a":
 			_toggle()
 		"x":
-			var i := _focused_index()
-			if i >= 0:
-				pane.focused_tile().punch()
-				var dialog := DeckCardDialog.new(int(DeckRules.pool(DeckRules.run())[i]))
-				dialog.mark_requested.connect(_cycle_mark)
-				_push(dialog)
+			DeckInput.inspect(self)
 		"y":
-			var r := DeckRules.run()
-			var has_random := DeckRules.pool(r).any(func(id): return DeckGenres.random_id(int(id)))
-			var menu := DeckMenu.new(sort, filters, DeckRules.races(r), _count, DeckRules.fixed(r), has_random)
-			menu.changed.connect(_on_menu_changed)
-			menu.reset.connect(_on_reset)
-			menu.deselect.connect(_ask_deselect)
-			_push(menu)
+			DeckInput.open_menu(self)
 		"lb", "rb":
 			var n := DeckRules.TABS.size()
 			tab = DeckRules.TABS[(DeckRules.TABS.find(tab) + (1 if name == "rb" else -1) + n) % n]
@@ -375,6 +348,24 @@ func _deselect(confirm: ConfirmDialog) -> void:
 	confirm.close()
 	_refresh(false)
 	_settle_focus()
+
+func pointer_targets() -> Array:
+	return DeckInput.targets(self)
+
+func pointer_focus(id: Variant) -> void:
+	DeckInput.focus(self, id)
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	return DeckInput.click(self, id, button)
+
+func pointer_pages() -> bool:
+	return true
+
+func hotkey_scope() -> String:
+	return "draft"
+
+func hotkey(action: String) -> bool:
+	return DeckInput.hotkey(self, action)
 
 ## A dialog over the editor (Starting deck, inspection, sort / filter): it takes the pad and the legend; closing it
 ## restores the focus that opened it. A dialog under another one shows no focus frame.

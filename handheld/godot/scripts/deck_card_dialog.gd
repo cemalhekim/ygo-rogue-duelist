@@ -2,7 +2,7 @@ class_name DeckCardDialog
 extends CardDialog
 ## The inspection window in the deck editor (web inspect() with fillInspectDeck): the card details, and under them
 ## the card's mark (card-marks.js MARKS: "Mark this card", "Marked Yes", "Marked No") with "n owned · m in deck".
-## Y cycles the mark (the web's mark button, controller ruling), B closes.
+## Y cycles the mark (the web's mark button, controller ruling), B closes. Desk mode: a click on the mark line cycles it.
 
 signal mark_requested(id: int)
 
@@ -12,7 +12,26 @@ func _init(id: int) -> void:
 	super(id)
 	card_id = id
 	view.size.y -= 60
-	legend_entries = [["y", "Mark"], ["b", "Close"]]
+	legend_entries = [["y", "Mark", "mouse:left"], ["b", "Close"]]
+
+func show_id(id: int) -> void:
+	super(id)
+	card_id = id
+
+## The mark line at the foot of the window: y 56 px above the bottom, the disc at x 66 and the text after it.
+func _mark_rect() -> Rect2:
+	return Rect2(40, card.size.y - 86, card.size.x - 80, 60)
+
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	return [{"id": "mark", "rect": to_stage(_mark_rect())}]
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if str(id) == "mark" and button == MOUSE_BUTTON_LEFT:
+		pad_button("y")
+		return true
+	return false
 
 func draw_card(_time: float) -> void:
 	var r := DeckRules.run()

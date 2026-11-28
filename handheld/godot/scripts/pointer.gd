@@ -150,6 +150,20 @@ func _click(b: InputEventMouseButton, layer: Node, hit: Dictionary) -> void:
 			if layer.has_method("pointer_pages") and layer.pointer_pages():
 				Pad.press("lt" if b.button_index == MOUSE_BUTTON_WHEEL_UP else "rt")
 
+## The inspect hotkey (web "inspect": the card under the mouse): what a right click on the target under the pointer
+## does, when that target is a card ("inspect": true). False when the pointer is on no card (or in pad mode).
+func inspect_under(layer: Node) -> bool:
+	if not Pad.desk() or layer == null:
+		return false
+	var hit := _hit(layer)
+	if hit.is_empty() or not hit.get("inspect", false):
+		return false
+	if not (layer.has_method("pointer_click") and layer.pointer_click(hit.id, MOUSE_BUTTON_RIGHT)):
+		_focus(layer, hit.id)
+		Pad.press("x")
+	request_hover()
+	return true
+
 ## One wheel event: true when it completes a step (see WHEEL_GAP_MS).
 ## Events inside the gap after a step are dropped (not saved up), and fractions left over from a gesture that ended
 ## (WHEEL_IDLE_MS without wheel events) are forgotten, so one burst never turns into a step later.

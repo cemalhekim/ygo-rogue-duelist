@@ -51,13 +51,15 @@ func legend_for(t: PackTheatre) -> Array:
 			a = t.action.text
 		"card":
 			a = t.action.text if t.state in ["revealed", "summary"] else "Reveal all"
-	var list: Array = [["a", a]] if a != "" else []
-	if t.focus == "card" and t.state in ["revealed", "summary"]:
-		list.append(["x", "Inspect"])
+	# Desk mode: a click on a turned card inspects it, so A on a focused card is the Enter key there.
+	var inspecting: bool = t.focus == "card" and t.state in ["revealed", "summary"]
+	var list: Array = [["a", a, "key:Enter" if inspecting else "mouse:left"]] if a != "" else []
+	if inspecting:
+		list.append(["x", "Inspect", "mouse:right"])
 	if t.state == "summary" and t.summary.page > 0:
-		list.append(["lt", "Previous page"])
+		list.append(["lt", "Previous page", "mouse:wheel"])
 	if t.state == "summary" and t.summary.page < t.summary.pages - 1:
-		list.append(["rt", "Next page"])
+		list.append(["rt", "Next page", "mouse:wheel"])
 	list.append(["b", "Close"])
 	return list
 

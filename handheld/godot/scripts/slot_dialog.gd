@@ -3,6 +3,7 @@ extends Modal
 ## "Choose a save slot" (web showRunSlots(true)): the three save slots side by side, each with the slot number and
 ## duelist, the portrait, the run's progress and the action. Left/right moves, A picks.
 ## With `resume` it is "Resume a saved run" (web showRunSlots() from Continue): empty slots are disabled and skipped.
+## Desk mode: the pointer on a slot focuses it, a click picks it; a disabled slot is no target.
 
 signal chosen(slot: int, occupied: bool)
 
@@ -34,8 +35,12 @@ func _process(dt: float) -> void:
 	for i in _pop.size():
 		_pop[i].step(dt)
 
+## Slot `i` at rest; _slot_rect is it as drawn now (popping on focus).
+func _base_rect(i: int) -> Rect2:
+	return Rect2(60 + i * (SLOT_W + GAP), 110, SLOT_W, 470)
+
 func _slot_rect(i: int) -> Rect2:
-	var r := Rect2(60 + i * (SLOT_W + GAP), 110, SLOT_W, 470)
+	var r := _base_rect(i)
 	var k: float = _pop[i].value if i < _pop.size() else 1.0
 	return Rect2(r.get_center() - r.size * k / 2.0, r.size * k)
 
@@ -103,6 +108,23 @@ func pad_button(name: String) -> void:
 		chosen.emit(int(s.get("slot", sel + 1)), bool(s.get("occupied", false)))
 		return
 	super(name)
+
+## Desk mode (Pointer contract): the usable slots (id = index, as `sel`), at their resting size.
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var list: Array = []
+	for i in slots.size():
+		if _usable(i):
+			list.append({"id": i, "rect": to_stage(_base_rect(i))})
+	return list
+
+func pointer_focus(id: Variant) -> void:
+	if busy or is_closing() or not id is int or id == sel or not _usable(id):
+		return
+	sel = id
+	_pop[sel].kick(1.2)
+	Sfx.play("tick")
 
 ## A slot the dialog lets you pick: any slot for a new run, only a saved run when resuming.
 func _usable(i: int) -> bool:
