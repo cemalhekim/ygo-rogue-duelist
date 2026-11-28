@@ -12,6 +12,8 @@ extends Control
 
 signal back
 signal next_duel
+## Desk mode: the run was restarted (RunRestart, hold R); main shows the fresh run.
+signal restarted
 
 ## B's label: "Back" (to the title), or between duels "Back to shop" / "Back to rewards" (web draft header button).
 var back_label := "Back"
@@ -40,6 +42,7 @@ var modals: Array[Modal] = []
 var pane: DeckPane
 var busy := false
 var _toast: Toast
+var restart: RunRestart
 ## Cards flying between the panes draw here, above both panes (each pane clips its own grid).
 var _fly: Control
 var _was_short := true
@@ -66,6 +69,9 @@ func _ready() -> void:
 	add_child(_fly)
 	_toast = Toast.new()
 	add_child(_toast)
+	restart = RunRestart.new()
+	restart.restarted.connect(restarted.emit)
+	add_child(restart)
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -276,25 +282,6 @@ func _fly_card(i: int, from: Rect2, to_pane: DeckPane) -> void:
 	ghost.mark = DeckRules.mark(DeckRules.run(), ghost.card_id)
 	get_tree().create_timer(0.3).timeout.connect(ghost.leave)
 
-## Y in the inspection: the card's mark cycles Maybe → Yes → No (web cycleMark → command('mark', [id, next])); the
-## grid repaints without reordering, and the character keeps it when "Save marks from runs" is on (keepRunMark).
-func _cycle_mark(id: int) -> void:
-	if busy:
-		return
-	var r := DeckRules.run()
-	var next := DeckRules.next_mark(DeckRules.mark(r, id))
-	busy = true
-	await Game.command("mark", [id, next], true)
-	busy = false
-	if not Game.last_ok:
-		toast(Game.last_error if Game.last_error != "" else "The mark could not be changed.")
-		return
-	var settings = DeckRules.keep_run_mark(Game.state.get("settings"), int(DeckRules.run().get("character", -1)), id, next)
-	if settings != null:
-		await Game.command("settings", settings)
-	deck_pane.repaint()
-	coll_pane.repaint()
-
 func _refuse(tile: DeckTile, text: String) -> void:
 	if tile:
 		tile.pos.velocity += Vector2(260, 0)
@@ -366,6 +353,14 @@ func hotkey_scope() -> String:
 
 func hotkey(action: String) -> bool:
 	return DeckInput.hotkey(self, action)
+
+func hotkey_release(action: String) -> void:
+	if action == "run.restart":
+		restart.release()
+
+## A right click on empty space does nothing here (Escape leaves): a slip would lose the player's place.
+func pointer_right_back() -> bool:
+	return false
 
 ## A dialog over the editor (Starting deck, inspection, sort / filter): it takes the pad and the legend; closing it
 ## restores the focus that opened it. A dialog under another one shows no focus frame.

@@ -18,9 +18,13 @@ func show_id(id: int) -> void:
 	super(id)
 	card_id = id
 
-## The mark line at the foot of the window: y 56 px above the bottom, the disc at x 66 and the text after it.
+## The mark line's centre line, 56 px above the window's foot (the disc at x 66, the text after it).
+func _mark_y() -> float:
+	return card.size.y - 56.0
+
+## The mark line as a click target (desk mode): the line's height around _mark_y().
 func _mark_rect() -> Rect2:
-	return Rect2(40, card.size.y - 86, card.size.x - 80, 60)
+	return Rect2(40, _mark_y() - 30, card.size.x - 80, 60)
 
 func pointer_targets() -> Array:
 	if busy or is_closing():
@@ -44,7 +48,7 @@ func draw_card(_time: float) -> void:
 	var in_deck := 0
 	for i in DeckRules.selected(r):
 		in_deck += 1 if int(p[i]) == card_id else 0
-	var y := card.size.y - 56.0
+	var y := _mark_y()
 	var colors: Array = DeckTile.MARK_COLORS[m]
 	var c := Vector2(66, y)
 	PixelDraw.disc(card, c, 20.0, colors[0])

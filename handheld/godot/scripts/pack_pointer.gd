@@ -44,8 +44,10 @@ static func targets(t: PackTheatre) -> Array:
 				if t.open_all.visible:
 					list.append({"id": "all", "rect": t.open_all.stage_rect()})
 		"dealing", "revealing":
+			# A face-down card is a target once it has been dealt in (at rest), not while it still flies in.
 			for i in range(t.revealed, t.pulls.size()):
-				list.append({"id": "pull:%d" % i, "rect": _rect(t.pulls[i])})
+				if t.pulls[i].appear.value >= 0.95:
+					list.append({"id": "pull:%d" % i, "rect": _rect(t.pulls[i])})
 		"revealed", "summary":
 			var tiles := t._tiles()
 			for i in tiles.size():
@@ -61,8 +63,9 @@ static func targets(t: PackTheatre) -> Array:
 	list.append({"id": "close", "rect": t.close_button.stage_rect()})
 	return list
 
+## A card as drawn now (its springs scale it about its pivot).
 static func _rect(p: PackPull) -> Rect2:
-	return Rect2(p.get_parent().get_global_transform() * p.position, p.size)
+	return p.get_global_transform() * Rect2(Vector2.ZERO, p.size)
 
 ## The focus goes where a D-pad move would put it; the close button, the page arrows and face-down cards take none.
 static func focus(t: PackTheatre, id: Variant) -> void:
@@ -108,12 +111,12 @@ static func inspect(t: PackTheatre) -> void:
 		return
 	tiles[t.card].scl.kick(-2.0)
 	var dialog := CardDialog.new(tiles[t.card].id)
-	dialog.enable_desk_steps()
+	dialog.set_steps(t.card, tiles.size())
 	dialog.step.connect(func(dir: int) -> void:
 		var n := t.card + dir
 		if n >= 0 and n < t._tiles().size():
 			t.card = n
-			Sfx.play("tick")
 			dialog.show_id(t._tiles()[n].id)
+			dialog.set_steps(n, t._tiles().size())
 			t._refresh())
 	t._push(dialog)

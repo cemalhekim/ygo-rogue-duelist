@@ -20,6 +20,8 @@ var tiles: Array[PortraitTile] = []
 var sel := 0
 var area := "roster"
 var variants := {}
+## Desk mode: the variant button under the pointer holds the focus frame (-1: the chosen variant, as in pad mode).
+var variant_hover := -1
 var panel: DuelistPanel
 var legend: Legend
 var modals: Array[Modal] = []
@@ -60,6 +62,9 @@ func _ready() -> void:
 	_refresh()
 
 func _process(dt: float) -> void:
+	if variant_hover >= 0 and not Pad.desk():
+		variant_hover = -1
+		_refresh()
 	var over = Pointer.hovered(self)
 	for n in tiles.size():
 		tiles[n].hover = over is int and over == n
@@ -83,7 +88,7 @@ func _refresh() -> void:
 		tiles[n].focused = area == "roster" and n == sel and modals.is_empty()
 		tiles[n].selected = n == sel
 	for n in 2:
-		panel.variant_buttons[n].focused = area == "variant" and n == panel.variant and modals.is_empty()
+		panel.variant_buttons[n].focused = area == "variant" and n == (variant_hover if variant_hover >= 0 else panel.variant) and modals.is_empty()
 	panel.start_button.focused = area == "start" and modals.is_empty()
 	if not modals.is_empty():
 		_set_legend(modals[-1].legend_entries)
@@ -108,6 +113,7 @@ func _set_legend(list: Array) -> void:
 func _focus(next_area: String) -> void:
 	if next_area == area:
 		return
+	variant_hover = -1
 	area = next_area
 	Sfx.play("tick")
 	Pad.rumble(0.15, 0.0, 0.04)
@@ -128,6 +134,7 @@ func pad_dir(d: Vector2i) -> void:
 			Pad.rumble(0.15, 0.0, 0.04)
 			_refresh()
 		"variant":
+			variant_hover = -1
 			if d.x != 0:
 				var v := clampi(panel.variant + d.x, 0, 1 if panel.alternate_open else 0)
 				if v != panel.variant:
@@ -156,6 +163,9 @@ func pad_button(name: String) -> void:
 					tiles[sel].scl.kick(-2.0)
 					_focus("start")
 			elif area == "variant":
+				if variant_hover >= 0 and variant_hover != panel.variant:
+					pointer_click("v:%d" % variant_hover, MOUSE_BUTTON_LEFT)
+					return
 				panel.variant_buttons[panel.variant].punch()
 				Sfx.play("press")
 				Pad.rumble(0.3, 0.2, 0.08)
@@ -241,7 +251,15 @@ func pointer_focus(id: Variant) -> void:
 	if id is int:
 		_focus("roster")
 	elif str(id).begins_with("v:"):
-		_focus("variant")
+		var v := int(str(id).substr(2))
+		if area == "variant" and v == variant_hover:
+			return
+		if area == "variant":
+			Sfx.play("tick")
+		else:
+			_focus("variant")
+		variant_hover = v
+		_refresh()
 	elif not panel.locked:
 		_focus("start")
 
@@ -265,6 +283,7 @@ func pointer_click(id: Variant, button: MouseButton) -> bool:
 			return true
 		variants[_index()] = v
 		area = "variant"
+		variant_hover = v
 		panel.variant_buttons[v].punch()
 		Sfx.play("press")
 		_refresh()

@@ -132,7 +132,8 @@ func draw_card(t: float) -> void:
 	var d := UIKit.font("display")
 	var tf := UIKit.font("text")
 	var focus_kind: String = "search" if typing else _items[sel][0]
-	if Pad.desk():
+	# Pad mode: a query typed in desk mode stays visible (read only; Reset filters clears it).
+	if Pad.desk() or str(filters.get("q", "")) != "":
 		_draw_search(t)
 	for i in _rows.size():
 		var row: Array = _rows[i]
@@ -141,7 +142,7 @@ func draw_card(t: float) -> void:
 		card.draw_style_box(UIKit.box(UIKit.PANEL_HI if on else UIKit.PANEL, 14, Color(1, 1, 1, 0.1)), r)
 		card.draw_string(d, Vector2(r.position.x + 24, r.position.y + 42), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		var label: String = row[3][_value_index(row)]
-		var box := Rect2(r.position.x + 360, r.position.y + 4, r.size.x - 380, r.size.y - 8)
+		var box := _value_box(r)
 		var shift: float = _nudge.value * 10.0 if on else 0.0
 		var fs := UIKit.fit_line(tf, label, box.size.x - 110, 28, 18)
 		var w := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -178,6 +179,10 @@ func draw_card(t: float) -> void:
 		name_line = "%s · %s" % [cell[1], "On" if _cell_on(cell) else "Off"]
 	UIKit.draw_block(card, tf, Rect2(60, 686, card.size.x - 120, 40), name_line, 26, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	UIKit.draw_block(card, tf, Rect2(60, card.size.y - 60, card.size.x - 120, 40), "%d cards" % _count, 28, Color("cfe0e6"), HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+
+## A row's value box (the value between its two arrows): drawn by draw_card, its halves are the desk click targets.
+func _value_box(r: Rect2) -> Rect2:
+	return Rect2(r.position.x + 360, r.position.y + 4, r.size.x - 380, r.size.y - 8)
 
 func _search_rect() -> Rect2:
 	return Rect2(card.size.x - 580, 20, 520, 60)
@@ -302,7 +307,15 @@ func pad_button(name: String) -> void:
 ## The keyboard while the search field holds the focus (Pad: before the hotkeys): characters and Backspace edit the
 ## query; the grid behind follows at once.
 func text_input(e: InputEventKey) -> bool:
-	if not typing or busy or is_closing():
+	if busy or is_closing():
+		return false
+	if not typing:
+		# The deck.search key inside the open window focuses its field (the window's "dialog" scope has no such hotkey).
+		var key := Hotkeys.event_key(e)
+		if not e.echo and key != "" and key in Hotkeys.keys_for("deck.search") and Pad.desk():
+			start_typing()
+			Sfx.play("tick")
+			return true
 		return false
 	var q := str(filters.get("q", ""))
 	if e.keycode == KEY_BACKSPACE:
@@ -357,7 +370,7 @@ func pointer_click(id: Variant, button: MouseButton) -> bool:
 	var dx := 0
 	match button:
 		MOUSE_BUTTON_LEFT:
-			dx = -1 if pointer_on_card().x < (_items[id][2] as Rect2).position.x + 360 + ((_items[id][2] as Rect2).size.x - 380) / 2.0 else 1
+			dx = -1 if pointer_on_card().x < _value_box(_items[id][2]).get_center().x else 1
 		MOUSE_BUTTON_WHEEL_UP:
 			dx = -1
 		MOUSE_BUTTON_WHEEL_DOWN:

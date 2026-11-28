@@ -62,7 +62,7 @@ extends Node
 ##   duel:handover       debug only: starts handing your prompt over again (busy board, no window yet); after hosthang
 ##                       it stays in that gap
 ##   duel:deal / duel:do / duel:seekui   prompt-screen set-ups (probe_prompts.gd)
-##   mouse:x,y  click:x,y  rclick:x,y  mousedown:x,y  mouseup:x,y  drag:x1,y1>x2,y2  wheel:up|down  key:<name>  type:<text>
+##   mouse:x,y  click:x,y  rclick:x,y  mousedown:x,y  mouseup:x,y  drag:x1,y1>x2,y2  wheel:up|down  key:<name>  keydown: keyup: keyecho:  type:<text>
 ##   mode:pad|desk  hotkeys:check   desk mode input (probe_input.gd); tap:<step> sends one without the 0.25 s wait.
 ##                       A pad step (a, right, hold:…) selects pad mode as a real pad press does.
 ## Every step is printed ("probe: <step> (<screen class>)"). A shot waits for the next drawn frame; when the window does

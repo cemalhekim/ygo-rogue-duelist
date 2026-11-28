@@ -13,7 +13,9 @@ extends Node
 ## key selects desk. Mouse events go on to Pointer; keys are matched against Hotkeys in the top layer's scope first
 ## (top_layer().hotkey_scope() / hotkey(action)), then fall back to the movement keys, Enter and Escape / Backspace.
 ## A layer with a text field being typed into implements text_input(event: InputEventKey) -> bool: it gets every key
-## press except the arrows (and Ctrl / Alt / Meta presses) before the hotkeys; true = the key was typed.
+## press except the arrows (and Ctrl / Alt / Meta presses) before the hotkeys, also during Pad.lock(), and the key's
+## repeats (echo) as well; true = the key was typed. A layer that acts while a hotkey is held implements
+## hotkey_release(action) -> void: the release of a key bound to an action in its scope.
 
 signal moved(dir: Vector2i)
 signal pressed(name: String)
@@ -187,7 +189,12 @@ func handle_real(event: InputEvent) -> void:
 		elif event is InputEventMouseButton or event.relative.length() > 2.0:
 			desktop_input()
 		Pointer.handle(event)
-	elif event is InputEventKey and not event.echo:
+	elif event is InputEventKey and event.echo:
+		# Key repeat reaches only a text field (a held Backspace deletes on); every other key repeats through _process.
+		var layer := top_layer()
+		if event.pressed and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) and layer and layer.has_method("text_input"):
+			layer.text_input(event)
+	elif event is InputEventKey:
 		desktop_input()
 		_key(event)
 
@@ -200,6 +207,12 @@ func _key(e: InputEventKey) -> void:
 			_keys_dir = _key_dirs[-1][1] if not _key_dirs.is_empty() else Vector2i.ZERO
 		if KEY_BUTTONS.has(e.keycode) and _held.get(KEY_BUTTONS[e.keycode], false):
 			_button(KEY_BUTTONS[e.keycode], false)
+		# A hotkey held down (run.restart) learns that it was let go.
+		var top := top_layer()
+		if top and top.has_method("hotkey_release"):
+			var released := Hotkeys.action_for(e, _scope(top))
+			if released != "":
+				top.hotkey_release(released)
 		return
 	set_mode("desk")
 	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
@@ -208,14 +221,14 @@ func _key(e: InputEventKey) -> void:
 	if KEY_DIRS.has(e.keycode):
 		_hold_dir(e.keycode, d)
 		return
+	var layer := top_layer()
+	# A text field being typed into takes the key first (letters, digits, Space, Backspace): no hotkey, no WASD. Also
+	# during the lock after a window opens, so the first letters typed after the search key are not lost.
+	if layer and layer.has_method("text_input") and layer.text_input(e):
+		return
 	if not locked():
-		var layer := top_layer()
 		if layer:
-			# A text field being typed into takes the key first (letters, digits, Space, Backspace): no hotkey, no WASD.
-			if layer.has_method("text_input") and layer.text_input(e):
-				return
-			var scope: String = layer.hotkey_scope() if layer.has_method("hotkey_scope") else ("dialog" if layer is Modal else "menu")
-			var act := Hotkeys.action_for(e, scope)
+			var act := Hotkeys.action_for(e, _scope(layer))
 			if act == "back":
 				_button("b", true)
 				_button("b", false)
@@ -229,6 +242,10 @@ func _key(e: InputEventKey) -> void:
 		_hold_dir(e.physical_keycode, d)
 	elif KEY_BUTTONS.has(e.keycode):
 		_button(KEY_BUTTONS[e.keycode], true)
+
+## The hotkey scope of a layer (hotkey_scope(), else "dialog" for a window and "menu" for a screen).
+static func _scope(layer: Node) -> String:
+	return layer.hotkey_scope() if layer.has_method("hotkey_scope") else ("dialog" if layer is Modal else "menu")
 
 func _dir_of(e: InputEventKey) -> Vector2i:
 	if KEY_DIRS.has(e.keycode):

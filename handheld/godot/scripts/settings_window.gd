@@ -159,7 +159,7 @@ func draw_card(t: float) -> void:
 		for k in 2:
 			if (page > 0) if k == 0 else (page < pages() - 1):
 				if Pad.desk():
-					PixelGlyphs.icon(card, ["play_left", "play_right"][k], pager[k].get_center(), UIKit.TEXT)
+					UIKit.draw_pager(card, -1 if k == 0 else 1, pager[k])
 				else:
 					UIKit.draw_prompt(card, ["lt", "rt"][k], pager[k])
 

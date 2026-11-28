@@ -148,6 +148,13 @@ static func draw_binding(ci: CanvasItem, button: String, desk: String, rect: Rec
 		var w := DeskGlyphs.width(desk, rect.size.y)
 		DeskGlyphs.draw(ci, desk, Rect2(rect.get_center().x - w / 2.0, rect.position.y, w, rect.size.y))
 
+## Desk mode's clickable page arrow (Settings, deck panes, pack summary, …), at the size of the LT / RT prompt it stands
+## in for: a key-cap button (pixel panel, keyline, hard shadow) with a pixel arrow, so the click target reads as one.
+static func draw_pager(ci: CanvasItem, dir: int, rect: Rect2) -> void:
+	var r := PixelDraw.snap_rect(rect)
+	PixelDraw.panel(ci, r, PANEL_HI, KEYLINE, 1, PX, SHADOW)
+	PixelGlyphs.icon(ci, "play_left" if dir < 0 else "play_right", r.get_center(), TEXT)
+
 ## A panel style: a pixel box (stepped corners, 1-block border, hard shadow), see PixelBox.
 static var _boxes := {}
 ## UIKit.panel's box from a cache, for drawing it as is (never change the returned box): no allocation per frame.

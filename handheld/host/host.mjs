@@ -86,7 +86,7 @@ const CAMPAIGN_ACTIONS = new Set(['init', 'select-slot', 'new', 'settings', 'not
   'peek-deck', 'reveal-opponent', 'boss-reroll', 'reward-reroll', 'reward-accept', 'free-packs-seen', 'buy-many',
   'shop-reroll', 'relic-lock', 'sell-relic', 'relic-pick', 'relic-pick-reroll', 'card-pick', 'name-change',
   'weight-pick', 'choose-monster-type', 'cursed-choose', 'cursed-reroll', 'cursed-skip', 'champion', 'next-loop',
-  'secret-relicless', ...(process.env.YGO_PROBE ? ['cheat'] : [])]);
+  'secret-relicless', 'restart-run', ...(process.env.YGO_PROBE ? ['cheat'] : [])]);
 
 async function handle(msg) {
   switch (msg.op) {

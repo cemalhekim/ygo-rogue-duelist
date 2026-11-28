@@ -19,8 +19,11 @@ extends Node
 ##                                   only comes while it is the top layer. The return value of "move" / "end" is unused.
 ##   pointer_pages() -> bool         true while the wheel pages the layer (wheel up = LT, down = RT)
 ##   panel_rect() -> Rect2           (Modal) the window's panel: a left click outside it is B
+##   pointer_right_back() -> bool    false: a right click on empty space does nothing either (a screen where leaving
+##                                   by a slip would lose the player's place, e.g. the deck editor; Escape still leaves)
 ## Generic mapping: hover = pointer_focus on a change of target; left click = pointer_focus, then Pad.press("a");
-## right click on an "inspect" target = pointer_focus, then "x", anywhere else "b"; wheel = "lt" / "rt" where the layer
+## right click on an "inspect" target = pointer_focus, then "x"; on any other target nothing; on empty space "b" (unless
+## pointer_right_back() is false); wheel = "lt" / "rt" where the layer
 ## pages (one step per notch or whole trackpad step, at most one per 150 ms). Pad.locked() blocks the mouse too.
 ## Hover is evaluated on motion and again, without motion, after a click and after Pad.lock() (layers call it when they
 ## open or close), so a resting pointer focuses what now lies under it. Layers read `Pointer.pos` (stage coordinates) for positions inside a target.
@@ -142,7 +145,7 @@ func _click(b: InputEventMouseButton, layer: Node, hit: Dictionary) -> void:
 			if not hit.is_empty() and hit.get("inspect", false):
 				_focus(layer, hit.id)
 				Pad.press("x")
-			else:
+			elif hit.is_empty() and not (layer.has_method("pointer_right_back") and not layer.pointer_right_back()):
 				Pad.press("b")
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			if not hit.is_empty() and layer.has_method("pointer_click") and layer.pointer_click(hit.id, b.button_index):

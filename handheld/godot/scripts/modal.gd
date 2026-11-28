@@ -104,10 +104,11 @@ func step_legend() -> Array:
 	var list: Array = []
 	if step_text == "":
 		return list
+	# Desk mode: the arrow key or the wheel (the wheel steps where the window pages, see pointer_pages).
 	if step_prev:
-		list.append(["lt", "Previous"])
+		list.append(["lt", "Previous", ["key:ArrowLeft", "mouse:wheel"]])
 	if step_next:
-		list.append(["rt", "Next"])
+		list.append(["rt", "Next", ["key:ArrowRight", "mouse:wheel"]])
 	return list
 
 ## LT / RT step to the previous / next item when this window is part of a sequence. True when it did.
@@ -133,8 +134,11 @@ func pad_button(name: String) -> void:
 		Pad.rumble(0.2, 0.1, 0.05)
 		close()
 
-func pad_dir(_d: Vector2i) -> void:
-	pass
+## Desk mode: the left / right arrow keys step through a sequence as LT / RT do (web card-nav.js card.prev / card.next;
+## the arrows are the D-pad path here). Pad mode: nothing (unchanged).
+func pad_dir(d: Vector2i) -> void:
+	if Pad.desk() and d.x != 0 and not busy and not _closing:
+		try_step("rt" if d.x > 0 else "lt")
 
 func is_closing() -> bool:
 	return _closing
@@ -146,6 +150,10 @@ func pointer_targets() -> Array:
 
 func pointer_focus(_id: Variant) -> void:
 	pass
+
+## The wheel steps through a sequence (LT / RT) while the window is part of one.
+func pointer_pages() -> bool:
+	return step_text != ""
 
 ## The window's panel on the stage: a left click outside it is B.
 func panel_rect() -> Rect2:

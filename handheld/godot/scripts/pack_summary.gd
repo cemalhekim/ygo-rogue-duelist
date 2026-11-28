@@ -191,7 +191,7 @@ func _draw() -> void:
 		for k in 2:
 			if (page > 0) if k == 0 else (page < pages - 1):
 				if Pad.desk():
-					PixelGlyphs.icon(self, ["play_left", "play_right"][k], pager[k].get_center(), UIKit.TEXT)
+					UIKit.draw_pager(self, -1 if k == 0 else 1, pager[k])
 				else:
 					UIKit.draw_prompt(self, ["lt", "rt"][k], pager[k])
 		draw_string(d, Vector2(x, 82), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)

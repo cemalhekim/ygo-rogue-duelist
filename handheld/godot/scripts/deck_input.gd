@@ -27,6 +27,7 @@ static func legend(e: DeckEditor) -> Array:
 	if not e._too_many():
 		list.append(["start", "Next duel", "hk:shop.next"])
 	list.append(["select", "Settings", "hk:settings"])
+	list += RunRestart.legend_entry()
 	list.append(["b", e.back_label])
 	return list
 
@@ -38,15 +39,34 @@ static func inspect(e: DeckEditor) -> void:
 		return
 	e.pane.focused_tile().punch()
 	var dialog := DeckCardDialog.new(int(DeckRules.pool(DeckRules.run())[i]))
-	dialog.mark_requested.connect(e._cycle_mark)
-	dialog.enable_desk_steps()
+	dialog.mark_requested.connect(func(id: int) -> void: cycle_mark(e, id))
+	dialog.set_steps(e.pane.focus, e.pane.shown().size())
 	dialog.step.connect(func(dir: int) -> void:
 		var k: int = e.pane.focus + dir
 		if k >= 0 and k < e.pane.shown().size():
 			e._focus(e.pane, k)
-			Sfx.play("tick")
-			dialog.show_id(int(DeckRules.pool(DeckRules.run())[e._focused_index()])))
+			dialog.show_id(int(DeckRules.pool(DeckRules.run())[e._focused_index()]))
+			dialog.set_steps(k, e.pane.shown().size()))
 	e._push(dialog)
+
+## Y in the inspection: the card's mark cycles Maybe → Yes → No (web cycleMark → command('mark', [id, next])); the
+## grid repaints without reordering, and the character keeps it when "Save marks from runs" is on (keepRunMark).
+static func cycle_mark(e: DeckEditor, id: int) -> void:
+	if e.busy:
+		return
+	var r := DeckRules.run()
+	var next := DeckRules.next_mark(DeckRules.mark(r, id))
+	e.busy = true
+	await Game.command("mark", [id, next], true)
+	e.busy = false
+	if not Game.last_ok:
+		e.toast(Game.last_error if Game.last_error != "" else "The mark could not be changed.")
+		return
+	var settings = DeckRules.keep_run_mark(Game.state.get("settings"), int(DeckRules.run().get("character", -1)), id, next)
+	if settings != null:
+		await Game.command("settings", settings)
+	e.deck_pane.repaint()
+	e.coll_pane.repaint()
 
 ## Y (and the deck.search hotkey, `typing`: the search field takes the keyboard at once).
 static func open_menu(e: DeckEditor, typing: bool = false) -> void:
@@ -112,7 +132,7 @@ static func click(e: DeckEditor, id: Variant, button: MouseButton) -> bool:
 			if wheel:
 				turn(e, _pane(e, parts[1]), -1 if button == MOUSE_BUTTON_WHEEL_UP else 1)
 				return true
-			# A click between the cards of a pane does nothing (not Back).
+			# A click between the cards of a pane does nothing.
 			return parts[0] == "pane"
 		"pg":
 			if button == MOUSE_BUTTON_LEFT:
@@ -157,6 +177,8 @@ static func hotkey(e: DeckEditor, action: String) -> bool:
 			open_menu(e, true)
 		"tab.prev", "tab.next":
 			e.pad_button("lb" if action == "tab.prev" else "rb")
+		"run.restart":
+			e.restart.press()
 		"shop.deck":
 			# web "Edit deck / Back to shop": between duels the editor's way back to the shop or the rewards (B).
 			if not e.back_label.begins_with("Back to"):

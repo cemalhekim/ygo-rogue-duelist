@@ -151,14 +151,27 @@ static func matches(c: Dictionary, filters: Dictionary, r: Dictionary = {}) -> b
 		return effects.all(func(e): return e in tags)
 	return effects.any(func(e): return e in tags)
 
-## i18n.js cardMatchesQuery(): every word of the query appears in the card's name or text (case folded; the web also
-## folds accents, which the English card data does not use).
+## i18n.js cardMatchesQuery(): every word of the query appears in the card's name or text, both folded (fold()).
 static func query_matches(c: Dictionary, query: String) -> bool:
-	var text := (str(c.get("name", "")) + " " + str(c.get("desc", ""))).to_lower()
-	for w in query.to_lower().split(" ", false):
+	var text := fold(str(c.get("name", "")) + " " + str(c.get("desc", "")))
+	for w in fold(query).split(" ", false):
 		if not text.contains(w):
 			return false
 	return true
+
+## Lower-case Latin letters with a mark (NFD: base letter + combining marks) -> the base letter.
+const FOLDS := {"à": "a", "á": "a", "â": "a", "ã": "a", "ä": "a", "å": "a", "ç": "c", "è": "e", "é": "e", "ê": "e", "ë": "e", "ì": "i", "í": "i", "î": "i", "ï": "i", "ñ": "n", "ò": "o", "ó": "o", "ô": "o", "õ": "o", "ö": "o", "ù": "u", "ú": "u", "û": "u", "ü": "u", "ý": "y", "ÿ": "y", "ā": "a", "ă": "a", "ą": "a", "ć": "c", "ĉ": "c", "ċ": "c", "č": "c", "ď": "d", "ē": "e", "ĕ": "e", "ė": "e", "ę": "e", "ě": "e", "ĝ": "g", "ğ": "g", "ġ": "g", "ģ": "g", "ĥ": "h", "ĩ": "i", "ī": "i", "ĭ": "i", "į": "i", "ĵ": "j", "ķ": "k", "ĺ": "l", "ļ": "l", "ľ": "l", "ń": "n", "ņ": "n", "ň": "n", "ō": "o", "ŏ": "o", "ő": "o", "ŕ": "r", "ŗ": "r", "ř": "r", "ś": "s", "ŝ": "s", "ş": "s", "š": "s", "ţ": "t", "ť": "t", "ũ": "u", "ū": "u", "ŭ": "u", "ů": "u", "ű": "u", "ų": "u", "ŵ": "w", "ŷ": "y", "ź": "z", "ż": "z", "ž": "z", "ơ": "o", "ư": "u", "ǎ": "a", "ǐ": "i", "ǒ": "o", "ǔ": "u", "ǖ": "u", "ǘ": "u", "ǚ": "u", "ǜ": "u", "ǟ": "a", "ǡ": "a", "ǣ": "æ", "ǧ": "g", "ǩ": "k", "ǫ": "o", "ǭ": "o", "ǯ": "ʒ", "ǰ": "j", "ǵ": "g", "ǹ": "n", "ǻ": "a", "ǽ": "æ", "ǿ": "ø", "ȁ": "a", "ȃ": "a", "ȅ": "e", "ȇ": "e", "ȉ": "i", "ȋ": "i", "ȍ": "o", "ȏ": "o", "ȑ": "r", "ȓ": "r", "ȕ": "u", "ȗ": "u", "ș": "s", "ț": "t", "ȟ": "h", "ȧ": "a", "ȩ": "e", "ȫ": "o", "ȭ": "o", "ȯ": "o", "ȱ": "o", "ȳ": "y"}
+
+## i18n.js foldSearch(): NFD, combining marks (U+0300-U+036F) dropped, lower case. Godot has no NFD, so the precomposed
+## Latin letters are mapped to their base letters (FOLDS) and stray combining marks are dropped.
+static func fold(text: String) -> String:
+	var out := ""
+	for ch in text.to_lower():
+		var u := ch.unicode_at(0)
+		if u >= 0x300 and u <= 0x36f:
+			continue
+		out += FOLDS.get(ch, ch)
+	return out
 
 ## card-marks.js cardMark(): 1 Yes, -1 No, 0 none (Maybe), from run.card_marks {id: mark}.
 static func mark(r: Dictionary, id: int) -> int:

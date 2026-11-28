@@ -65,6 +65,7 @@ func show_run() -> void:
 ## end (the final boss's rewards) both go back to the run's end.
 func show_deck_editor() -> DeckEditor:
 	var e := DeckEditor.new()
+	e.restarted.connect(show_run)
 	var run: Dictionary = Game.state.get("run") if Game.state.get("run") is Dictionary else {}
 	var stage := str(run.get("stage", ""))
 	if stage == "shop":
