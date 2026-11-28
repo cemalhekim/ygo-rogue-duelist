@@ -1,0 +1,108 @@
+class_name ProbeInput
+## Probe steps for desk mode (keyboard and mouse plan), fed through Pad like real input. Coordinates are stage px
+## (run probes at --resolution 1920x1080).
+##   mouse:x,y            moves the mouse there (one motion event; over 4 px selects desk mode)
+##   click:x,y            moves there, left press and release      rclick:x,y   the same with the right button
+##   mousedown:x,y        moves there and holds the left button    mouseup:x,y  moves there and lets go
+##   drag:x1,y1>x2,y2     press at the first point, eight motion steps over 0.16 s, release at the second
+##   wheel:up|down        one wheel notch at the pointer
+##   key:<name>           a key press and release by its web key name: p, q, Escape, Enter, Backspace, Space, ArrowLeft,
+##                        F2, 1, … (key:ctrl+p holds Ctrl)
+##   mode:pad|desk        sets the input mode at once
+##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip)
+
+const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "mode:", "hotkeys:"]
+const KEYS := {
+	"Escape": KEY_ESCAPE, "Enter": KEY_ENTER, "Backspace": KEY_BACKSPACE, "Space": KEY_SPACE, "Tab": KEY_TAB,
+	"Delete": KEY_DELETE, "ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowUp": KEY_UP, "ArrowDown": KEY_DOWN,
+	"Home": KEY_HOME, "End": KEY_END, "PageUp": KEY_PAGEUP, "PageDown": KEY_PAGEDOWN,
+}
+
+static func handles(step: String) -> bool:
+	for s in STEPS:
+		if step.begins_with(s):
+			return true
+	return false
+
+static func run(step: String, tree: SceneTree) -> void:
+	var arg := step.substr(step.find(":") + 1)
+	if step.begins_with("mouse:"):
+		_move(_point(arg))
+	elif step.begins_with("click:") or step.begins_with("rclick:"):
+		var b := MOUSE_BUTTON_RIGHT if step.begins_with("rclick:") else MOUSE_BUTTON_LEFT
+		_move(_point(arg))
+		_button(b, true)
+		_button(b, false)
+	elif step.begins_with("mousedown:"):
+		_move(_point(arg))
+		_button(MOUSE_BUTTON_LEFT, true)
+	elif step.begins_with("mouseup:"):
+		_move(_point(arg))
+		_button(MOUSE_BUTTON_LEFT, false)
+	elif step.begins_with("drag:"):
+		var ends := arg.split(">")
+		var a := _point(ends[0])
+		var z := _point(ends[1])
+		_move(a)
+		_button(MOUSE_BUTTON_LEFT, true)
+		for i in 8:
+			await tree.create_timer(0.02).timeout
+			_move(a.lerp(z, (i + 1) / 8.0))
+		_button(MOUSE_BUTTON_LEFT, false)
+	elif step.begins_with("wheel:"):
+		var w := MOUSE_BUTTON_WHEEL_UP if arg == "up" else MOUSE_BUTTON_WHEEL_DOWN
+		_button(w, true)
+		_button(w, false)
+	elif step.begins_with("key:"):
+		_key(arg, true)
+		_key(arg, false)
+	elif step.begins_with("mode:"):
+		Pad.set_mode(arg)
+	elif step == "hotkeys:check":
+		_check()
+
+static func _point(text: String) -> Vector2:
+	var xy := text.split(",")
+	return Vector2(float(xy[0]), float(xy[1]))
+
+static func _move(to: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = to
+	m.global_position = to
+	m.relative = to - Pointer.pos
+	Pad.handle_real(m)
+
+static func _button(index: MouseButton, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = index
+	e.pressed = down
+	e.position = Pointer.pos
+	e.global_position = Pointer.pos
+	Pad.handle_real(e)
+
+static func _key(name: String, down: bool) -> void:
+	var e := InputEventKey.new()
+	if name.begins_with("ctrl+"):
+		e.ctrl_pressed = true
+		name = name.substr(5)
+	var code: Key = KEYS.get(name, KEY_NONE)
+	if code == KEY_NONE and name.length() == 1:
+		code = OS.find_keycode_from_string(name.to_upper())
+		e.unicode = name.to_lower().unicode_at(0)
+	elif code == KEY_NONE:
+		code = OS.find_keycode_from_string(name)
+	e.keycode = code
+	e.physical_keycode = code
+	e.key_label = code
+	e.pressed = down
+	Pad.handle_real(e)
+
+## The keymap's rules, checked against the web's own behaviour.
+static func _check() -> void:
+	var map := Hotkeys.resolve(null)
+	print("probe: hotkeys %d actions, default conflicts %s" % [map.size(), Hotkeys.conflicts(map)])
+	var r := Hotkeys.bind(map, "tab.next", 0, "q")
+	print("probe: hotkeys bind tab.next=q -> tab.next %s tab.prev %s swapped %s error '%s'" % [r.map["tab.next"], r.map["tab.prev"], r.swapped, r.error])
+	print("probe: hotkeys bind back slot 0 -> error '%s'; bind settings=Tab -> error '%s'" % [Hotkeys.bind(map, "back", 0, "x").error, Hotkeys.bind(map, "settings", 0, "Tab").error])
+	print("probe: hotkeys overrides after the swap %s" % JSON.stringify(Hotkeys.overrides(r.map)))
+	print("probe: hotkeys resolve of a bad save %s" % [Hotkeys.resolve({"back": ["x", "Escape"], "settings": ["Tab", "p"]})["back"] + Hotkeys.resolve({"settings": ["Tab", "p"]})["settings"]])

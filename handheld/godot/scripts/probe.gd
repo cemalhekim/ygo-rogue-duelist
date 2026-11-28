@@ -19,7 +19,8 @@ extends Node
 ##   duelfail:<m>[,<m>]  each listed duel method fails once (the duel loop's stall: duelfail:auto,choices)
 ##   hosthang           the game engine stops answering but stays alive (request watchdog tests; macOS/Linux)
 ##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
-##   padmode:exported   input rules of an exported Windows build (keys ignored, keyboard/mouse shows the banner)
+##   padmode:exported   input rules of an exported Windows build with a joypad connected (keyboard/mouse shows the
+##                       Desktop mode banner)
 ##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
 ##   summary:<card id>   Task 8F evidence: puts that card first in the open pack summary's second pack and lays the
 ##                       page out again (a long card name on demand)
@@ -61,6 +62,9 @@ extends Node
 ##   duel:handover       debug only: starts handing your prompt over again (busy board, no window yet); after hosthang
 ##                       it stays in that gap
 ##   duel:deal / duel:do / duel:seekui   prompt-screen set-ups (probe_prompts.gd)
+##   mouse:x,y  click:x,y  rclick:x,y  mousedown:x,y  mouseup:x,y  drag:x1,y1>x2,y2  wheel:up|down  key:<name>
+##   mode:pad|desk  hotkeys:check   desk mode input (probe_input.gd); tap:<step> sends one without the 0.25 s wait.
+##                       A pad step (a, right, hold:…) selects pad mode as a real pad press does.
 ## Every step is printed ("probe: <step> (<screen class>)"). A shot waits for the next drawn frame; when the window does
 ## not draw (covered by a full-screen app on macOS) it draws the frame itself.
 
@@ -171,9 +175,9 @@ func _ready() -> void:
 			OS.kill(Backend._pid)
 			Backend._pid = -1  # Godot reaped it in kill(); asking about it again is an error
 		elif step == "padmode:exported":
-			# An exported Windows build's input rules: keys do not drive the game, keyboard/mouse shows the banner.
-			Pad.keyboard_map = false
+			# An exported Windows build's input rules with a joypad connected: keyboard/mouse shows the banner.
 			Pad.desktop_banner = true
+			Pad.assume_joypad = true
 		elif step == "banner:key":
 			# A key press as the Ally's pad sends it in Desktop mode (goes through Pad's own handling).
 			var k := InputEventKey.new()
@@ -248,8 +252,13 @@ func _ready() -> void:
 			if _duel_steps == null:
 				_duel_steps = ProbeDuel.new(get_tree())
 			await _duel_steps.run(step.substr(5))
+		elif step.begins_with("tap:") and ProbeInput.handles(step.substr(4)):
+			await ProbeInput.run(step.substr(4), get_tree())
 		elif step.begins_with("tap:"):
 			Pad.inject(step.substr(4))
+		elif ProbeInput.handles(step):
+			await ProbeInput.run(step, get_tree())
+			await get_tree().create_timer(0.25).timeout
 		elif step == "quit":
 			_quit(0)
 			return

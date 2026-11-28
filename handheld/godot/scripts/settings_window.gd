@@ -6,6 +6,8 @@ extends Modal
 ## A flips a switch. Every change applies at once; the settings are saved through the campaign's "settings" command
 ## (the web's) a moment after the last change and when the window closes. Opened from the title, the duel's Options and
 ## Select in the deck editor and the run's end. Rows and tabs: SettingsRows.
+## Desk mode: a click on a tab opens it, on a row focuses and switches it (on a Pixel look cell picks that cell), a
+## slider follows a drag or a click on it and steps with the wheel; the wheel elsewhere pages; tab.prev / tab.next keys.
 
 const ROW_H := 104.0
 const ROW_GAP := 14.0
@@ -51,14 +53,14 @@ func _legend() -> void:
 		list.append(["dpad", "Adjust"])
 	else:
 		list.append(["a", "Switch"])
-	list.append([["lb", "rb"], "Tabs"])
+	list.append([["lb", "rb"], "Tabs", ["hk:tab.prev", "hk:tab.next"]])
 	if pages() > 1:
 		var paging: Array = []
 		if page > 0:
 			paging.append("lt")
 		if page < pages() - 1:
 			paging.append("rt")
-		list.append([paging, "Page"])
+		list.append([paging, "Page", "mouse:wheel"])
 	list.append(["b", "Back"])
 	set_legend(list)
 
@@ -98,14 +100,33 @@ func _tab_rect(i: int) -> Rect2:
 func _row_rect(i: int) -> Rect2:
 	return Rect2(PANE.position.x, PANE.position.y + i * (ROW_H + ROW_GAP), PANE.size.x, ROW_H)
 
+## Rows start one slot down under a tab's intro line.
+func _top() -> int:
+	return 1 if SettingsRows.TABS[tab][1] != "" else 0
+
+## A row's switch / slider / choice area (right side of the row).
+static func _control_rect(r: Rect2) -> Rect2:
+	return Rect2(r.end.x - 440.0 - 32, r.position.y, 440.0, r.size.y)
+
+static func _track_rect(control: Rect2) -> Rect2:
+	return PixelDraw.snap_rect(Rect2(control.position.x, control.get_center().y - 9, control.size.x - 120.0 - 24, 18))
+
+## The pager's prompts (previous, next) on the title line, for the label of width `w`.
+func _pager_rects(w: float) -> Array:
+	var x := card.size.x - 60 - w
+	return [Rect2(x - 52, 30, 40, 34), Rect2(x + w + 12, 30, 40, 34)]
+
+func _pager_w() -> float:
+	return UIKit.font("display").get_string_size("page %d / %d" % [page + 1, pages()], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+
 func draw_card(t: float) -> void:
 	var display := UIKit.font("display")
 	var text := UIKit.font("text")
 	# The tab rail: the open tab is lit (teal, never gold: gold is the focus frame), LB / RB at its ends.
 	var first := _tab_rect(0)
 	var last := _tab_rect(SettingsRows.TABS.size() - 1)
-	UIKit.draw_prompt(card, "lb", Rect2(first.position.x - 76, first.get_center().y - 28, 56, 56))
-	UIKit.draw_prompt(card, "rb", Rect2(last.end.x + 20, last.get_center().y - 28, 56, 56))
+	UIKit.draw_binding(card, "lb", "hk:tab.prev", Rect2(first.position.x - 76, first.get_center().y - 28, 56, 56))
+	UIKit.draw_binding(card, "rb", "hk:tab.next", Rect2(last.end.x + 20, last.get_center().y - 28, 56, 56))
 	var lit := first
 	lit.position.x = lerpf(first.position.x, last.position.x, _tab_x.value / maxf(1.0, SettingsRows.TABS.size() - 1.0))
 	for i in SettingsRows.TABS.size():
@@ -133,10 +154,14 @@ func draw_card(t: float) -> void:
 		# Top right, on the title line: the rows fill the pane down to its foot.
 		var x := card.size.x - 60 - w
 		card.draw_string(display, Vector2(x, 58), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.MUTED)
-		if page > 0:
-			UIKit.draw_prompt(card, "lt", Rect2(x - 52, 30, 40, 34))
-		if page < pages() - 1:
-			UIKit.draw_prompt(card, "rt", Rect2(x + w + 12, 30, 40, 34))
+		var pager := _pager_rects(w)
+		# Desk mode: clickable pixel arrows (the wheel pages too, as the legend says).
+		for k in 2:
+			if (page > 0) if k == 0 else (page < pages() - 1):
+				if Pad.desk():
+					PixelGlyphs.icon(card, ["play_left", "play_right"][k], pager[k].get_center(), UIKit.TEXT)
+				else:
+					UIKit.draw_prompt(card, ["lt", "rt"][k], pager[k])
 
 func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 	card.draw_style_box(UIKit.box(UIKit.PANEL_HI if focused else UIKit.PANEL, 16, Color(1, 1, 1, 0.08)), r)
@@ -154,7 +179,7 @@ func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 		card.draw_string(name_font, Vector2(r.position.x + 32, r.position.y + 42), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 		# One line under the title with a gap, clear of the row's bottom edge (every description fits 22 px in one line).
 		UIKit.draw_block(card, text, Rect2(r.position.x + 32, r.position.y + 58, text_w, 32), desc, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
-	var control := Rect2(r.end.x - control_w - 32, r.position.y, control_w, r.size.y)
+	var control := _control_rect(r)
 	var value = SettingsRows.read(row)
 	if row.kind == "slider":
 		_draw_slider(row, int(value), control)
@@ -204,7 +229,7 @@ func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
 	var f := UIKit.font("display")
 	var label := "%d%s" % [v, row.unit]
 	var lw := 120.0
-	var track := PixelDraw.snap_rect(Rect2(r.position.x, r.get_center().y - 9, r.size.x - lw - 24, 18))
+	var track := _track_rect(r)
 	var k := clampf(float(v - row.min) / float(maxi(1, row.max - row.min)), 0.0, 1.0)
 	# A pixel bar (trough, flat fill with a highlight row) and a square block knob with a keyline and a hard shadow.
 	PixelDraw.bar(card, track, k, Color("1d9a7f"))
@@ -248,13 +273,7 @@ func pad_button(name: String) -> void:
 			if _row().get("kind", "") != "slider":
 				_change(1, true)
 		"lb", "rb":
-			tab = (tab + (1 if name == "rb" else -1) + SettingsRows.TABS.size()) % SettingsRows.TABS.size()
-			last_tab = tab
-			sel = 0
-			page = 0
-			Sfx.play("tick")
-			Pad.rumble(0.15, 0.0, 0.04)
-			_legend()
+			_open_tab((tab + (1 if name == "rb" else -1) + SettingsRows.TABS.size()) % SettingsRows.TABS.size())
 		"lt", "rt":
 			var p := page + (1 if name == "rt" else -1)
 			if p >= 0 and p < pages():
@@ -264,3 +283,108 @@ func pad_button(name: String) -> void:
 				_legend()
 		_:
 			super(name)
+
+func _open_tab(i: int) -> void:
+	tab = i
+	last_tab = tab
+	sel = 0
+	page = 0
+	Sfx.play("tick")
+	Pad.rumble(0.15, 0.0, 0.04)
+	_legend()
+
+## Desk mode (Pointer contract): tabs "tab:<i>", rows "row:<i>" (index on the page), the pager "page:-1" / "page:1".
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var list: Array = []
+	for i in SettingsRows.TABS.size():
+		list.append({"id": "tab:%d" % i, "rect": to_stage(_tab_rect(i))})
+	for i in _page_rows().size():
+		list.append({"id": "row:%d" % i, "rect": to_stage(_row_rect(i + _top()))})
+	if pages() > 1:
+		var pager := _pager_rects(_pager_w())
+		if page > 0:
+			list.append({"id": "page:-1", "rect": to_stage(pager[0])})
+		if page < pages() - 1:
+			list.append({"id": "page:1", "rect": to_stage(pager[1])})
+	return list
+
+## A row takes the focus as up / down would; tabs and the pager are no focus targets.
+func pointer_focus(id: Variant) -> void:
+	if busy or is_closing() or not str(id).begins_with("row:"):
+		return
+	var i := int(str(id).substr(4))
+	if i != sel and i < _page_rows().size():
+		sel = i
+		Sfx.play("tick")
+		_legend()
+
+func pointer_pages() -> bool:
+	return pages() > 1
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if busy or is_closing():
+		return true
+	var key := str(id)
+	if key.begins_with("tab:"):
+		if button == MOUSE_BUTTON_LEFT:
+			if int(key.substr(4)) != tab:
+				_open_tab(int(key.substr(4)))
+			return true
+		return false
+	if key.begins_with("page:"):
+		if button == MOUSE_BUTTON_LEFT:
+			pad_button("rt" if key == "page:1" else "lt")
+			return true
+		return false
+	pointer_focus(id)
+	var row := _row()
+	if button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if row.get("kind", "") != "slider":
+			return false
+		_change(1 if button == MOUSE_BUTTON_WHEEL_UP else -1)
+		return true
+	if button == MOUSE_BUTTON_LEFT and row.get("kind", "") == "pixel":
+		# The Pixel look: the clicked cell (between cells: no change).
+		var control := _control_rect(_row_rect(sel + _top()))
+		var at := pointer_on_card()
+		var n := PixelArt.MODES.size()
+		var w := (control.size.x - 12.0 * (n - 1)) / n
+		for i in n:
+			var cell := Rect2(control.position.x + i * (w + 12.0), control.position.y, w, control.size.y)
+			if cell.has_point(at) and PixelArt.MODES[i] != PixelArt.mode():
+				_change(i - PixelArt.MODES.find(PixelArt.mode()))
+		return true
+	return false
+
+## A slider follows a press on its control and the drag after it (the value under the pointer, on the row's step).
+func pointer_drag(id: Variant, phase: String, _pos: Vector2) -> bool:
+	if busy or is_closing() or not str(id).begins_with("row:"):
+		return false
+	if phase == "start":
+		var i := int(str(id).substr(4))
+		var list := _page_rows()
+		if i >= list.size() or list[i].kind != "slider" or not _control_rect(_row_rect(i + _top())).has_point(pointer_on_card()):
+			return false
+		pointer_focus(id)
+	elif phase == "end":
+		return true
+	var row := _row()
+	if row.get("kind", "") != "slider":
+		return true
+	var track := _track_rect(_control_rect(_row_rect(sel + _top())))
+	var k := clampf((pointer_on_card().x - track.position.x) / track.size.x, 0.0, 1.0)
+	var step: int = row.step
+	var v := clampi(row.min + roundi(k * (row.max - row.min) / float(step)) * step, row.min, row.max)
+	if v != int(SettingsRows.read(row)):
+		GameSettings.put(row.key, v)
+		Sfx.play("tick")
+		_save_in = 0.4
+	return true
+
+func hotkey(action: String) -> bool:
+	if action in ["tab.prev", "tab.next"] and not busy and not is_closing():
+		pad_button("lb" if action == "tab.prev" else "rb")
+		return true
+	return false

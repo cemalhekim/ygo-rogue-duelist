@@ -1,14 +1,22 @@
 extends Node
-## Controller input router (handheld design §2-3). One place turns joypad (and, for development, keyboard) input into
-## the game's controls and hands them to the active screen:
-##   screen.pad_dir(dir: Vector2i)     d-pad / left stick, with repeat (first after 300 ms, then every 100 ms)
-##   screen.pad_button(name: String)   a b x y lb rb lt rt start select
+## Input router (handheld design §2-3). One place turns joypad, keyboard and mouse input into the game's controls and
+## hands them to the active screen:
+##   screen.pad_dir(dir: Vector2i)     d-pad / left stick / arrow keys and WASD, with repeat (first after 300 ms, then
+##                                     every 100 ms)
+##   screen.pad_button(name: String)   a b x y lb rb lt rt start select (Enter = a, Escape / Backspace = b)
 ##   screen.pad_release(name: String)  for holds (hold A to reorder, hold LT to peek)
 ## The stick counts as a direction above 0.5 and lets go below 0.3, like Balatro. lock() swallows input for 100 ms
 ## after a layer opens or closes, so the press that opened it cannot act inside it.
+##
+## Input mode (keyboard and mouse plan): "pad" (controller) or "desk" (mouse and keyboard) follows the device used last:
+## any joypad button or stick movement selects pad; a mouse movement over 4 stage px, a mouse button, the wheel or a
+## key selects desk. Mouse events go on to Pointer; keys are matched against Hotkeys in the top layer's scope first
+## (top_layer().hotkey_scope() / hotkey(action)), then fall back to the movement keys, Enter and Escape / Backspace.
 
 signal moved(dir: Vector2i)
 signal pressed(name: String)
+## The input mode changed ("pad" or "desk").
+signal mode_changed(mode: String)
 
 const REPEAT_FIRST := 0.30
 const REPEAT_EVERY := 0.10
@@ -34,32 +42,37 @@ const DPAD := {
 	JOY_BUTTON_DPAD_UP: Vector2i(0, -1), JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1),
 	JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0), JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0),
 }
-# Development only (editor / checkout runs): the Ally has no keyboard. An exported build ignores keys; in Windows the
-# keyboard and mouse input it gets is the Ally's pad in Armoury Crate's Desktop mode, which shows DesktopModeBanner.
-const KEYS := {
-	KEY_ENTER: "a", KEY_SPACE: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b", KEY_X: "x", KEY_Y: "y",
-	KEY_Q: "lb", KEY_E: "rb", KEY_1: "lt", KEY_3: "rt", KEY_TAB: "start", KEY_SHIFT: "select",
-}
+## Keys that drive the pad paths everywhere (after the layer's hotkeys): arrows and WASD move, Enter is A, Escape and
+## Backspace are B. WASD by position (physical keys), so ZQSD on AZERTY moves too.
 const KEY_DIRS := {KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1), KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0)}
+const WASD := {KEY_W: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_A: Vector2i(-1, 0), KEY_D: Vector2i(1, 0)}
+const KEY_BUTTONS := {KEY_ENTER: "a", KEY_KP_ENTER: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b"}
 
+var mode := "pad"
 var _dpad := Vector2i.ZERO
 var _keys_dir := Vector2i.ZERO
+## Direction keys held, in press order (keycode or physical keycode -> direction); the last one held moves.
+var _key_dirs: Array = []
 ## A scripted probe run (probe.gd) takes no real input: keys typed into other windows while the game window has the
 ## focus would otherwise leak into the test.
 var _scripted := OS.get_environment("YGO_PROBE") != ""
-## Keys drive the game only outside an exported build (the plan: controller only).
-var keyboard_map := OS.has_feature("editor")
-## Keyboard or mouse input shows the Desktop mode banner (exported Windows builds; probe step padmode:exported).
+## Keyboard or mouse input shows the Desktop mode banner (exported Windows builds; probe step padmode:exported) while a
+## joypad is connected: the ROG Ally's own pad in Armoury Crate's Desktop mode. A real mouse click or the banner's own
+## button dismisses it for the session (a real mouse and keyboard player).
 var desktop_banner := not OS.has_feature("editor") and OS.get_name() == "Windows"
+## Probe only: behave as if a joypad were connected (the test machine has none).
+var assume_joypad := false
+var _banner_dismissed := false
 var _banner: DesktopModeBanner
 
 func _ready() -> void:
 	_banner = DesktopModeBanner.new()
 	add_child(_banner)
 
-## Keyboard or mouse input arrived: in an exported Windows build the pad is sending desktop input, say so.
+## Keyboard or mouse input arrived: in an exported Windows build with a joypad connected the pad may be sending desktop
+## input, say so (until the player dismisses it).
 func desktop_input() -> void:
-	if desktop_banner and not _banner.showing():
+	if desktop_banner and not _banner_dismissed and _joypad_present() and not _banner.showing():
 		print("pad: keyboard/mouse input without the gamepad: Desktop mode banner shown")
 		_banner.set_shown(true)
 
@@ -69,15 +82,57 @@ func joypad_input() -> void:
 		print("pad: gamepad input: Desktop mode banner hidden")
 		_banner.set_shown(false)
 
+func _joypad_present() -> bool:
+	return assume_joypad or not Input.get_connected_joypads().is_empty()
+
+## The banner goes for the rest of the session (a real mouse click, its own button).
+func dismiss_banner() -> void:
+	_banner_dismissed = true
+	if _banner.showing():
+		print("pad: Desktop mode banner dismissed for this session")
+		_banner.set_shown(false)
+
+func desk() -> bool:
+	return mode == "desk"
+
+func set_mode(m: String) -> void:
+	if m == mode:
+		return
+	mode = m
+	print("pad: input mode ", m)
+	mode_changed.emit(m)
+
+## The layer Pad's buttons end up in: the overlay, else the screen's top dialog (its pointer_layer(), else the last of
+## its `modals`, else its `_dialog`, followed down while a dialog hosts another), else the screen.
+func top_layer() -> Node:
+	if is_instance_valid(overlay):
+		return overlay
+	var layer: Node = screen if is_instance_valid(screen) else null
+	for i in 8:
+		if layer == null:
+			break
+		var next: Node = layer.pointer_layer() if layer.has_method("pointer_layer") else _dialog_of(layer)
+		if next == null or next == layer:
+			break
+		layer = next
+	return layer
+
+static func _dialog_of(n: Node) -> Node:
+	var list = n.get("modals")
+	if list is Array and not list.is_empty() and is_instance_valid(list[-1]):
+		return list[-1]
+	var one = n.get("_dialog")
+	return one if one is Node and is_instance_valid(one) else null
+
 func lock(ms: int = 100) -> void:
 	_locked_until = Time.get_ticks_msec() + ms
 
 func locked() -> bool:
 	return Time.get_ticks_msec() < _locked_until
 
-## Off when Settings › Effects › Vibration is off (web effect "vibration").
+## Off when Settings › Effects › Vibration is off (web effect "vibration"), and in desk mode (no pad in hand).
 func rumble(weak: float, strong: float, seconds: float) -> void:
-	if not GameSettings.effect_on("vibration"):
+	if not GameSettings.effect_on("vibration") or desk():
 		return
 	Input.start_joy_vibration(device, weak, strong, seconds)
 
@@ -94,6 +149,7 @@ func handle_real(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		device = event.device
 		joypad_input()
+		set_mode("pad")
 		if DPAD.has(event.button_index):
 			var d: Vector2i = DPAD[event.button_index]
 			_dpad = (_dpad + d) if event.pressed else (_dpad - d)
@@ -104,6 +160,7 @@ func handle_real(event: InputEvent) -> void:
 		device = event.device
 		if absf(event.axis_value) > STICK_ON:
 			joypad_input()
+			set_mode("pad")
 		if event.axis == JOY_AXIS_TRIGGER_LEFT or event.axis == JOY_AXIS_TRIGGER_RIGHT:
 			var name := "lt" if event.axis == JOY_AXIS_TRIGGER_LEFT else "rt"
 			var on: bool = _held.get(name, false)
@@ -111,20 +168,77 @@ func handle_real(event: InputEvent) -> void:
 				_button(name, true)
 			elif on and event.axis_value < STICK_OFF:
 				_button(name, false)
-	elif (event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length() > 2.0)) \
-			and event.device != InputEvent.DEVICE_ID_EMULATION:
+	elif event is InputEventMouse:
 		# Real mouse input only: touches turned into mouse events (touch emulation is off in project.godot anyway) and
-		# touch events themselves never show the banner.
-		desktop_input()
+		# touch events themselves never show the banner or drive the pointer.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			# A real click: a real mouse is in hand, the banner goes for the session; a click on its button does nothing else.
+			var on_button := _banner.showing() and _banner.button_rect().has_point(event.position)
+			dismiss_banner()
+			if on_button:
+				set_mode("desk")
+				return
+		elif event is InputEventMouseButton or event.relative.length() > 2.0:
+			desktop_input()
+		Pointer.handle(event)
 	elif event is InputEventKey and not event.echo:
 		desktop_input()
-		if not keyboard_map:
-			return
-		if KEY_DIRS.has(event.keycode):
-			var d: Vector2i = KEY_DIRS[event.keycode]
-			_keys_dir = d if event.pressed else (Vector2i.ZERO if _keys_dir == d else _keys_dir)
-		elif KEYS.has(event.keycode):
-			_button(KEYS[event.keycode], event.pressed)
+		_key(event)
+
+## A key: direction keys move (held, with repeat), then the top layer's hotkeys, then Enter / Escape / Backspace.
+func _key(e: InputEventKey) -> void:
+	var d := _dir_of(e)
+	if not e.pressed:
+		if d != Vector2i.ZERO:
+			_key_dirs = _key_dirs.filter(func(x): return x[0] != e.keycode and x[0] != e.physical_keycode)
+			_keys_dir = _key_dirs[-1][1] if not _key_dirs.is_empty() else Vector2i.ZERO
+		if KEY_BUTTONS.has(e.keycode) and _held.get(KEY_BUTTONS[e.keycode], false):
+			_button(KEY_BUTTONS[e.keycode], false)
+		return
+	set_mode("desk")
+	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
+		return
+	# Arrows always move the focus (the D-pad path).
+	if KEY_DIRS.has(e.keycode):
+		_hold_dir(e.keycode, d)
+		return
+	if not locked():
+		var layer := top_layer()
+		if layer:
+			var scope: String = layer.hotkey_scope() if layer.has_method("hotkey_scope") else ("dialog" if layer is Modal else "menu")
+			var act := Hotkeys.action_for(e, scope)
+			if act == "back":
+				_button("b", true)
+				_button("b", false)
+				return
+			if act != "" and layer.has_method("hotkey") and layer.hotkey(act):
+				return
+	if d != Vector2i.ZERO:
+		_hold_dir(e.physical_keycode, d)
+	elif KEY_BUTTONS.has(e.keycode):
+		_button(KEY_BUTTONS[e.keycode], true)
+
+func _dir_of(e: InputEventKey) -> Vector2i:
+	if KEY_DIRS.has(e.keycode):
+		return KEY_DIRS[e.keycode]
+	return WASD.get(e.physical_keycode, Vector2i.ZERO)
+
+## A direction key steps at once (a tap shorter than a frame still moves); _process repeats it while held.
+func _hold_dir(code: int, d: Vector2i) -> void:
+	_key_dirs = _key_dirs.filter(func(x): return x[0] != code)
+	_key_dirs.append([code, d])
+	_keys_dir = d
+	if _dpad == Vector2i.ZERO:
+		_dir = d
+		_repeat_at = Time.get_ticks_msec() / 1000.0 + REPEAT_FIRST
+		_step(d)
+
+## One press and release of a pad button from the mouse or a hotkey (desk mode; no mode change, Pad.lock applies).
+func press(name: String) -> void:
+	_button(name, true)
+	_button(name, false)
 
 func _button(name: String, down: bool) -> void:
 	_held[name] = down
@@ -141,8 +255,9 @@ func _button(name: String, down: bool) -> void:
 	elif screen and screen.has_method("pad_release"):
 		screen.pad_release(name)
 
-## Synthetic input for tests (probe.gd): a direction name or a button name.
+## Synthetic input for tests (probe.gd): a direction name or a button name, as a pad press (selects pad mode).
 func inject(name: String) -> void:
+	set_mode("pad")
 	var dirs := {"up": Vector2i(0, -1), "down": Vector2i(0, 1), "left": Vector2i(-1, 0), "right": Vector2i(1, 0)}
 	if dirs.has(name):
 		_step(dirs[name])
@@ -152,6 +267,7 @@ func inject(name: String) -> void:
 
 ## Synthetic hold for tests (probe.gd hold:/release:): presses or lets go of a button.
 func inject_hold(name: String, down: bool) -> void:
+	set_mode("pad")
 	_button(name, down)
 
 func _step(d: Vector2i) -> void:

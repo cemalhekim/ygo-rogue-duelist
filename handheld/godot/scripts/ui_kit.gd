@@ -139,6 +139,15 @@ static func glyph(button: String) -> Texture2D:
 static func draw_prompt(ci: CanvasItem, button: String, rect: Rect2) -> void:
 	PixelGlyphs.draw(ci, button, rect)
 
+## A prompt that names a pad button in pad mode and its desk equivalent in desk mode (a DeskGlyphs token, centred on
+## `rect`; "" draws nothing in desk mode). Texts naming a button use this so they follow Pad's input mode.
+static func draw_binding(ci: CanvasItem, button: String, desk: String, rect: Rect2) -> void:
+	if not Pad.desk():
+		PixelGlyphs.draw(ci, button, rect)
+	elif desk != "" and DeskGlyphs.shows(desk):
+		var w := DeskGlyphs.width(desk, rect.size.y)
+		DeskGlyphs.draw(ci, desk, Rect2(rect.get_center().x - w / 2.0, rect.position.y, w, rect.size.y))
+
 ## A panel style: a pixel box (stepped corners, 1-block border, hard shadow), see PixelBox.
 static var _boxes := {}
 ## UIKit.panel's box from a cache, for drawing it as is (never change the returned box): no allocation per frame.

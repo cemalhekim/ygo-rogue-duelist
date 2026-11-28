@@ -15,6 +15,9 @@ var scl := Spring.new(1.0, 260.0, 18.0)
 var tilt := Spring.new(0.0, 200.0, 16.0)
 var fade := Spring.new(1.0, 120.0, 16.0)
 var front := false
+## Desk mode: the pointer rests on this (side) card; it lifts a little and shows fully (no information of its own).
+var hover := false
+var lift := Spring.new(0.0, 260.0, 20.0)
 var _t := 0.0
 
 const SIZE := Vector2(340, 500)
@@ -31,13 +34,14 @@ func setup(entry: Array) -> MenuCard:
 
 func _process(dt: float) -> void:
 	_t += dt
-	for s in [pos, scl, tilt, fade]:
+	lift.target = 1.0 if hover and not front else 0.0
+	for s in [pos, scl, tilt, fade, lift]:
 		s.step(dt)
-	position = pos.value - SIZE / 2
+	position = pos.value - SIZE / 2 - Vector2(0, roundf(lift.value * 6.0) * UIKit.PX)
 	# No breathing scale (Task 8F: the card rests on the PX grid; the focus frame breathes instead).
 	scale = Vector2.ONE * scl.value
 	rotation = tilt.value
-	modulate.a = clampf(fade.value, 0.0, 1.0)
+	modulate.a = clampf(maxf(fade.value, lift.value * 0.95), 0.0, 1.0)
 	queue_redraw()
 
 func _draw() -> void:

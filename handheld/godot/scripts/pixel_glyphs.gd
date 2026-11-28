@@ -9,9 +9,19 @@ const FACE := {"a": Color("4fae3f"), "b": Color("d8433b"), "x": Color("3b78d8"),
 const PILL := Color("dfe7ec")
 const LETTER_DARK := Color("162027")
 ## 3x5 letters, rows top to bottom, bits left to right.
+## The whole alphabet, the digits and the punctuation keys carry: key caps in desk mode (DeskGlyphs) spell key names.
 const LETTERS := {
-	"A": [2, 5, 7, 5, 5], "B": [6, 5, 6, 5, 6], "X": [5, 5, 2, 5, 5], "Y": [5, 5, 2, 2, 2],
-	"L": [4, 4, 4, 4, 7], "R": [6, 5, 6, 5, 5], "T": [7, 2, 2, 2, 2],
+	"A": [2, 5, 7, 5, 5], "B": [6, 5, 6, 5, 6], "C": [3, 4, 4, 4, 3], "D": [6, 5, 5, 5, 6], "E": [7, 4, 6, 4, 7],
+	"F": [7, 4, 6, 4, 4], "G": [3, 4, 5, 5, 3], "H": [5, 5, 7, 5, 5], "I": [7, 2, 2, 2, 7], "J": [1, 1, 1, 5, 2],
+	"K": [5, 5, 6, 5, 5], "L": [4, 4, 4, 4, 7], "M": [5, 7, 7, 5, 5], "N": [6, 5, 5, 5, 5], "O": [2, 5, 5, 5, 2],
+	"P": [6, 5, 6, 4, 4], "Q": [2, 5, 5, 6, 3], "R": [6, 5, 6, 5, 5], "S": [3, 4, 2, 1, 6], "T": [7, 2, 2, 2, 2],
+	"U": [5, 5, 5, 5, 7], "V": [5, 5, 5, 5, 2], "W": [5, 5, 7, 7, 5], "X": [5, 5, 2, 5, 5], "Y": [5, 5, 2, 2, 2],
+	"Z": [7, 1, 2, 4, 7],
+	"0": [7, 5, 5, 5, 7], "1": [2, 6, 2, 2, 7], "2": [6, 1, 2, 4, 7], "3": [6, 1, 2, 1, 6], "4": [5, 5, 7, 1, 1],
+	"5": [7, 4, 6, 1, 6], "6": [3, 4, 7, 5, 7], "7": [7, 1, 2, 2, 2], "8": [7, 5, 7, 5, 7], "9": [7, 5, 7, 1, 6],
+	"-": [0, 0, 7, 0, 0], "=": [0, 7, 0, 7, 0], ".": [0, 0, 0, 0, 2], ",": [0, 0, 0, 2, 4], "/": [1, 1, 2, 4, 4],
+	"\\": [4, 4, 2, 1, 1], ";": [0, 2, 0, 2, 4], "'": [2, 2, 0, 0, 0], "[": [6, 4, 4, 4, 6], "]": [3, 1, 1, 1, 3],
+	"`": [4, 2, 0, 0, 0], "?": [6, 1, 2, 0, 2], " ": [0, 0, 0, 0, 0],
 }
 
 ## Draws the prompt for `button` (a b x y lb rb lt rt start select dpad) centred in `rect`.
@@ -55,12 +65,15 @@ static func _pill(ci: CanvasItem, r: Rect2) -> void:
 	PixelDraw.panel(ci, r, PILL, UIKit.KEYLINE, 1)
 
 ## Pixel letters (3x5 blocks, one block apart) centred on `c`.
+static func word(ci: CanvasItem, text: String, c: Vector2, color: Color) -> void:
+	_word(ci, text, c, color)
+
 static func _word(ci: CanvasItem, word: String, c: Vector2, color: Color) -> void:
 	var w := word.length() * 4 - 1
 	var x0 := PixelDraw.snap(c.x - w * P / 2.0)
 	var y0 := PixelDraw.snap(c.y - 2.5 * P)
 	for i in word.length():
-		var rows: Array = LETTERS.get(word[i], [])
+		var rows: Array = LETTERS.get(word[i], LETTERS["?"])
 		for row in rows.size():
 			var bits: int = rows[row]
 			for col in 3:
@@ -81,6 +94,8 @@ const ICONS := {
 	"check": ["....#", "...##", "#.##.", "###..", ".#..."],
 	"heart": [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
 	"question": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+	"play_right": ["#...", "##..", "###.", "####", "###.", "##..", "#..."],
+	"play_left": ["...#", "..##", ".###", "####", ".###", "..##", "...#"],
 }
 
 ## Draws icon `name` centred on `c`, each bitmap cell `b` stage px (a whole number of blocks).

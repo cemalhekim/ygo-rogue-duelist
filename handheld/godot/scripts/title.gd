@@ -4,6 +4,8 @@ extends Control
 ## no Tutorial or Achievements card, Watch CPU duel once unlocked, Continue while a slot holds a run, Gallery once
 ## unlocked), on a fixed 1920x1080 stage. Left/right turns the carousel (wrapping), A opens the front card, Up reaches the
 ## Close button, B asks "Quit game?" (a handheld has no window close button).
+## Desk mode: a click on a side card turns it to the front, a click on the front card opens it, the pointer on a side
+## card lifts it; hotkeys title.prev / title.next turn the carousel, settings opens Settings.
 
 const MENU := [
 	["Online", 14731897, "spell", "Tag Duels · Draft Duels · Ultimate Collector", "online"],
@@ -132,6 +134,59 @@ func _on_dialog_closed(m: Modal) -> void:
 		_dialog = null
 		legend.set_entries(LEGEND)
 		_layout()
+
+func _process(_dt: float) -> void:
+	var over = Pointer.hovered(self)
+	for i in cards.size():
+		cards[i].hover = over is int and over == i
+
+## Desk mode: the visible cards (nearest the front last) and the close button.
+func pointer_targets() -> Array:
+	var list: Array = []
+	var order: Array = range(cards.size()).filter(func(i): return cards[i].fade.target > 0.1)
+	order.sort_custom(func(a, b): return cards[a].z_index < cards[b].z_index)
+	for i in order:
+		list.append({"id": i, "rect": Rect2(cards[i].pos.target - MenuCard.SIZE / 2, MenuCard.SIZE)})
+	list.append({"id": "close", "rect": close_button.stage_rect()})
+	return list
+
+## The close button takes the focus as Up does; on a card the focus goes back to the carousel as Down does (the
+## carousel itself turns only on a click, so the cards never slide away under a resting pointer).
+func pointer_focus(id: Variant) -> void:
+	if cards.is_empty():
+		return
+	if id is String:
+		if not on_close:
+			pad_dir(Vector2i(0, -1))
+	elif on_close:
+		pad_dir(Vector2i(0, 1))
+
+## A click on a side card turns it to the front (as left / right would); the front card falls through to A.
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button != MOUSE_BUTTON_LEFT or not id is int or id == sel:
+		return false
+	sel = id
+	on_close = false
+	Sfx.play("tick")
+	_layout()
+	return true
+
+func hotkey_scope() -> String:
+	return "title"
+
+func hotkey(action: String) -> bool:
+	if cards.is_empty():
+		return false
+	match action:
+		"title.prev", "title.next":
+			on_close = false
+			pad_dir(Vector2i(-1 if action == "title.prev" else 1, 0))
+			return true
+		"settings":
+			Sfx.play("open")
+			open.emit("settings")
+			return true
+	return false
 
 func pad_dir(d: Vector2i) -> void:
 	if _dialog:

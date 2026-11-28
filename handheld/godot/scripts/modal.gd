@@ -138,3 +138,31 @@ func pad_dir(_d: Vector2i) -> void:
 
 func is_closing() -> bool:
 	return _closing
+
+## Desk mode (Pointer contract). A window without targets still closes on a click outside its panel (Pointer) and on
+## right click; subclasses list their items and move their focus like their pad_dir does.
+func pointer_targets() -> Array:
+	return []
+
+func pointer_focus(_id: Variant) -> void:
+	pass
+
+## The window's panel on the stage: a left click outside it is B.
+func panel_rect() -> Rect2:
+	return to_stage(Rect2(Vector2.ZERO, card.size))
+
+## A rect on `card` (card coordinates) on the stage, as drawn now (the card springs in scaled).
+func to_stage(r: Rect2) -> Rect2:
+	return card.get_global_transform() * r
+
+## The pointer on `card` (card coordinates).
+func pointer_on_card() -> Vector2:
+	return card.get_global_transform().affine_inverse() * Pointer.pos
+
+## Hotkeys scope of an open window (web: "card" for the card window, "dialog" for any other).
+func hotkey_scope() -> String:
+	return "dialog"
+
+## A hotkey in this window's scope; true when it acted (subclasses map actions to their pad paths).
+func hotkey(_action: String) -> bool:
+	return false

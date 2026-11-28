@@ -59,6 +59,20 @@ func pad_dir(d: Vector2i) -> void:
 		Sfx.play("tick")
 		Pad.rumble(0.15, 0.0, 0.04)
 
+## Desk mode: the two buttons (id = index into `buttons`, as `sel`).
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	return [{"id": 0, "rect": buttons[0].stage_rect()}, {"id": 1, "rect": buttons[1].stage_rect()}]
+
+func pointer_focus(id: Variant) -> void:
+	if busy or is_closing() or id == sel:
+		return
+	buttons[sel].focused = false
+	sel = id
+	buttons[sel].focused = true
+	Sfx.play("tick")
+
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return

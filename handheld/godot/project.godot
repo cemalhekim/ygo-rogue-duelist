@@ -13,6 +13,7 @@ Backend="*res://scripts/backend.gd"
 Game="*res://scripts/game.gd"
 Probe="*res://scripts/probe.gd"
 Pad="*res://scripts/pad.gd"
+Pointer="*res://scripts/pointer.gd"
 Sfx="*res://scripts/sfx.gd"
 Music="*res://scripts/music.gd"
 

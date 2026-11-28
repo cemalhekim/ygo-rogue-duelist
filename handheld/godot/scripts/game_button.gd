@@ -1,7 +1,8 @@
 class_name GameButton
 extends Control
 ## A game button (handheld design §4): chunky pixel key (stepped corners, keyline, block lip), the gold focus frame, a press squash and a
-## spring back. Focus and presses come from the screen's pad handling, never from a mouse.
+## spring back. Focus and presses come from the screen's pad handling; in desk mode the screen's pointer_focus and
+## Pointer's click mapping reach the same paths (the button itself takes no mouse events), with stage_rect() as target.
 
 var text := ""
 var focused := false:
@@ -34,6 +35,12 @@ static func make(label: String, at: Vector2, sz: Vector2) -> GameButton:
 	b.pivot_offset = sz / 2
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
+
+## The button's rect on the stage at rest (the press squash and focus bounce do not move the target): a Pointer target.
+func stage_rect() -> Rect2:
+	var parent := get_parent() as CanvasItem
+	var r := Rect2(position, size)
+	return parent.get_global_transform() * r if parent else r
 
 func punch() -> void:
 	scl.kick(-3.0)
