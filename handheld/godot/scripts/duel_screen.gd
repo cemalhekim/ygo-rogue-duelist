@@ -14,8 +14,7 @@ signal failed(message: String)
 ## The duel is over and recorded: `to` "title" (a secret challenge) or "next" (the run's next stage), `note` a toast
 ## for the next screen; `won` whether you won.
 signal finished(to: String, note: String, won: bool)
-## Desk mode: the run was restarted (RunRestart, hold R); main shows the fresh run.
-signal restarted
+signal restarted  # desk mode: the run was restarted (RunRestart, hold R); main shows the fresh run
 
 var resume := false
 var session := DuelSession.new()
@@ -34,9 +33,8 @@ var motion: DuelMotion
 var places: DuelPlaces
 var commands: DuelCommands
 var chain: DuelChain
-## Desk mode (DuelInput, DuelDrag): the hand and attack drags, the hold-R restart.
-var drag: DuelDrag
-var restart: RunRestart
+var drag: DuelDrag  # desk mode: the hand and attack drags (DuelDrag)
+var restart: RunRestart  # desk mode: hold R to restart the run
 var legend: Legend
 var modals: Array[Modal] = []
 var busy := true
@@ -100,7 +98,7 @@ func _ready() -> void:
 	_loading = Control.new()
 	_loading.size = Vector2(1920, 1080)
 	_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_loading.draw.connect(_draw_loading)
+	_loading.draw.connect(DuelBackdrop.draw_loading.bind(_loading))
 	add_child(_loading)
 	_toast = Toast.new()
 	add_child(_toast)
@@ -388,18 +386,13 @@ func _draw_frame() -> void:
 		return
 	UIKit.draw_focus(_frame, Rect2(_frame_pos.value, _frame_size.value), 8.0, _t)
 
-func _draw_loading() -> void:
-	var f := UIKit.font("display")
-	UIKit.draw_outlined(_loading, f, "ENTERING THE DUEL", 960, 520, 1200, 80, UIKit.TEXT, 40)
-	UIKit.draw_block(_loading, UIKit.font("text"), Rect2(460, 560, 1000, 50), "Loading the offline EDOPro core…", 30, UIKit.MUTED)
 
-# Desk mode (keyboard and mouse plan): the pointer and the hotkeys of the "duel" scope (DuelInput, DuelDrag).
+# Desk mode: pointer and "duel" hotkeys (DuelInput, DuelDrag); a right click on empty space never acts on the board.
 func pointer_targets() -> Array: return DuelInput.targets(self)
 func pointer_focus(id: Variant) -> void: DuelInput.focus(self, id)
 func pointer_click(id: Variant, button: MouseButton) -> bool: return DuelInput.click(self, id, button)
 func pointer_drag(id: Variant, phase: String, pos: Vector2) -> bool: return drag.pointer(id, phase, pos)
 func pointer_pages() -> bool: return DuelInput.pages(self)
-## A right click on empty space never acts on the board (B would open the phase bar).
 func pointer_right_back() -> bool: return false
 func hotkey_scope() -> String: return "duel"
 func hotkey(action: String) -> bool: return DuelInput.hotkey(self, action)

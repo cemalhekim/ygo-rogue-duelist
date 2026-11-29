@@ -97,6 +97,12 @@ static func next_phase(s: DuelScreen) -> Variant:
 static func hotkey(s: DuelScreen, action: String) -> bool:
 	if s.commands.saving or s.ending.active():
 		return false
+	# web choiceButtons in a response window: the n-th card that can respond. It responds (A's path) and the chain
+	# window that follows starts on that card's choice.
+	if action.begins_with("choice-") and s.chain.window:
+		s.chain.pick_nth = int(action.substr(7))
+		s.pad_button("a")
+		return true
 	match action:
 		"duel.options":
 			if not s.commands.options_ok():

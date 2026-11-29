@@ -173,12 +173,7 @@ func _draw() -> void:
 	UIKit.draw_block(self, tf, Rect2(sx, STRIP.position.y, STRIP.end.x - 6 - sx, STRIP.size.y), _status(t), 22, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	# An opponent's pile name the arrow crosses on its way to their LP is drawn again over it.
 	if not t.is_empty() and t.kind == "direct":
-		for kind in DuelBoard.PILE_NAMES:
-			var strip := DuelBoard.pile_label_rect(1, kind).grow(6.0)
-			for k in 33:
-				if strip.has_point(_from.lerp(_tip.value, k / 32.0)):
-					DuelBoard.draw_pile_label(self, 1, kind)
-					break
+		redraw_crossed(self, _from, _tip.value, [1])
 	for i in targets.size():
 		if targets[i].kind == "choose":
 			var b: Rect2 = targets[i].rect
@@ -240,3 +235,23 @@ func pointer_focus(id: Variant) -> void:
 	sel = i
 	Sfx.play("tick")
 	_moved()
+
+## The pile names of `sides` (and, with `board`, the phase pills) that the arrow from `from` to `tip` crosses, drawn
+## again over it so no label is hidden (the aim, the attack drag).
+static func redraw_crossed(ci: CanvasItem, from: Vector2, tip: Vector2, sides: Array, board: DuelBoard = null) -> void:
+	for p in sides:
+		for kind in DuelBoard.PILE_NAMES:
+			if _crosses(DuelBoard.pile_label_rect(p, kind).grow(6.0), from, tip):
+				DuelBoard.draw_pile_label(ci, p, kind)
+	if board == null:
+		return
+	var here := DuelBoard.phase_index(board.shown_phase)
+	for i in DuelBoard.PHASES.size():
+		if _crosses(DuelBoard.phase_rect(i).grow(4.0), from, tip):
+			DuelBoard.draw_phase_pill(ci, i, DuelBoard.PILL_CURRENT if i == here else DuelBoard.PILL_IDLE)
+
+static func _crosses(r: Rect2, from: Vector2, tip: Vector2) -> bool:
+	for k in 33:
+		if r.has_point(from.lerp(tip, k / 32.0)):
+			return true
+	return false

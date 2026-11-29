@@ -214,12 +214,19 @@ func _drop_hand() -> void:
 	if not on_field or choices.is_empty() or not s._live() or s.session.serial != int(_press.serial):
 		_release_card()
 		return
-	_drop = {"zone": {"loc": _over.get("loc", -1), "seq": _over.get("seq", -1)}, "at": Pointer.pos, "serial": int(_press.serial), "until": Time.get_ticks_msec() + 15000}
+	# web hold(): the drop's zone answer waits as long as the menu is up; the 15 s start with the choice (keep_alive).
+	_drop = {"zone": {"loc": _over.get("loc", -1), "seq": _over.get("seq", -1)}, "at": Pointer.pos, "serial": int(_press.serial), "until": INF}
 	s.hand.preview = -1
 	_parked = true
+	# web settle(): the card sits centred on the zone it was dropped on, upright.
+	if not _over.is_empty():
+		var r: Rect2 = _over.rect
+		var box := DuelHand.card_box(0)
+		s.hand.own[i].move_to(r.get_center(), box * minf(minf(r.size.x / box.x, r.size.y / box.y), 1.0))
 	var choice := _drop_choice(choices, CardFacts.type_bits(Game.card(int(_press.code))))
 	if not choice.is_empty():
 		Sfx.play("press")
+		keep_alive()
 		s.flow.answer(choice.response)
 		return
 	var at: Rect2 = _over.rect if not _over.is_empty() else Rect2(Pointer.pos - DuelHand.card_box(0) / 2.0, DuelHand.card_box(0))
@@ -233,11 +240,23 @@ func _drop_hand() -> void:
 		_drop = {}
 		_release_card()
 		return
+	# Beside the mat's zone columns only (3-7), so the menu covers no pile name.
+	menu.card.position.x = clampf(menu.card.position.x, DuelBoard.cell(3, 1).position.x, DuelBoard.cell(7, 1).end.x - menu.card.size.x)
+	menu.chosen.connect(func(_i): keep_alive())
 	# The menu closed without a choice (B, a click elsewhere): the card goes back to the hand.
 	menu.closed.connect(func():
 		if s.flow.yours:
 			_drop = {}
 			_release_card())
+
+## web keepAlive: the drop's owed answers wait 15 s more (a choice was made, or a further question came on the way).
+func keep_alive() -> void:
+	if not _drop.is_empty():
+		_drop.until = Time.get_ticks_msec() + 15000
+
+## The answer a drop still owes the prompt `m` you now hold (DuelOwed), {} for none; the duel loop asks first.
+func owed(m: Dictionary) -> Dictionary:
+	return await DuelOwed.answer(self, m)
 
 ## web dropChoice: the action a drop plays without asking, {} when the player chooses from the menu.
 static func _drop_choice(choices: Array, type: int) -> Dictionary:
@@ -319,70 +338,6 @@ func _drop_attack() -> void:
 	Sfx.play("press")
 	s.flow.answer(_press.response)
 
-# --- Owed answers --------------------------------------------------------------------------------------------------
-
-## The answer a drop still owes the prompt `m` you now hold, {} for none (the duel loop asks before anything else
-## answers it): the zone of a play's "choose a zone", an attack's "Attack directly?" and its target.
-func owed(m: Dictionary) -> Dictionary:
-	if int(m.get("player", -1)) != 0:
-		return {}
-	var kind := int(m.get("type", -1))
-	var now := Time.get_ticks_msec()
-	if kind in [DuelActions.M_IDLECMD, DuelActions.M_BATTLECMD]:
-		# A new command prompt ends any play or attack in progress; a played card still in hand goes back.
-		_drop = {}
-		_intent = {}
-		if _parked and not active:
-			_release_card()
-		return {}
-	if not _drop.is_empty() and now < int(_drop.until) and kind == DuelActions.M_PLACE and int(m.get("count", 1)) <= 1:
-		var d := _drop
-		_drop = {}
-		var info = await Backend.duel("promptInfo")
-		return _place_for(d, info.get("choices", []) if info is Dictionary and info.get("choices") is Array else [])
-	if not _intent.is_empty():
-		var it := _intent
-		if now > int(it.until):
-			_intent = {}
-			return {}
-		var info = await Backend.duel("promptInfo")
-		if not info is Dictionary:
-			return {}
-		if info.get("direct", false):
-			if it.direct:
-				_intent = {}
-			for c in info.get("choices", []):
-				if c is Dictionary and c.get("response") is Dictionary and c.response.get("yes") == it.direct:
-					return c.response
-			return {}
-		_intent = {}
-		if info.get("attackTarget", false) and not it.direct:
-			var list: Array = m.get("selects", [])
-			for k in list.size():
-				var c: Dictionary = list[k]
-				if int(c.get("controller", 0)) == 1 and int(c.get("location", 0)) == DuelSession.MZONE and int(c.get("sequence", -1)) == int(it.target):
-					return {"type": DuelActions.R_CARD, "indicies": [k]}
-	return {}
-
-## web dropPlace: the offered zone the card was dropped on, else the nearest offered one of yours.
-static func _place_for(d: Dictionary, choices: Array) -> Dictionary:
-	var best := {}
-	var best_d := INF
-	for c in choices:
-		if not c is Dictionary or not c.get("response") is Dictionary:
-			continue
-		var places = c.response.get("places")
-		if not places is Array or places.is_empty() or not places[0] is Dictionary or int(places[0].get("player", 1)) != 0:
-			continue
-		var p: Dictionary = places[0]
-		if int(p.location) == int(d.zone.loc) and int(p.sequence) == int(d.zone.seq):
-			return c.response
-		var dist := DuelBoard.zone_rect(0, int(p.location), int(p.sequence)).get_center().distance_to(d.at)
-		if dist < best_d:
-			best_d = dist
-			best = c.response
-	return best
-
 func _process(dt: float) -> void:
 	_t += dt
 	if active:
@@ -411,3 +366,4 @@ func _draw() -> void:
 	src.shadow_size = 14
 	draw_style_box(src, DuelBoard.zone_rect(0, DuelSession.MZONE, int(_press.seq)).grow(3))
 	DuelAim.draw_arrow(self, _press.from_pt, _tip.value, _over.get("kind", "") == "direct", _t)
+	DuelAim.redraw_crossed(self, _press.from_pt, _tip.value, [0, 1], s.board)

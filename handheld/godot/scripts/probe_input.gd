@@ -2,7 +2,8 @@ class_name ProbeInput
 ## Probe steps for desk mode (keyboard and mouse plan), fed through Pad like real input. Coordinates are stage px
 ## (run probes at --resolution 1920x1080).
 ##   mouse:x,y            moves the mouse there (one motion event; over 4 px selects desk mode); every x,y may also be
-##                        id=<target id>: the centre of that pointer target of the top layer (click:id=q:1)
+##                        id=<target id>: the centre of that pointer target of the top layer (click:id=q:1; id=z:1:4:* the first
+##                        target whose id starts with z:1:4:)
 ##   click:x,y            moves there, left press and release      rclick:x,y   the same with the right button
 ##   mousedown:x,y        moves there and holds the left button    mouseup:x,y  moves there and lets go
 ##   drag:x1,y1>x2,y2     press at the first point, eight motion steps over 0.16 s, release at the second
@@ -14,7 +15,7 @@ class_name ProbeInput
 ##   type:<text>          types the text key by key (press and release, with its character; "_" types a space)
 ##   mode:pad|desk        sets the input mode at once
 ##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip; the table is
-##                        hotkeys.js without title.prev / title.next / card.prev / card.next)
+##                        hotkeys.js without title.prev / title.next / card.prev / card.next / duel.log)
 
 const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "keydown:", "keyup:", "keyecho:", "type:", "mode:", "hotkeys:"]
 const KEYS := {
@@ -85,7 +86,7 @@ static func _point(text: String) -> Vector2:
 		var want := text.substr(3)
 		if layer and layer.has_method("pointer_targets"):
 			for t in layer.pointer_targets():
-				if str(t.id) == want:
+				if str(t.id) == want or (want.ends_with("*") and str(t.id).begins_with(want.trim_suffix("*"))):
 					return (t.rect as Rect2).get_center()
 		push_error("probe: no pointer target " + want)
 		return Pointer.pos
@@ -132,7 +133,7 @@ static func _key(name: String, down: bool, echo: bool = false) -> void:
 static func _check() -> void:
 	var map := Hotkeys.resolve(null)
 	var web := 29  # hotkeys.js ACTIONS (choice-1..5 expanded)
-	var dropped := ["title.prev", "title.next", "card.prev", "card.next"]
+	var dropped := ["title.prev", "title.next", "card.prev", "card.next", "duel.log"]
 	print("probe: hotkeys %d actions (hotkeys.js %d minus %s: %s), default conflicts %s" % [map.size(), web, dropped,
 			"ok" if map.size() == web - dropped.size() and dropped.all(func(id): return not map.has(id)) else "MISMATCH", Hotkeys.conflicts(map)])
 	var r := Hotkeys.bind(map, "tab.next", 0, "q")

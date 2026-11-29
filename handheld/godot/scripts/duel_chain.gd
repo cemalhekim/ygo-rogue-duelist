@@ -36,6 +36,10 @@ var _lead_a := -1
 const WINDOW_FLOOR := 1.0
 var _t := 0.0
 
+## Desk mode: a number key pressed in a response window (choice-n): the chain window that follows starts on the n-th
+## card's choice (DuelQuestion); 0 for none.
+var pick_nth := 0
+
 func _init(owner: DuelScreen) -> void:
 	screen = owner
 	size = Vector2(1920, 1080)

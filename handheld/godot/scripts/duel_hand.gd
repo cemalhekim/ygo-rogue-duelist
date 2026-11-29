@@ -69,6 +69,10 @@ func layout() -> void:
 		step = minf(step, (OWN_W - w) / (n - 1))
 	var mid := (n - 1) / 2.0
 	var shown := display()
+	# An arranged hand (desk drag) is drawn left to right as shown, so what a click hits is what is drawn on top.
+	if not preferred.is_empty() or dragging >= 0:
+		for i in shown:
+			move_child(own[i], -1)
 	var tilt := deg_to_rad(clampf(14.0 / maxf(1.0, n), 1.2, 2.6))
 	# The arc drops the outer cards by up to ARC; the whole fan then rises by the one amount its lowest corner overshoots
 	# FOOT, so the arc keeps its shape (middle highest) for every hand size.

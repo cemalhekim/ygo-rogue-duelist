@@ -19,6 +19,8 @@ func your_prompt() -> void:
 		s.focus.settle()
 		glow()
 		s._apply_focus()
+		# Desk mode: a resting pointer focuses what lies under it now that the board takes input again.
+		Pointer.request_hover()
 		return
 	# The chain panel is gone before an answer window opens, so their texts never overlap mid-animation.
 	for i in 20:

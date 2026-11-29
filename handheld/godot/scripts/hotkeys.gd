@@ -10,7 +10,8 @@ class_name Hotkeys
 ##
 ## Handheld difference from hotkeys.js: the web's title.prev / title.next (arrow keys on the main menu) and card.prev /
 ## card.next (arrow keys in the card window) are left out. Arrow keys always take the D-pad path here (Pad), which already
-## turns the title carousel and steps a card window, so those four actions could never fire.
+## turns the title carousel and steps a card window, so those four actions could never fire. The web's duel.log ("Open
+## or close the duel log", L) is left out too: this client has no duel log screen (ruling, Task 4 fix round 1).
 
 const SLOTS := 2
 const GROUPS := ["General", "Duel", "Choices", "Shop and deck", "Menus"]
@@ -28,7 +29,6 @@ const ACTIONS := [
 	{"id": "duel.main2", "group": "Duel", "label": "Go to Main Phase 2", "keys": ["m"], "scopes": ["duel"]},
 	{"id": "duel.end-turn", "group": "Duel", "label": "End turn", "keys": ["e"], "scopes": ["duel"]},
 	{"id": "duel.chain", "group": "Duel", "label": "Change chain mode", "keys": ["c"], "scopes": ["duel"]},
-	{"id": "duel.log", "group": "Duel", "label": "Open or close the duel log", "keys": ["l"], "scopes": ["duel"]},
 	{"id": "duel.options", "group": "Duel", "label": "Duel options", "keys": ["o"], "scopes": ["duel"]},
 	{"id": "choice-1", "group": "Choices", "label": "Choose option 1", "keys": ["1"], "scopes": ["duel", "routes"]},
 	{"id": "choice-2", "group": "Choices", "label": "Choose option 2", "keys": ["2"], "scopes": ["duel", "routes"]},

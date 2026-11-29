@@ -63,3 +63,8 @@ func _draw() -> void:
 	if _tint_drawn > 0.0:
 		draw_rect(Rect2(460, 0, 1460, 1080), Color(0.12, 0.03, 0.2, _tint_drawn))
 	UIKit.draw_fade(self, Rect2(460, 780, 1460, 300), Color("06121ed9"))
+
+## The loading screen's words while the engine starts (DuelScreen's loading layer).
+static func draw_loading(ci: CanvasItem) -> void:
+	UIKit.draw_outlined(ci, UIKit.font("display"), "ENTERING THE DUEL", 960, 520, 1200, 80, UIKit.TEXT, 40)
+	UIKit.draw_block(ci, UIKit.font("text"), Rect2(460, 560, 1000, 50), "Loading the offline EDOPro core…", 30, UIKit.MUTED)
