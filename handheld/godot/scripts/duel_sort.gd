@@ -88,7 +88,7 @@ func draw_card(_time: float) -> void:
 		var hw := tf.get_string_size(help, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		card.draw_string(tf, Vector2((card.size.x - hw) / 2.0, 104), help, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.MUTED)
 	else:
-		UIKit.draw_block(card, tf, Rect2(40, 86, card.size.x - 80, 50), Wording.fill("Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start}."), 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+		UIKit.draw_block(card, tf, Rect2(40, 86, card.size.x - 80, 50), Wording.fill("Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start=hk:duel.next-phase}."), 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for pos in order.size():
 		var c: Dictionary = _cards()[order[pos]]
 		var r := _rect(pos)

@@ -7,7 +7,7 @@ class_name SettingsRows
 ## Pause When Tabbed Out, Keyboard Shortcuts (the Hotkeys tab replaces it), Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats
 ## (touch, web, online, cloud). Every one of the web's visual effects (Effects tab) is drawn (DuelJuice and earlier).
 ##
-## A row: {kind: "slider"|"toggle"|"effect"|"device"|"pixel", key, title, desc, min, max, step, unit}. An "effect" row is on
+## A row: {kind: "slider"|"toggle"|"effect"|"device"|"pixel"|"fullscreen", key, title, desc, min, max, step, unit}. An "effect" row is on
 ## while its key is not in effectsOff (web effect-options.js). "pixel": the Pixel look, Off / Soft / Strong (PixelArt).
 
 const TABS := [
@@ -70,6 +70,9 @@ static func rows(tab: int) -> Array:
 				_toggle("simpleBackgrounds", "Simple Backgrounds", "Uses less battery."),
 				# Handheld only (user, 2026-11-25): a device preference like Stack Duplicate Cards.
 				{"kind": "pixel", "key": PixelArt.KEY, "title": "Pixel look", "desc": "Picture block size (Off: smooth). The pixel GUI and fonts are always on."},
+				# web "Fullscreen (F11)": a device preference (WindowMode), the same one F11 / Alt+Enter change, so a
+				# controller-only player can always get back to full screen.
+				{"kind": "fullscreen", "key": WindowMode.KEY, "title": "Fullscreen (F11)", "desc": "Also Alt+Enter. Remembered on this device."},
 			]
 	return []
 
@@ -93,6 +96,8 @@ static func read(row: Dictionary) -> Variant:
 			return GameSettings.stacks()
 		"pixel":
 			return PixelArt.mode()
+		"fullscreen":
+			return WindowMode.fullscreen()
 		_:
 			return GameSettings.flag(row.key)
 
@@ -116,6 +121,8 @@ static func change(row: Dictionary, dir: int, wrap: bool = false) -> bool:
 			if next == now:
 				return false
 			GameSettings.put(row.key, next)
+		"fullscreen":
+			WindowMode.toggle()
 		"device":
 			# web setStacks: a device preference, not part of the saved settings.
 			GameSettings.set_device(row.key, "0" if GameSettings.stacks() else "1")

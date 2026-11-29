@@ -146,6 +146,18 @@ static func _check() -> void:
 	print("probe: hotkeys bind tab.next=q -> tab.next %s tab.prev %s swapped %s error '%s'" % [r.map["tab.next"], r.map["tab.prev"], r.swapped, r.error])
 	print("probe: hotkeys bind back slot 0 -> error '%s'; bind settings=Tab -> error '%s'" % [Hotkeys.bind(map, "back", 0, "x").error, Hotkeys.bind(map, "settings", 0, "Tab").error])
 	print("probe: hotkeys overrides after the swap %s" % JSON.stringify(Hotkeys.overrides(r.map)))
+	# Fixed keys by what Pad treats as a direction (physical WASD): AZERTY's A (on the Q key) is free, its Z (on the
+	# W key) moves.
+	var az_a := InputEventKey.new()
+	az_a.keycode = KEY_A
+	az_a.physical_keycode = KEY_Q
+	var az_z := InputEventKey.new()
+	az_z.keycode = KEY_Z
+	az_z.physical_keycode = KEY_W
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.physical_keycode = KEY_ENTER
+	print("probe: hotkeys fixed key: AZERTY a (Q key) %s, AZERTY z (W key) %s, Enter %s" % [SettingsHotkeys.fixed_key(az_a), SettingsHotkeys.fixed_key(az_z), SettingsHotkeys.fixed_key(enter)])
 	print("probe: hotkeys resolve of a bad save %s" % [Hotkeys.resolve({"back": ["x", "Escape"], "settings": ["Tab", "p"]})["back"] + Hotkeys.resolve({"settings": ["Tab", "p"]})["settings"]])
 
 ## Every text that names a control, worded in pad and in desk mode (the mode is put back afterwards).
@@ -154,8 +166,18 @@ static func _wording() -> void:
 	var texts := [ShopTour.STEPS[0][2], ShopTour.STEPS[3][2], ShopTour.STEPS[7][2], EngineStoppedNotice.TEXT, "{name b} quits.",
 		"{press_on a} a card in your collection to add it.", "{press x} to inspect a card", "{press_on a} the cards to change your deck.",
 		"{press a} to start the wheel spin", "{press a} to start the coin toss",
-		"Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start}.",
+		"Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start=hk:duel.next-phase}.",
 		"Top card first. Click to pick up and put down, then {press start=hk:duel.next-phase}.", SettingsHotkeys.INTRO]
+	var bad: Array = []
+	for t in texts:
+		if not Wording.missing(t).is_empty():
+			bad.append([t, Wording.missing(t)])
+	if bad.is_empty():
+		print("probe: wording every control has a desk name: ok")
+	else:
+		push_error("probe: wording controls without a desk name: %s" % [bad])
+	# The check itself: a template naming Y without a desk token is caught.
+	print("probe: wording missing() of \"{press y} to sort\": %s" % [Wording.missing("{press y} to sort")])
 	for m in ["pad", "desk"]:
 		Pad.mode = m
 		for t in texts:

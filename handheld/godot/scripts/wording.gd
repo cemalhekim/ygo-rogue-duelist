@@ -20,14 +20,28 @@ const MOUSE := {
 }
 
 static var _re: RegEx
+## Buttons already warned about (no desk control named): one warning each, not one per frame.
+static var _warned := {}
+
+static func _regex() -> RegEx:
+	if _re == null:
+		_re = RegEx.create_from_string("\\{(press_on|press|name) ([a-z]+)(?:=([^}]+))?\\}")
+	return _re
+
+## The controls of a template that have no desk control ("y" in "{press y}" without "=<token>"): a template bug that
+## would read "press —" in desk mode. wording:check fails on any.
+static func missing(template: String) -> Array:
+	var out: Array = []
+	for m in _regex().search_all(template):
+		if m.get_string(3) == "" and not DESK.has(m.get_string(2)):
+			out.append(m.get_string(2))
+	return out
 
 ## The template worded for the input mode in use.
 static func fill(template: String) -> String:
-	if _re == null:
-		_re = RegEx.create_from_string("\\{(press_on|press|name) ([a-z]+)(?:=([^}]+))?\\}")
 	var out := ""
 	var at := 0
-	for m in _re.search_all(template):
+	for m in _regex().search_all(template):
 		out += template.substr(at, m.get_start() - at)
 		var verb := m.get_string(1)
 		var said := phrase(verb, m.get_string(2), m.get_string(3))
@@ -51,6 +65,11 @@ static func phrase(verb: String, button: String, desk: String = "") -> String:
 				return "Press %s on" % pad
 		return pad
 	var token: String = desk if desk != "" else DESK.get(button, "")
+	if token == "":
+		if not _warned.has(button):
+			_warned[button] = true
+			push_warning("Wording: no desk control for pad button '%s' (add =<token> to the template)" % button)
+		token = "key:" + PAD.get(button, button)
 	if MOUSE.has(token):
 		return MOUSE[token][1] if verb == "name" else MOUSE[token][0]
 	var key := desk_name(token)

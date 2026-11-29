@@ -91,10 +91,13 @@ func draw_field(ci: CanvasItem, t: float, placeholder: String, edge: Color = Col
 	ci.draw_style_box(UIKit.box(Color("071a22"), 10, edge), field)
 	var caret := "▏" if fmod(t, 1.0) < 0.6 else ""
 	var shown := text + caret
-	if text == "":
+	if text == "" and typed:
+		# The caret first, the placeholder after it (never drawn over its first letter).
+		var cw := tf.get_string_size("▏", HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 6
+		ci.draw_string(tf, field.position + Vector2(20, 46), caret, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
+		ci.draw_string(tf, field.position + Vector2(20 + cw, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40 - cw, 33, UIKit.MUTED)
+	elif text == "":
 		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
-		if typed:
-			ci.draw_string(tf, field.position + Vector2(12, 46), caret, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
 	else:
 		var fs := UIKit.fit_line(tf, shown, field.size.x - 40, 32, 18)
 		ci.draw_string(tf, field.position + Vector2(20, 46), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

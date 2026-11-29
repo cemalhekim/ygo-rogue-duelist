@@ -147,13 +147,13 @@ These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them 
 
 | Key | Does |
 |---|---|
-| Arrow keys, W A S D (by key position, so Z Q S D on AZERTY) | Move the focus (the D-pad) |
+| Arrow keys, W A S D (by key position, so Z Q S D on AZERTY; Settings > Hotkeys refuses exactly the keys that move) | Move the focus (the D-pad) |
 | Enter | A (choose / confirm) |
 | Esc, Backspace | B (back / close the window); Esc also cancels a rebinding |
-| F11, Alt+Enter | Full screen on / off; the choice is remembered on this device and applied at start (a run started with `--windowed` stays windowed) |
+| F11, Alt+Enter | Full screen on / off, like the Settings > Display switch "Fullscreen (F11)" (which a controller reaches too); the choice is remembered on this device and applied at start (a run started with `--windowed`, and a probe run, keep their window) |
 | Delete | Clears a key while Settings > Hotkeys waits for one |
 
-Ctrl, Alt and Meta combinations are never hotkeys. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding.
+Ctrl, Alt and Meta combinations are never hotkeys. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding. Moved off their action, Backspace and Enter still do their fixed job, and the action's row in Settings > Hotkeys says so.
 
 ### Hotkeys (defaults)
 
