@@ -10,7 +10,8 @@ extends Control
 ## Desk mode (ShopScreen forwards the pointer here): hover focuses a relic, a click chooses it, a right click on one (or
 ## the inspect key over it) shows that relic's card (web relicCard); the top bar's Relics button (the web's relic eye,
 ## desk only: the pad's X has no key) opens the run's relics; the footer's Reroll and Skip buttons are clicked; D
-## (shop.deck) is Edit deck.
+## (shop.deck) is Edit deck. Keyboard alone: Up from the relics focuses the Relics button (Enter opens it, Down goes
+## back), the inspect key shows the focused relic's card, R rerolls, Y skips.
 
 var shop: ShopScreen
 var offer: Dictionary = {}
@@ -21,6 +22,8 @@ var _t := 0.0
 var _foot := {}
 ## Desk mode: the top bar's Relics button (right of the run strip).
 const RELICS_BUTTON := Rect2(1700, 24, 172, 66)
+## Desk mode: the arrow keys put the focus on the Relics button (Up from the relics).
+var relics_focus := false
 
 func _init(host: ShopScreen) -> void:
 	shop = host
@@ -41,7 +44,9 @@ func _picked() -> Array:
 
 func legend() -> Array:
 	# Desk mode: right click inspects the relic under the mouse; the run's relics are the top bar's Relics button.
-	var list: Array = [["a", "Choose relic"], ["", "Inspect", "mouse:right"], ["x", "Relics", ""]]
+	if relics_focus and Pad.desk():
+		return [["a", "Open relics"], ["", "Back to the relics", "key:ArrowDown"]]
+	var list: Array = [["a", "Choose relic"], ["", "Inspect", ["mouse:right", "hk:inspect"]], ["x", "Relics", "key:ArrowUp"]]
 	if int(RouteRules.num(offer.get("rerolls_left"))) > 0:
 		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	if not _picked().is_empty():
@@ -53,6 +58,9 @@ func legend() -> Array:
 func _process(dt: float) -> void:
 	_t += dt
 	_deal.step(dt)
+	if relics_focus and not Pad.desk():
+		relics_focus = false
+		shop._update_legend()
 	queue_redraw()
 
 func _box(i: int) -> Rect2:
@@ -70,6 +78,8 @@ func _draw() -> void:
 		var rb := RELICS_BUTTON
 		draw_style_box(UIKit.box(UIKit.PANEL, 12, Color(1, 1, 1, 0.2)), rb)
 		UIKit.draw_outlined(self, d, "Relics", rb.get_center().x, rb.position.y + 46, rb.size.x - 20, 40, UIKit.TEXT, 18)
+		if relics_focus and shop.modals.is_empty() and not shop.busy:
+			UIKit.draw_focus(self, rb, 12, _t)
 	UIKit.draw_outlined(self, d, "BOSS DEFEATED", 960, 140, 800, 34, Color("d9a6ff"), 24)
 	var picked := _picked()
 	var head := "Choose a shadow relic" if picked.is_empty() else ("Choose a third shadow relic" if picked.size() > 1 else "Choose a second shadow relic")
@@ -86,7 +96,7 @@ func _draw() -> void:
 		var b := Rect2(box.position.x + 40, box.end.y - 72, box.size.x - 80, 56)
 		draw_style_box(UIKit.box(UIKit.PRIMARY, 12, UIKit.PRIMARY_EDGE), b)
 		UIKit.draw_outlined(self, d, "Choose relic", b.get_center().x, b.position.y + 41, b.size.x - 20, 34, UIKit.TEXT, 18)
-		if i == sel and shop.modals.is_empty() and shop.reel == null and not shop.busy:
+		if i == sel and not relics_focus and shop.modals.is_empty() and shop.reel == null and not shop.busy:
 			UIKit.draw_focus(self, box, 16, _t)
 	var rerolls := int(RouteRules.num(offer.get("rerolls_left")))
 	var foot: Array = [["Reroll · Rerolls: %d" % rerolls, "lb", rerolls > 0]]
@@ -111,7 +121,15 @@ func _draw() -> void:
 		x += w + 30.0
 
 func pad_dir(dv: Vector2i) -> void:
-	if shop.busy or dv.x == 0:
+	if shop.busy:
+		return
+	# Desk mode: Up reaches the top bar's Relics button, Down comes back to the relics.
+	if Pad.desk() and dv.y != 0 and relics_focus != (dv.y < 0):
+		relics_focus = dv.y < 0
+		Sfx.play("tick")
+		shop._update_legend()
+		return
+	if dv.x == 0 or relics_focus:
 		return
 	var to := clampi(sel + dv.x, 0, _options().size() - 1)
 	if to != sel:
@@ -122,6 +140,8 @@ func pad_dir(dv: Vector2i) -> void:
 func pad_button(name: String) -> void:
 	if shop.busy:
 		return
+	if name == "a" and relics_focus:
+		name = "x"
 	match name:
 		"a":
 			if sel < _options().size():
@@ -176,9 +196,20 @@ func pointer_targets() -> Array:
 	out.append({"id": "relics", "rect": RELICS_BUTTON, "hot": true})
 	return out
 
+## The inspect key with the keyboard in use: the focused relic's card (as a right click on it).
+func inspect_focused() -> bool:
+	if relics_focus or sel >= _options().size():
+		return false
+	Sfx.play("open")
+	shop.push(RelicInfoDialog.new(str(_options()[sel])))
+	return true
+
 func pointer_focus(id: Variant) -> void:
 	if not str(id).begins_with("o:"):
 		return
+	if relics_focus:
+		relics_focus = false
+		shop._update_legend()
 	var i := int(str(id).substr(2))
 	if i != sel:
 		sel = i

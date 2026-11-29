@@ -88,6 +88,8 @@ static func hotkey(s: ShopScreen, action: String) -> bool:
 		return true
 	if s.shadow:
 		# The shadow relic screen keeps Edit deck (web: its top bar) and its own Reroll (R, as LB).
+		if action == "inspect" and not Pointer.active:
+			return s.shadow.inspect_focused()
 		if action == "shop.reroll" and int(RouteRules.num(s.shadow.offer.get("rerolls_left"))) > 0:
 			s.shadow.pad_button("lb")
 			return true

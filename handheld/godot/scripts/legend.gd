@@ -13,17 +13,21 @@ extends Control
 ## shown in pad mode.
 
 const GAP := 12.0
+## X entries that inspect the focused item: in desk mode they also show the inspect key (Pad: with the keyboard in use
+## that key inspects the focused item as X does).
+const INSPECT_LABELS := ["Inspect", "Info", "View Deck"]
 
 var entries: Array = []
 var _shown := Spring.new(0.0, 160.0, 18.0)
 ## Layout cache (A10): the entries shown in the current mode, their desk tokens and widths, built once per change of
-## the entries, the input mode or the keymap (Hotkeys.version), never per frame.
+## the entries, the input mode, the keymap (Hotkeys.version) or the desk device in use (Pointer.active), never per frame.
 var _list: Array = []
 var _tokens: Array = []
 var _widths: Array = []
 var _total := 24.0
 var _built_mode := ""
 var _built_keys := -1
+var _built_active := false
 
 ## The bar slides in when a screen first fills it; later changes only swap its contents in place.
 func set_entries(list: Array) -> void:
@@ -47,12 +51,13 @@ func _process(dt: float) -> void:
 
 ## Rebuilds the cache when the mode or the keymap changed since it was built.
 func _fresh() -> void:
-	if _built_mode != Pad.mode or _built_keys != Hotkeys.version:
+	if _built_mode != Pad.mode or _built_keys != Hotkeys.version or _built_active != Pointer.active:
 		_build()
 
 func _build() -> void:
 	_built_mode = Pad.mode
 	_built_keys = Hotkeys.version
+	_built_active = Pointer.active
 	_list = []
 	_tokens = []
 	_widths = []
@@ -131,4 +136,13 @@ static func desk_tokens(e: Array) -> Array:
 			if not DeskGlyphs.DEFAULTS.has(b):
 				return []
 			tokens.append(DeskGlyphs.DEFAULTS[b])
+	var inspects := (str(e[0]) == "x" and str(e[1]) in INSPECT_LABELS) or (str(e[0]) == "" and str(e[1]) == "Inspect")
+	if inspects and not "hk:inspect" in tokens:
+		tokens = tokens + ["hk:inspect"]
+	# With the keyboard in use (Pointer not active) A shows Enter and an inspect shows only its key.
+	if not Pointer.active:
+		if str(e[0]) == "a":
+			tokens = tokens.map(func(t): return "key:Enter" if t == "mouse:left" else t)
+		if inspects:
+			tokens = tokens.filter(func(t): return not t in ["mouse:right", "mouse:left"])
 	return tokens.filter(func(t): return DeskGlyphs.shows(t))

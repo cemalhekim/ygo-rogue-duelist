@@ -320,9 +320,15 @@ func _key(e: InputEventKey) -> void:
 			last_key = null
 			if done:
 				return
-			# web "inspect": the card under the mouse, as a right click on it.
-			if act == "inspect" and Pointer.inspect_under(layer):
-				return
+			# web "inspect": the card under the mouse, as a right click on it, while the mouse is the desk input in use;
+			# with the keyboard in use the focused card, as X (where the layer's legend offers X as an inspect).
+			if act == "inspect":
+				if Pointer.active and Pointer.inspect_under(layer):
+					return
+				if not Pointer.active and offers_inspect(layer):
+					_button("x", true)
+					_button("x", false)
+					return
 			# The controller's Y by position (Hotkeys "pad.y"): the screen's Y action where it has no hotkey of its own.
 			if act == "pad.y":
 				_button("y", true)
@@ -336,6 +342,18 @@ func _key(e: InputEventKey) -> void:
 		_hold_dir(e.physical_keycode, d)
 	elif KEY_BUTTONS.has(e.keycode):
 		_button(KEY_BUTTONS[e.keycode], true)
+
+## The layer's legend offers X as an inspect of its focused item ("Inspect", "Info", "View Deck").
+static func offers_inspect(layer: Node) -> bool:
+	var list = layer.get("legend_entries") if layer is Modal else null
+	if list == null and layer.get("legend") is Legend:
+		list = layer.legend.entries
+	if not list is Array:
+		return false
+	for e in list:
+		if str(e[0]) == "x" and str(e[1]) in Legend.INSPECT_LABELS:
+			return true
+	return false
 
 ## The hotkey scope of a layer (hotkey_scope(), else "dialog" for a window and "menu" for a screen).
 static func _scope(layer: Node) -> String:

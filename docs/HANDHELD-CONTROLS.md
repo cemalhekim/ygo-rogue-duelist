@@ -142,6 +142,10 @@ A controller is no longer required: every screen also works with a mouse and key
 | Wheel | Turns the page (LT / RT) wherever a screen or window pages; steps a slider in Settings. |
 | Drag | Sliders in Settings; in a duel, a hand card onto a zone (summon / set) or a monster onto a target (attack). |
 
+### Keyboard alone
+
+Every action is reachable without a mouse. While the keyboard is the desk input in use, the legend shows Enter for A and the inspect key for inspecting, and on-screen texts name keys ("Press Enter on a card to tick it. Press I to read it."). Two controls that the mouse clicks are reached with the arrow keys: Up from the first row of cards in a booster's contents window focuses the favourite toggle, and Up from the shadow relics focuses the top bar's Relics button (Enter acts, Down goes back); the legend shows ↑ beside Favourite and Relics.
+
 ### Fixed keys
 
 These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them as "Fixed keys" and refuses them for other actions):
@@ -151,7 +155,7 @@ These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them 
 | Arrow keys, W A S D (by key position, so Z Q S D on AZERTY; Settings > Hotkeys refuses exactly the keys that move) | Move the focus (the D-pad) |
 | Enter | A (choose / confirm) |
 | Esc, Backspace | B (back / close the window); Esc also cancels a rebinding |
-| Page Up, Page Down | LT / RT: the previous / next page wherever a screen or window pages (held: a held Page Up peeks in a duel as a held LT) |
+| Page Up, Page Down | LT / RT, handheld only: the previous / next page wherever a screen or window pages (the wheel's keyboard counterpart); held, a held Page Up peeks in a duel as a held LT. Settings > Hotkeys lists them under fixed keys and refuses them for actions |
 | F11, Alt+Enter | Full screen on / off, like the Settings > Display switch "Fullscreen (F11)" (which a controller reaches too); the choice is remembered on this device and applied at start (a run started with `--windowed`, and a probe run, keep their window) |
 | Delete | Clears a key while Settings > Hotkeys waits for one |
 
@@ -164,9 +168,9 @@ The table of the web client (`android/web/hotkeys.js`) plus one handheld action 
 | Group | Action | Default | Where |
 |---|---|---|---|
 | General | Back / Close window | Esc / Backspace | everywhere (Esc is fixed) |
-| General | Inspect the card under the mouse | I | everywhere |
+| General | Inspect the card under the mouse | I | everywhere: with the mouse in use the card or relic under the pointer (as a right click); with the keyboard in use (no mouse yet, or a key pressed since) the focused card or relic, as X on a controller, wherever the legend offers Inspect / Info / View Deck (and the focused relic on the shadow relic screen). The desk legend shows I beside every such entry |
 | General | Open Settings | P | title, deck editor, route map, shop, duel, run end |
-| General | The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss) | Y | everywhere (handheld only) |
+| General | The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss) | Y | everywhere (handheld only; presses the controller's Y where that screen's Y action has no web hotkey, the legend shows Y there) |
 | General | Restart the run (hold 3 seconds, before the first duel ends) | R | deck editor, route map, duel |
 | Duel | Next phase (confirms a waiting selection first) | Space | duel |
 | Duel | Confirm selection or activation | Enter | duel |

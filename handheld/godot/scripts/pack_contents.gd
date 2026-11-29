@@ -110,6 +110,8 @@ func draw_header() -> void:
 	var fx := (card.size.x - fw - 48.0) / 2.0
 	UIKit.draw_binding(card, "select", "mouse:left", Rect2(fx, 88, 34, 34))
 	_clicks["fav"] = Rect2(fx - 8, 82, fw + 64, 46)
+	if fav_focus and not covered and not busy:
+		UIKit.draw_focus(card, _clicks["fav"], 10, Time.get_ticks_msec() / 1000.0)
 	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.BOOST if on else UIKit.TEXT)
 	UIKit.draw_block(card, tf, Rect2(x, 134, w, 96), _summary, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	# Sort (web <select data-pack-sort>) and the registration count.
@@ -165,8 +167,48 @@ func extra_legend() -> Array:
 			list.append([["lb", "rb"], "Filter", ["hk:tab.prev", "hk:tab.next"]])
 	return list
 
+## Desk mode, keyboard alone: Up from the cards' first row focuses the favourite toggle (Enter toggles, Down goes back).
+var fav_focus := false
+
 func late_legend() -> Array:
-	return [] if _random else [["select", "Favourite", ""]]
+	return [] if _random else [["select", "Favourite", "key:ArrowUp"]]
+
+func _update_legend() -> void:
+	if fav_focus:
+		set_legend([["a", "Remove favourite" if PackFacts.favourite(pack_id) else "Add to favourites"], ["", "Back to the cards", "key:ArrowDown"], ["b", "Close"]])
+		return
+	super()
+
+func _process(dt: float) -> void:
+	super(dt)
+	if fav_focus and not Pad.desk():
+		fav_focus = false
+		_update_legend()
+
+func focus_elsewhere() -> bool:
+	return fav_focus
+
+func pad_dir(d: Vector2i) -> void:
+	if busy or is_closing():
+		return
+	if fav_focus:
+		if d.y > 0:
+			fav_focus = false
+			Sfx.play("tick")
+			_update_legend()
+		return
+	var was := sel
+	super(d)
+	if sel == was and d.y < 0 and Pad.desk() and not _random:
+		fav_focus = true
+		Sfx.play("tick")
+		_update_legend()
+
+func pointer_focus(id: Variant) -> void:
+	if fav_focus:
+		fav_focus = false
+		_update_legend()
+	super(id)
 
 func pointer_targets() -> Array:
 	var out := super()
@@ -211,8 +253,10 @@ func pad_button(name: String) -> void:
 		Pad.rumble(0.2, 0.1, 0.05)
 		_apply()
 		return
-	if name == "select" and not _random:
+	if (name == "select" or (name == "a" and fav_focus)) and not _random:
 		_toggle_favourite()
+		return
+	if fav_focus and name == "x":
 		return
 	super(name)
 
@@ -224,6 +268,7 @@ func _toggle_favourite() -> void:
 	Pad.rumble(0.3, 0.2, 0.08)
 	await Game.command("settings", PackFacts.with_favourite(pack_id, on))
 	busy = false
+	_update_legend()
 	var name := str(Rarity.pack_info(pack_id).get("name", ""))
 	if Game.last_ok:
 		favourite_changed.emit("★ %s added to favourites" % name if on else "%s removed from favourites" % name)

@@ -83,7 +83,8 @@ func draw_card(_time: float) -> void:
 	var tf := UIKit.font("text")
 	if Pad.desk():
 		# Desk mode: one line (the held card lifts into the space under it), shrunk to fit the panel.
-		var help := Wording.text("sort_desk")
+		# With the keyboard in use the pad wording names its keys (Enter, the arrow keys, Space).
+		var help := Wording.text("sort_desk" if Pointer.active else "sort_pad")
 		var fs := UIKit.fit_line(tf, help, card.size.x - 80, 24, 18)
 		var hw := tf.get_string_size(help, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		card.draw_string(tf, Vector2((card.size.x - hw) / 2.0, 104), help, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.MUTED)

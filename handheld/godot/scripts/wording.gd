@@ -6,6 +6,8 @@ class_name Wording
 ##   {press_on a}    pad "Press A on"   desk "Click" (a mouse button takes its object directly), "Press <key> on"
 ##   {name a}        pad "A"            desk "left click", "right click", "the wheel", "the arrow keys", "Esc", "C", …
 ## After the pad button an optional "=<DeskGlyphs token>" names the desk control: {press start=hk:duel.next-phase}.
+## With the keyboard in use (desk mode before any real mouse use, or after a key press) the mouse controls are named by
+## their keys (KEYBOARD): "Press Enter on a card", "Press I to read it".
 ## Without it: a = left click, x = right click (inspect), b = the Back key, dpad = the arrow keys (DESK). A phrase that
 ## does not start a sentence begins in lower case ("…, then press Start.").
 
@@ -17,7 +19,11 @@ const DESK := {"a": "mouse:left", "x": "mouse:right", "b": "hk:back", "dpad": "k
 const MOUSE := {
 	"mouse:left": ["Click", "left click"], "mouse:right": ["Right click", "right click"],
 	"mouse:wheel": ["Turn the wheel", "the wheel"], "keys:arrows": ["Use the arrow keys", "the arrow keys"],
+	"keys:pages": ["Press Page Up / Page Down", "Page Up / Page Down"],
 }
+## With the keyboard in use (desk mode, Pointer not active) a mouse control is named by its key: a click is Enter,
+## a right click (inspect) the inspect key, the wheel Page Up / Page Down.
+const KEYBOARD := {"mouse:left": "key:Enter", "mouse:right": "hk:inspect", "mouse:wheel": "keys:pages"}
 
 ## Every control-naming template drawn outside the classes that keep their own (all() adds EngineStoppedNotice.TEXT,
 ## SettingsHotkeys.INTRO and ShopTour's steps). Call sites use Wording.text(id); fill() warns once about a template
@@ -97,6 +103,8 @@ static func phrase(verb: String, button: String, desk: String = "") -> String:
 				return "Press %s on" % pad
 		return pad
 	var token: String = desk if desk != "" else DESK.get(button, "")
+	if not Pointer.active:
+		token = KEYBOARD.get(token, token)
 	if token == "":
 		if not _warned.has(button):
 			_warned[button] = true
@@ -120,4 +128,6 @@ static func desk_name(token: String) -> String:
 
 ## How pages turn, in the mode in use (pad "LT / RT turn the pages", desk "The wheel turns the pages").
 static func pages() -> String:
-	return "The wheel turns the pages" if Pad.desk() else "LT / RT turn the pages"
+	if not Pad.desk():
+		return "LT / RT turn the pages"
+	return "The wheel turns the pages" if Pointer.active else "Page Up / Page Down turn the pages"

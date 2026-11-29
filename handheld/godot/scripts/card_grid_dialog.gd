@@ -96,7 +96,11 @@ func show_page(p: int, animate: bool = true) -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	for i in tiles.size():
-		tiles[i].focused = i == sel and not covered and not busy
+		tiles[i].focused = i == sel and not covered and not busy and not focus_elsewhere()
+
+## True while the window's focus sits on something other than a card (a subclass's header control).
+func focus_elsewhere() -> bool:
+	return false
 
 func draw_card(_time: float) -> void:
 	draw_header()
