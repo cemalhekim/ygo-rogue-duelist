@@ -252,6 +252,11 @@ func pointer_pages() -> bool:
 func panel_rect() -> Rect2:
 	return super() if card.size.x > 20.0 else Rect2(0, 0, 1920, 1080)
 
+## A right click on empty space never answers a prompt (B would decline a yes/no, pass a chain window or cancel a
+## pick); Escape and the X key keep the deliberate decline.
+func pointer_right_back() -> bool:
+	return false
+
 static func _id_index(id: Variant) -> int:
 	var t := str(id)
 	return int(t.substr(t.find(":") + 1)) if t.find(":") >= 0 else -1
