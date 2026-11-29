@@ -81,7 +81,7 @@ func pad_button(name: String) -> void:
 
 func draw_card(_time: float) -> void:
 	var tf := UIKit.font("text")
-	UIKit.draw_block(card, tf, Rect2(40, 86, card.size.x - 80, 50), "Top card first. Pick a card up with A, move it with the D-pad, then press Start.", 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+	UIKit.draw_block(card, tf, Rect2(40, 86, card.size.x - 80, 50), "Top card first. Click a card to pick it up, point where it goes and click again, then press %s." % Hotkeys.key_label(Hotkeys.first_key("duel.next-phase")) if Pad.desk() else "Top card first. Click a card to pick it up, point where it goes and click again, then press %s." % Hotkeys.key_label(Hotkeys.first_key("duel.next-phase")) if Pad.desk() else "Top card first. Pick a card up with A, move it with the D-pad, then press Start.", 24, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	for pos in order.size():
 		var c: Dictionary = _cards()[order[pos]]
 		var r := _rect(pos)

@@ -255,3 +255,14 @@ func panel_rect() -> Rect2:
 static func _id_index(id: Variant) -> int:
 	var t := str(id)
 	return int(t.substr(t.find(":") + 1)) if t.find(":") >= 0 else -1
+
+## Desk mode: clickable page arrows (Modal.page_arrow) left of a window's small "Page n/m" whose text ends at `right`
+## on the baseline `y`, only toward a page that exists. Pad mode: nothing.
+func desk_pager(text: String, right: float, y: float, current: int, count: int) -> void:
+	if not Pad.desk():
+		return
+	var left := right - UIKit.font("text").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	if current > 0:
+		page_arrow(-1, Rect2(left - 92, y - 28, 36, 36), false)
+	if current < count - 1:
+		page_arrow(1, Rect2(left - 48, y - 28, 36, 36), false)

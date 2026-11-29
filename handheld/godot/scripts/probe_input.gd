@@ -1,7 +1,8 @@
 class_name ProbeInput
 ## Probe steps for desk mode (keyboard and mouse plan), fed through Pad like real input. Coordinates are stage px
 ## (run probes at --resolution 1920x1080).
-##   mouse:x,y            moves the mouse there (one motion event; over 4 px selects desk mode)
+##   mouse:x,y            moves the mouse there (one motion event; over 4 px selects desk mode); every x,y may also be
+##                        id=<target id>: the centre of that pointer target of the top layer (click:id=q:1)
 ##   click:x,y            moves there, left press and release      rclick:x,y   the same with the right button
 ##   mousedown:x,y        moves there and holds the left button    mouseup:x,y  moves there and lets go
 ##   drag:x1,y1>x2,y2     press at the first point, eight motion steps over 0.16 s, release at the second
@@ -77,7 +78,17 @@ static func run(step: String, tree: SceneTree) -> void:
 	elif step == "hotkeys:check":
 		_check()
 
+## "x,y" on the stage, or "id=<target id>": the centre of that pointer target of the top layer (where it lies now).
 static func _point(text: String) -> Vector2:
+	if text.begins_with("id="):
+		var layer := Pad.top_layer()
+		var want := text.substr(3)
+		if layer and layer.has_method("pointer_targets"):
+			for t in layer.pointer_targets():
+				if str(t.id) == want:
+					return (t.rect as Rect2).get_center()
+		push_error("probe: no pointer target " + want)
+		return Pointer.pos
 	var xy := text.split(",")
 	return Vector2(float(xy[0]), float(xy[1]))
 

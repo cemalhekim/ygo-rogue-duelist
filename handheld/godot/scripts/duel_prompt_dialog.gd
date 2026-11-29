@@ -379,6 +379,7 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, SIZE.y - 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+		desk_pager(text, SIZE.x - 60, SIZE.y - 24, page, pages())
 
 func _draw_tiles() -> void:
 	var items := _items()

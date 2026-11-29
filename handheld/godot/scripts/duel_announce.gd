@@ -170,6 +170,7 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(tf, Vector2(card.size.x - 40 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, card.size.y - 16), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+		desk_pager(text, card.size.x - 40, card.size.y - 16, page, pages())
 
 # Desk mode: the page's values ("v:<slot>"); hover focuses, a click marks (a number: declares), 1-5 choose a number.
 func desk_targets() -> Array:

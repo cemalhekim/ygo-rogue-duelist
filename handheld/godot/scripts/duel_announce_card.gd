@@ -194,6 +194,7 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(tf, Vector2(LIST.end.x - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, LIST.end.y + 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+		desk_pager(text, LIST.end.x, LIST.end.y + 34, page, pages())
 
 # Desk mode: typing goes into the search field (Pad's text_input: letters, digits, Space, Backspace; Enter and Escape
 # stay A and B); the names are pointer targets ("r:<i>": hover focuses, a click declares, a right click inspects).
