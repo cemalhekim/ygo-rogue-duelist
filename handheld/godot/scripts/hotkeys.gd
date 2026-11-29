@@ -12,6 +12,9 @@ class_name Hotkeys
 ## card.next (arrow keys in the card window) are left out. Arrow keys always take the D-pad path here (Pad), which already
 ## turns the title carousel and steps a card window, so those four actions could never fire. The web's duel.log ("Open
 ## or close the duel log", L) is left out too: this client has no duel log screen (ruling, Task 4 fix round 1).
+##
+## docs/HANDHELD-CONTROLS.md section 8 lists this table ("Hotkeys (defaults)") and the fixed keys: it is kept in sync
+## by hand, so a change to ACTIONS or to the fixed keys (Pad, SettingsHotkeys.FIXED_KEYS) updates that section too.
 
 const SLOTS := 2
 const GROUPS := ["General", "Duel", "Choices", "Shop and deck", "Menus"]

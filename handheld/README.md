@@ -1,11 +1,12 @@
 # Handheld client (Godot 4)
 
-A controller-only client for the ROG Ally. The UI is rewritten in Godot 4; the game itself is unchanged.
+A client for the ROG Ally, played with its controller or, since the keyboard and mouse plan, with a mouse and keyboard (a controller is no longer required). The UI is rewritten in Godot 4; the game itself is unchanged. Controls: [docs/HANDHELD-CONTROLS.md](../docs/HANDHELD-CONTROLS.md) (section 8 for mouse and keyboard).
 
 ```
-godot/            Godot 4.7 project: screens, controller input, focus, springs, sounds
+godot/            Godot 4.7 project: screens, controller / mouse / keyboard input, focus, springs, sounds
   scripts/backend.gd   starts the host and calls it (await Backend.campaign("init"), Backend.duel(...))
   scripts/pad.gd       controller input router: repeat 300/100 ms, stick hysteresis, rumble, input lock
+  scripts/pointer.gd   the mouse in desk mode; scripts/hotkeys.gd the keyboard table (Settings > Hotkeys rebinds it)
   scripts/probe.gd     scripted test runs: YGO_PROBE="wait:3;right;a;shot:/tmp/x.png;quit"
   export_presets.cfg   Windows x86_64 export (release template, .pck embedded in the .exe)
 host/host.mjs     translation layer: duel engine + CPU (android/web/duel.js) in Node,
@@ -96,7 +97,7 @@ The first deploy and `--verify` hash every file on the Ally instead of trusting 
 other means are not sent again. `--dry-run` only lists what would be sent. It refuses to run while the game is open, and
 keeps a Start menu and a Desktop shortcut "YGO Rogue Duelist". SSH target: `--host user@ally` or `YGO_ALLY_HOST`.
 
-The game starts full screen (project setting), uses the Ally's controller through Windows (XInput) and plays sound
+The game starts full screen (project setting; F11 or Alt+Enter toggles it and the choice is remembered), uses the Ally's controller through Windows (XInput) and plays sound
 through the default audio driver (WASAPI). The exe carries the game's icon and version (export preset, written by
 Godot itself; `build_windows.py` exports from a temporary copy of the project whose preset carries `VERSION`, so
 the tracked `export_presets.cfg` is never rewritten by a build).
@@ -108,8 +109,8 @@ build; it does not cover this fork's `handheld/` Godot build.
 
 The game reads the built-in pad as an XInput controller. Armoury Crate decides what the pad sends: for apps it does not
 know as games it stays in Desktop mode, where the pad acts as keyboard and mouse (D-pad = arrow keys, A = Enter, …,
-plus Windows shortcuts such as screen recording). The game then shows a banner saying so, ignores those keys and
-works again as soon as gamepad input arrives. Two supported fixes, either is enough:
+plus Windows shortcuts such as screen recording). The game then shows a banner saying so; the keys still work (they
+are the desk mode's keys), and the banner goes as soon as gamepad input arrives or a real mouse clicks. Two supported fixes, either is enough:
 
 1. Add `C:\Games\YGO Handheld\YGO Handheld.exe` to Armoury Crate's Game Library (Armoury Crate SE → Game Library →
    add / scan): it then switches the pad to Gamepad mode whenever the game is in front.

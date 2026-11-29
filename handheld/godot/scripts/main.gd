@@ -7,6 +7,8 @@ var current: Control
 var _notices: Toast
 
 func _ready() -> void:
+	# Full screen or windowed as the player left it (F11 / Alt+Enter), unless started with --windowed.
+	WindowMode.apply_saved(get_tree())
 	DisplayServer.mouse_set_mode(DisplayServer.MOUSE_MODE_HIDDEN)
 	# The pixel look's grid follows the stage when the window changes size.
 	get_tree().root.size_changed.connect(PixelArt.resized)

@@ -219,6 +219,10 @@ func _key(e: InputEventKey) -> void:
 	# A layer waiting for a key to bind (Settings > Hotkeys) takes every key press first: nothing else acts on it.
 	if layer and layer.has_method("key_capture") and layer.key_capture(e):
 		return
+	# F11 and Alt+Enter toggle full screen everywhere (not rebindable; WindowMode remembers the choice).
+	if e.keycode == KEY_F11 or (e.alt_pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]):
+		WindowMode.toggle()
+		return
 	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
 		return
 	# Arrows always move the focus (the D-pad path).

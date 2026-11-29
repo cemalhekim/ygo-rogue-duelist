@@ -1,4 +1,4 @@
-# Handheld controls design (ROG Ally, controller only)
+# Handheld controls design (ROG Ally; controller, or mouse and keyboard)
 
 Design for the handheld fork, written 2026-11-24 from three studies:
 
@@ -8,7 +8,7 @@ Design for the handheld fork, written 2026-11-24 from three studies:
 
 The full study notes, with sources, are kept locally in `~/Workspace/Personal/_ref/cardgames/notes/`. No code or assets from those games are used here.
 
-Target: a 1920×1080 7" screen, Xbox-layout buttons, no mouse, no touch, no keyboard.
+Target: a 1920×1080 7" screen, Xbox-layout buttons, no touch. Sections 1-7 are the controller design; a mouse and keyboard work too (section 8), on the same screens and focus rules.
 
 ## 1. Principles everyone agrees on
 
@@ -119,3 +119,69 @@ This is the hardest screen on a pad. Tag Force and the survey agree on these poi
 | 8 | 100 ms layer input lock; focus stack on layers | |
 
 **Phase 2** (only if Phase 1 still feels like a web page): move the presentation to a game renderer while keeping the duel engine (ocgcore), the Python campaign and the JS CPU unchanged. The button map, focus rules and feel above carry over as they are.
+
+## 8. Mouse and keyboard
+
+A controller is no longer required: every screen also works with a mouse and keyboard ("desk" mode). The client is the same; only the input and the prompts change.
+
+### How the mode switches
+
+- The mode follows the device used last. Any controller button or stick movement selects controller mode; a mouse movement of more than 4 stage px (within one movement), a mouse button, the wheel or a key selects desk mode.
+- In desk mode the legend shows key caps and mouse glyphs instead of pad glyphs, in the same order with the same labels. An entry with no desk equivalent is hidden. Texts that name a button ("Press X to inspect a card") name the key or mouse button instead, and follow rebinding.
+- A pixel-art cursor shows in desk mode and hides after the first controller input. The gold focus frame stays the one selection marker in both modes.
+- On a ROG Ally in Armoury Crate's Desktop mode the pad sends keyboard and mouse input. A banner says so until a real mouse click, its own button, or gamepad input; the keys still work meanwhile.
+
+### What the mouse does
+
+| Mouse | Does |
+|---|---|
+| Hover | Moves the focus to what is under the pointer, as the D-pad would. Click-only controls (BUY, page arrows, Confirm) get a teal hover outline instead. Hovering never shows anything focus does not. |
+| Left click | Focuses the item, then acts on it as A does. Outside a window's panel it closes the window (B). |
+| Right click | On a card or relic: inspect it (X). On empty space: back (B), except where a slip would lose your place (deck editor, duel prompts). |
+| Wheel | Turns the page (LT / RT) wherever a screen or window pages; steps a slider in Settings. |
+| Drag | Sliders in Settings; in a duel, a hand card onto a zone (summon / set) or a monster onto a target (attack). |
+
+### Fixed keys
+
+These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them as "Fixed keys" and refuses them for other actions):
+
+| Key | Does |
+|---|---|
+| Arrow keys, W A S D (by key position, so Z Q S D on AZERTY) | Move the focus (the D-pad) |
+| Enter | A (choose / confirm) |
+| Esc, Backspace | B (back / close the window); Esc also cancels a rebinding |
+| F11, Alt+Enter | Full screen on / off; the choice is remembered on this device and applied at start (a run started with `--windowed` stays windowed) |
+| Delete | Clears a key while Settings > Hotkeys waits for one |
+
+Ctrl, Alt and Meta combinations are never hotkeys. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding.
+
+### Hotkeys (defaults)
+
+The table of the web client (`android/web/hotkeys.js`) without five actions that have no job here: `title.prev` / `title.next` and `card.prev` / `card.next` (the arrow keys already turn the title carousel and step a card window) and `duel.log` (no duel log screen). Two actions share a key only where they never meet (B is Battle Phase in a duel and Buy in the shop). Generated from `handheld/godot/scripts/hotkeys.gd` and kept in sync by hand.
+
+| Group | Action | Default | Where |
+|---|---|---|---|
+| General | Back / Close window | Esc / Backspace | everywhere (Esc is fixed) |
+| General | Inspect the card under the mouse | I | everywhere |
+| General | Open Settings | P | title, deck editor, route map, shop, duel, other screens |
+| General | Restart the run (hold 3 seconds, before the first duel ends) | R | deck editor, route map, duel |
+| Duel | Next phase (confirms a waiting selection first) | Space | duel |
+| Duel | Confirm selection or activation | Enter | duel |
+| Duel | Cancel / Do not chain | X | duel |
+| Duel | Go to the Battle Phase | B | duel |
+| Duel | Go to Main Phase 2 | M | duel |
+| Duel | End turn | E | duel |
+| Duel | Change chain mode | C | duel |
+| Duel | Duel options | O | duel |
+| Choices | Choose option 1 … 5 | 1 … 5 | duel, route map (the opponents) |
+| Shop and deck | Buy the selected items | B | shop |
+| Shop and deck | Reroll the shop | R | shop |
+| Shop and deck | Next duel | N | shop, deck editor |
+| Shop and deck | Edit deck / Back to shop | D | shop, route map, deck editor |
+| Shop and deck | Search cards | F | deck editor, other screens |
+| Menus | Previous tab | Q | deck editor, other screens, windows |
+| Menus | Next tab | E | deck editor, other screens, windows |
+
+### Settings > Hotkeys
+
+Every action above with its two key slots and a reset, "Reset All Hotkeys", and the fixed keys, paged (no scrolling). Click a slot (or focus it and press A), then press the new key: Esc, B on a controller, or a click anywhere cancels; Delete clears the slot. A reserved key (Esc, Tab, Delete, the F keys), a fixed key, or a key another action already uses where the two meet is refused with a message. The keys are saved on this device (`handheld-device.json`, `"hotkeys"`), and the legend and on-screen prompts show the new keys at once.

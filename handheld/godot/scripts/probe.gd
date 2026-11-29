@@ -19,6 +19,7 @@ extends Node
 ##   duelfail:<m>[,<m>]  each listed duel method fails once (the duel loop's stall: duelfail:auto,choices)
 ##   hosthang           the game engine stops answering but stays alive (request watchdog tests; macOS/Linux)
 ##   hoststop           stops the game engine (host.mjs) at once, as a crash would (EngineStoppedNotice tests)
+##   windowmode:apply   applies the saved full screen choice as at start (skipped at a probe's own start)
 ##   padmode:exported   input rules of an exported Windows build with a joypad connected (keyboard/mouse shows the
 ##                       Desktop mode banner)
 ##   banner:key / banner:joy / banner:touch  feeds a real key press / joypad release event through Pad (Desktop mode banner tests)
@@ -174,6 +175,9 @@ func _ready() -> void:
 			# Debug: the game engine (host.mjs) stops now, as if it crashed; its campaign process follows it.
 			OS.kill(Backend._pid)
 			Backend._pid = -1  # Godot reaped it in kill(); asking about it again is an error
+		elif step == "windowmode:apply":
+			# The saved full screen choice applied as at start (probe runs skip it at start: they keep their window).
+			WindowMode.apply_saved(get_tree(), true)
 		elif step == "padmode:exported":
 			# An exported Windows build's input rules with a joypad connected: keyboard/mouse shows the banner.
 			Pad.desktop_banner = true
