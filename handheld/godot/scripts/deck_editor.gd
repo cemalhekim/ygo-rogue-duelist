@@ -353,6 +353,10 @@ func hotkey_scope() -> String:
 func hotkey(action: String) -> bool:
 	return DeckInput.hotkey(self, action)
 
+## Pad: D is "Back to shop" only in an editor opened between duels (the first editor of a run has no such job).
+func hotkey_owns(action: String) -> bool:
+	return action != "shop.deck" or back_label.begins_with("Back to")
+
 func hotkey_release(action: String) -> void:
 	if action == "run.restart":
 		restart.release()

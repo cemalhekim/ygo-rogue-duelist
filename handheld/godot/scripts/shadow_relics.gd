@@ -162,6 +162,7 @@ func pad_button(name: String) -> void:
 			# relic is chosen, and the window shows its reason).
 			Sfx.play("open")
 			var ledger := RelicLedger.new(true)
+			ledger.ask.connect(func(d: Modal): shop.push(d))
 			ledger.sold.connect(func(text: String): shop.toast(text))
 			shop.push(ledger)
 		"select":

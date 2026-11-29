@@ -58,6 +58,8 @@ var active := false
 var _layer_seen: Node = null
 var _layer_at := 0
 var _layer_moved := 0.0
+## The settle (its _layer_at) whose dropped press already sounded.
+var _denied_at := -1
 var _drift := 0.0
 var _last_motion := 0
 var _wheel := 0.0
@@ -189,7 +191,13 @@ func handle(event: InputEventMouse) -> void:
 	# A drag takes only its own button's release: other buttons (a second left press, right, the wheel) do nothing.
 	if not _drag.is_empty():
 		return
-	if Pad.locked() or _settling():
+	if Pad.locked():
+		return
+	if _settling():
+		# The press is dropped while the window settles: the soft refusal sound says so (once per settle).
+		if _denied_at != _layer_at:
+			_denied_at = _layer_at
+			Sfx.play("back")
 		return
 	var layer := Pad.top_layer()
 	if layer == null:

@@ -223,9 +223,10 @@ func legend() -> Array:
 	elif not s.modals.is_empty():
 		list = with_options(s.modals[-1].legend_entries) if s.modals[-1] is DuelPromptUI else s.modals[-1].legend_entries
 	elif s.peek.open:
-		list = [["lt", "Release to close"]]
+		# Desk mode: the peek is a held Page Up; Page Down (RT) turns its pages.
+		list = [["lt", "Release to close", "key:PageUp"]]
 		if s.peek.pages() > 1:
-			list.append(["rt", "Page"])
+			list.append(["rt", "Page", "key:PageDown"])
 	elif not s.busy:
 		var it := s.focus.current()
 		if s.places.listable(it):
@@ -238,11 +239,11 @@ func legend() -> Array:
 		# Desk mode: the phases by key (Space: the next one) or a click on the phase bar; no hand / field jump, no peek
 		# (the piles open on a click).
 		if phases:
-			list.append(["y", "Phases", ""])
+			list.append(["y", "Phases", "hk:pad.y"])
 			list.append(["", "Next phase", "hk:duel.next-phase"])
 		if s.focus.jump() != "":
 			list.append(["rb", "Field" if s.focus.in_hand() else "Hand", ""])
-		list.append(["lt", "Peek", ""])
+		list.append(["lt", "Peek", "key:PageUp"])
 		list.append(["start", "Options", "hk:duel.options"])
 		list.append(["select", "Chain", "hk:duel.chain"])
 		list += RunRestart.legend_entry(s._live())

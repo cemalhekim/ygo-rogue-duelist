@@ -12,6 +12,8 @@ extends Modal
 ## page arrows turn the pages.
 
 signal sold(text: String)
+## A window to show over this one (the host pushes it): the sale's confirm when the Y key sells.
+signal ask(dialog: Modal)
 
 const LEVEL_TEXT := ["No modifiers", "All enemies start with 8000 LP", "Amplified Boss Curses", "Coin rewards reduced by 25%", "Start with 4000 LP; between-duel healing cap 4000 LP", "Opponents receive a thematic combat relic", "Start with a chosen curse; curses persist and each boss adds one"]
 const COLS := 5
@@ -61,7 +63,7 @@ func _update_legend() -> void:
 	if not entries.is_empty():
 		list.append(["dpad", "Browse"])
 	if _can_sell():
-		list.append(["y", "Sell · %d coins" % ShopRules.sell_price(str(entries[sel].key)), ""])
+		list.append(["y", "Sell · %d coins" % ShopRules.sell_price(str(entries[sel].key)), "hk:pad.y"])
 	var paging: Array = []
 	if page > 0:
 		paging.append("lt")
@@ -186,6 +188,21 @@ func pad_button(name: String) -> void:
 				_sell()
 			return
 	super(name)
+
+## The Y key (Hotkeys "pad.y") in desk mode: a sale by key takes a deliberate step, a cancel-first confirm ("Keep"
+## focused). The pad's Y and a click on the Sell button (after picking the relic by click) sell as before.
+func hotkey(action: String) -> bool:
+	if action != "pad.y" or busy or is_closing() or not _can_sell():
+		return false
+	var key := str(entries[sel].key)
+	var sure := ConfirmDialog.new("Sell relic?", "Sell %s for %d coins?" % [DuelLook.relic_name(key), ShopRules.sell_price(key)], "Sell", "Keep")
+	sure.cancel_first()
+	sure.confirmed.connect(func():
+		sure.close()
+		if is_instance_valid(self) and not is_closing() and _can_sell() and str(entries[sel].key) == key:
+			_sell())
+	ask.emit(sure)
+	return true
 
 ## web sell-relic: "Sold <name> for <coins> coins."
 func _sell() -> void:

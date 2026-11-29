@@ -12,7 +12,7 @@ func _init(id: int) -> void:
 	super(id)
 	card_id = id
 	view.size.y -= 60
-	legend_entries = [["y", "Mark", "mouse:left"], ["b", "Close"]]
+	legend_entries = [["y", "Mark", ["mouse:left", "hk:pad.y"]], ["b", "Close"]]
 
 func show_id(id: int) -> void:
 	super(id)

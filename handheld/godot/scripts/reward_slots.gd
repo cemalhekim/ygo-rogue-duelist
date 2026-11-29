@@ -362,6 +362,9 @@ func pad_button(name: String) -> void:
 func hotkey_scope() -> String:
 	return "shop"
 
+func hotkey_owns(action: String) -> bool:
+	return action in ["shop.reroll", "shop.next", "shop.deck"]
+
 func hotkey(action: String) -> bool:
 	if busy or is_closing():
 		return false

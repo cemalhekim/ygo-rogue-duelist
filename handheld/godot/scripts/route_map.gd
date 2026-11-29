@@ -374,6 +374,10 @@ func pointer_click(id: Variant, button: MouseButton) -> bool:
 func hotkey_scope() -> String:
 	return "routes"
 
+## Pad: D is Edit deck only where the map offers it.
+func hotkey_owns(action: String) -> bool:
+	return action != "shop.deck" or chrome.edit_deck
+
 func hotkey(action: String) -> bool:
 	return RouteInput.hotkey(self, action)
 

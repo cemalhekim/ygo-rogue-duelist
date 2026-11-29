@@ -128,8 +128,8 @@ A controller is no longer required: every screen also works with a mouse and key
 
 - The mode follows the device used last. Any controller button or stick movement selects controller mode; a mouse movement of more than 4 stage px (within one movement), a mouse button, the wheel or a key selects desk mode.
 - In desk mode the legend shows key caps and mouse glyphs instead of pad glyphs, in the same order with the same labels. An entry with no desk equivalent is hidden. Texts that name a button ("Press X to inspect a card") name the key or mouse button instead, and follow rebinding.
-- A pixel-art cursor shows in desk mode while the mouse is in use: it appears on the first real mouse movement (over 4 stage px) or click and hides again on a key press or controller input. Only while it shows does the pointer move the focus, so a keyboard-only player's focus never jumps to where the mouse happens to rest. The gold focus frame stays the one selection marker in both modes.
-- After a window opens or closes, mouse clicks wait until the pointer moves (over 4 stage px) or 350 ms pass; on a cancel-first confirm (Surrender, Quit game) they wait for both, and the resting pointer never moves its focus off the safe button, so a fast double click cannot confirm it.
+- A pixel-art cursor shows in desk mode while the mouse is in use: it appears on the first real mouse movement (over 4 stage px) or click and hides again on a key press (not a lone Shift / Ctrl / Alt / Meta, not the inspect key) or controller input. Only while it shows does the pointer move the focus, so a keyboard-only player's focus never jumps to where the mouse happens to rest. The gold focus frame stays the one selection marker in both modes.
+- After a window opens or closes (a click dropped meanwhile gives the soft refusal sound), mouse clicks wait until the pointer moves (over 4 stage px) or 350 ms pass; on a cancel-first confirm (Surrender, Quit game) they wait for both, and the resting pointer never moves its focus off the safe button, so a fast double click cannot confirm it.
 - On a ROG Ally in Armoury Crate's Desktop mode the pad sends keyboard and mouse input. A banner says so until a real mouse click (a click on the banner itself does nothing else), its own button, Esc, the first arrow key or hotkey, or gamepad input; the keys still work meanwhile. Mouse movement shows it only past the same 4 px threshold as the mode switch.
 
 ### What the mouse does
@@ -155,11 +155,11 @@ These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them 
 | Arrow keys, W A S D (by key position, so Z Q S D on AZERTY; Settings > Hotkeys refuses exactly the keys that move) | Move the focus (the D-pad) |
 | Enter | A (choose / confirm) |
 | Esc, Backspace | B (back / close the window); Esc also cancels a rebinding |
-| Page Up, Page Down | LT / RT, handheld only: the previous / next page wherever a screen or window pages (the wheel's keyboard counterpart); held, a held Page Up peeks in a duel as a held LT. Settings > Hotkeys lists them under fixed keys and refuses them for actions |
+| Page Up, Page Down | LT / RT, handheld only: the previous / next page wherever a screen or window pages (the wheel's keyboard counterpart); held, a held Page Up peeks in a duel as a held LT (the duel board's legend shows it beside Peek). Settings > Hotkeys lists them under fixed keys and refuses them for actions |
 | F11, Alt+Enter | Full screen on / off, like the Settings > Display switch "Fullscreen (F11)" (which a controller reaches too); the choice is remembered on this device and applied at start (a run started with `--windowed`, and a probe run, keep their window) |
 | Delete | Clears a key while Settings > Hotkeys waits for one |
 
-Ctrl, Alt and Meta combinations are never hotkeys (a held hotkey still learns its release with a modifier down). A key bound to an action where you are does nothing more when that action cannot act now (D in a busy shop does not move the focus); Enter keeps its fixed A. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding. Moved off their action, Backspace and Enter still do their fixed job, and the action's row in Settings > Hotkeys says so.
+Ctrl, Alt and Meta combinations are never hotkeys (a held hotkey still learns its release with a modifier down). A key bound to an action that the screen or window has a job for does nothing more when that action cannot act now (D in a busy shop does not move the focus); where it has no such job at all, a W A S D key still moves (D in the relic picker or in the first deck editor of a run). Enter keeps its fixed A. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding. Moved off their action, Backspace and Enter still do their fixed job, and the action's row in Settings > Hotkeys says so.
 
 ### Hotkeys (defaults)
 
@@ -168,9 +168,9 @@ The table of the web client (`android/web/hotkeys.js`) plus one handheld action 
 | Group | Action | Default | Where |
 |---|---|---|---|
 | General | Back / Close window | Esc / Backspace | everywhere (Esc is fixed) |
-| General | Inspect the card under the mouse | I | everywhere: with the mouse in use the card or relic under the pointer (as a right click); with the keyboard in use (no mouse yet, or a key pressed since) the focused card or relic, as X on a controller, wherever the legend offers Inspect / Info / View Deck (and the focused relic on the shadow relic screen). The desk legend shows I beside every such entry |
+| General | Inspect the card under the mouse | I | everywhere: with the mouse in use the card or relic under the pointer (as a right click; on empty space nothing, and the key leaves the cursor shown); with the keyboard in use (no mouse yet, or a key pressed since) the focused card or relic, as X on a controller, wherever the legend offers Inspect / Info / View Deck (and the focused relic on the shadow relic screen). The desk legend shows I beside every such entry |
 | General | Open Settings | P | title, deck editor, route map, shop, duel, run end |
-| General | The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss) | Y | everywhere (handheld only; presses the controller's Y where that screen's Y action has no web hotkey, the legend shows Y there) |
+| General | The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss) | Y | everywhere (handheld only): presses the controller's Y, and the desk legend shows Y on every entry it acts on (Spin all, Lock relic, Sort, Skip relic, Next boss, Phases on the duel board, Mark in a deck card window, Sell in Run relics). Selling a relic by Y asks first ("Sell <relic> for N coins?", Keep focused); the controller's Y and a click on Sell do not |
 | General | Restart the run (hold 3 seconds, before the first duel ends) | R | deck editor, route map, duel |
 | Duel | Next phase (confirms a waiting selection first) | Space | duel |
 | Duel | Confirm selection or activation | Enter | duel |

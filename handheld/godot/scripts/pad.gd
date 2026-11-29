@@ -65,6 +65,7 @@ const KEY_DIRS := {KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1), KEY_LEFT: 
 const WASD := {KEY_W: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_A: Vector2i(-1, 0), KEY_D: Vector2i(1, 0)}
 ## Page Up / Page Down are LT / RT (held like them: pages everywhere, a held LT peeks in a duel), so a keyboard-only
 ## player turns every window's pages (final fix B3 audit; the wheel and the page arrows are the mouse's way).
+const MODIFIERS := [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK]
 const KEY_BUTTONS := {KEY_ENTER: "a", KEY_KP_ENTER: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b", KEY_PAGEUP: "lt", KEY_PAGEDOWN: "rt"}
 
 var mode := "pad"
@@ -282,9 +283,11 @@ func _key(e: InputEventKey) -> void:
 		return
 	_keys_down[e.physical_keycode] = true
 	set_mode("desk")
-	# The keyboard is the desk input now: the mouse pointer goes until the mouse is used again.
-	Pointer.keyboard_used()
 	var layer := top_layer()
+	# The keyboard is the desk input now: the mouse pointer goes until the mouse is used again. Not for a lone modifier
+	# (Shift / Ctrl / Alt / Meta) nor for the inspect key, which acts on the card under a pointer in use.
+	if not e.keycode in MODIFIERS and not (layer and Hotkeys.action_for(e, _scope(layer)) == "inspect"):
+		Pointer.keyboard_used()
 	# A layer waiting for a key to bind (Settings > Hotkeys) takes every key press first: nothing else acts on it.
 	if layer and layer.has_method("key_capture") and layer.key_capture(e):
 		return
@@ -334,14 +337,20 @@ func _key(e: InputEventKey) -> void:
 				_button("y", true)
 				_button("y", false)
 				return
-			# A key bound to an action here does not fall through to WASD when the action refuses now (D in a busy
-			# shop does not move the focus); Enter keeps its fixed A.
-			if act != "" and not KEY_BUTTONS.has(e.keycode):
+			# A key bound to an action this layer owns does not fall through to WASD when the action refuses now (D in a
+			# busy shop does not move the focus); where the layer has no such job at all (D in the relic picker, in the
+			# first deck editor of a run) the key moves. Enter keeps its fixed A.
+			if act != "" and not KEY_BUTTONS.has(e.keycode) and (d == Vector2i.ZERO or _owns(layer, act)):
 				return
 	if d != Vector2i.ZERO:
 		_hold_dir(e.physical_keycode, d)
 	elif KEY_BUTTONS.has(e.keycode):
 		_button(KEY_BUTTONS[e.keycode], true)
+
+## The layer has a job for `action` (hotkey_owns(action); a layer that does not say owns none), even if it refuses it
+## at this moment.
+static func _owns(layer: Node, action: String) -> bool:
+	return layer.has_method("hotkey_owns") and layer.hotkey_owns(action)
 
 ## The layer's legend offers X as an inspect of its focused item ("Inspect", "Info", "View Deck").
 static func offers_inspect(layer: Node) -> bool:

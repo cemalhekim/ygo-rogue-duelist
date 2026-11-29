@@ -389,5 +389,9 @@ func pointer_pages() -> bool:
 func hotkey_scope() -> String:
 	return "shop"
 
+## Pad: the shop's own keys (a refusal while busy does not let D move the focus).
+func hotkey_owns(action: String) -> bool:
+	return action in ["shop.buy", "shop.reroll", "shop.next", "shop.deck", "settings"]
+
 func hotkey(action: String) -> bool:
 	return ShopInput.hotkey(self, action)

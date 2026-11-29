@@ -30,6 +30,7 @@ func act() -> void:
 		"relics":
 			s.buttons.relics.punch()
 			var ledger := RelicLedger.new(true)
+			ledger.ask.connect(func(d: Modal): s.push(d))
 			ledger.sold.connect(func(text: String):
 				ShopScreen.picked = []
 				s.build()
