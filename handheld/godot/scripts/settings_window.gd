@@ -14,6 +14,9 @@ extends Modal
 const ROW_H := 104.0
 const ROW_GAP := 14.0
 const PER_PAGE := 6
+## A tab with exactly one row more than a page (Display, with Fullscreen) packs its rows tighter instead of paging.
+const COMPACT_H := 90.0
+const COMPACT_GAP := 10.0
 const PANE := Rect2(60, 200, 1380, 6 * 104.0 + 5 * 14.0)
 const HOTKEYS := 4
 
@@ -41,9 +44,15 @@ func _rows() -> Array:
 func refresh_legend() -> void:
 	_legend()
 
-## Rows per page: six, five under a tab's intro line.
+## Rows per page: six, five under a tab's intro line, seven on a compact tab.
 func _per_page() -> int:
+	if _compact():
+		return PER_PAGE + 1
 	return PER_PAGE - (1 if SettingsRows.TABS[tab][1] != "" else 0)
+
+## Seven rows in the six rows' pane (no intro line): one page, no pager.
+func _compact() -> bool:
+	return tab != HOTKEYS and SettingsRows.TABS[tab][1] == "" and _rows().size() == PER_PAGE + 1
 
 func pages() -> int:
 	if tab == HOTKEYS:
@@ -114,6 +123,8 @@ func _tab_rect(i: int) -> Rect2:
 	return Rect2((card.size.x - total) / 2.0 + i * (w + gap), 100, w, 66)
 
 func _row_rect(i: int) -> Rect2:
+	if _compact():
+		return Rect2(PANE.position.x, PANE.position.y + i * (COMPACT_H + COMPACT_GAP), PANE.size.x, COMPACT_H)
 	return Rect2(PANE.position.x, PANE.position.y + i * (ROW_H + ROW_GAP), PANE.size.x, ROW_H)
 
 ## Rows start one slot down under a tab's intro line.
@@ -194,9 +205,11 @@ func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 		card.draw_string(name_font, Vector2(r.position.x + 32, r.get_center().y + fs * 0.36), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 	else:
 		var fs := UIKit.fit_line(name_font, title, text_w, 38, 18)
-		card.draw_string(name_font, Vector2(r.position.x + 32, r.position.y + 42), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+		# A compact row (90 px) moves both lines up a little; the gaps between them stay.
+		var up := 0.0 if r.size.y >= ROW_H else 5.0
+		card.draw_string(name_font, Vector2(r.position.x + 32, r.position.y + 42 - up), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 		# One line under the title with a gap, clear of the row's bottom edge (every description fits 22 px in one line).
-		UIKit.draw_block(card, text, Rect2(r.position.x + 32, r.position.y + 58, text_w, 32), desc, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+		UIKit.draw_block(card, text, Rect2(r.position.x + 32, r.position.y + 58 - up, text_w, 32), desc, 22, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	var control := _control_rect(r)
 	var value = SettingsRows.read(row)
 	if row.kind == "slider":

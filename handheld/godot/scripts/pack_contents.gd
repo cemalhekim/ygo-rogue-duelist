@@ -160,7 +160,7 @@ func extra_legend() -> Array:
 	var list: Array = []
 	if not _rows.is_empty():
 		# Desk mode: the sort line and the chip are clicked where they are drawn (their mouse prompt is beside them).
-		list.append(["y", "Clear" if term >= 0 else "Sort", ""])
+		list.append(["y", "Clear" if term >= 0 else "Sort", "hk:pad.y"])
 		if not _terms.is_empty():
 			list.append([["lb", "rb"], "Filter", ["hk:tab.prev", "hk:tab.next"]])
 	return list

@@ -39,6 +39,8 @@ var _items: Array = []
 var _nudge := Spring.new(0.0, 380.0, 20.0)
 ## Desk mode: the search field holds the focus and the keyboard types into it (Pad's text_input).
 var typing := false
+## The field lost the keyboard to a pad press (and nothing moved since): a printable key re-enters it.
+var _left_by_pad := false
 
 func _init(current_sort: String, current: Dictionary, races: Array, counter: Callable, fixed: bool, has_random: bool) -> void:
 	super(Vector2(1560, 900), "Sort / filter")
@@ -96,9 +98,10 @@ func _legend() -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	_nudge.step(dt)
-	# A pad press leaves the field (pad mode shows none).
+	# A pad press leaves the field (pad mode shows none); the next printable key in desk mode types into it again.
 	if typing and not Pad.desk():
 		typing = false
+		_left_by_pad = true
 		_legend()
 	for i in buttons.size():
 		buttons[i].focused = not typing and _items[sel][0] == "button" and _items[sel][1] == i and not covered
@@ -206,6 +209,7 @@ func _draw_search(t: float) -> void:
 ## The deck.search hotkey: the window opens with the field focused.
 func start_typing() -> void:
 	typing = true
+	_left_by_pad = false
 	_legend()
 
 func _rects() -> Array:
@@ -214,6 +218,8 @@ func _rects() -> Array:
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing():
 		return
+	# A pad move (in or after leaving the field) keeps the way back by typing; an arrow key in desk mode ends it.
+	_left_by_pad = not Pad.desk() and (typing or _left_by_pad)
 	if typing:
 		if d.y > 0:
 			typing = false
@@ -316,7 +322,10 @@ func text_input(e: InputEventKey) -> bool:
 			start_typing()
 			Sfx.play("tick")
 			return true
-		return false
+		# The field lost the keyboard to a pad press: a printable key typed afterwards goes back into it (B5).
+		if not (_left_by_pad and Pad.desk() and e.unicode > 32 and e.unicode != 127):
+			return false
+		start_typing()
 	var q := str(filters.get("q", ""))
 	if e.keycode == KEY_BACKSPACE:
 		q = q.left(q.length() - 1)

@@ -60,6 +60,10 @@ func pad_dir(d: Vector2i) -> void:
 	Pad.rumble(0.15, 0.0, 0.04)
 	_update_legend()
 
+## Part of the board: the duel's keys reach it (a rebound duel.confirm confirms like Enter).
+func hotkey_scope() -> String:
+	return "duel"
+
 func pad_button(name: String) -> void:
 	if is_closing():
 		return

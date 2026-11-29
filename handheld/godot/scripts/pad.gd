@@ -271,10 +271,12 @@ func _key(e: InputEventKey) -> void:
 			_button(KEY_BUTTONS[e.keycode], false)
 		# A hotkey held down (run.restart) learns that it was let go, whatever modifier is down by then.
 		var top := top_layer()
-		if top and top.has_method("hotkey_release"):
-			var released := Hotkeys.action_for(e, _scope(top), true)
-			if released != "":
-				top.hotkey_release(released)
+		var released := Hotkeys.action_for(e, _scope(top), true) if top else ""
+		# duel.confirm is A (a held Enter or its rebound key forces a response): its release lets go of A.
+		if released == "duel.confirm" and _held.get("a", false):
+			_button("a", false)
+		if released != "" and top.has_method("hotkey_release"):
+			top.hotkey_release(released)
 		return
 	_keys_down[e.physical_keycode] = true
 	set_mode("desk")
@@ -306,6 +308,11 @@ func _key(e: InputEventKey) -> void:
 				_button("b", true)
 				_button("b", false)
 				return
+			# duel.confirm ("Confirm selection or activation", Enter by default, rebindable) is A in every duel layer,
+			# held like Enter (a held A forces a response), released with its key.
+			if act == "duel.confirm":
+				_button("a", true)
+				return
 			last_key = e
 			var done: bool = act != "" and layer.has_method("hotkey") and layer.hotkey(act)
 			last_key = null
@@ -313,6 +320,11 @@ func _key(e: InputEventKey) -> void:
 				return
 			# web "inspect": the card under the mouse, as a right click on it.
 			if act == "inspect" and Pointer.inspect_under(layer):
+				return
+			# The controller's Y by position (Hotkeys "pad.y"): the screen's Y action where it has no hotkey of its own.
+			if act == "pad.y":
+				_button("y", true)
+				_button("y", false)
 				return
 			# A key bound to an action here does not fall through to WASD when the action refuses now (D in a busy
 			# shop does not move the focus); Enter keeps its fixed A.

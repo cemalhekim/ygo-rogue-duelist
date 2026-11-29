@@ -43,9 +43,9 @@ func legend() -> Array:
 	# Desk mode: right click inspects the relic under the mouse; the run's relics are the top bar's Relics button.
 	var list: Array = [["a", "Choose relic"], ["", "Inspect", "mouse:right"], ["x", "Relics", ""]]
 	if int(RouteRules.num(offer.get("rerolls_left"))) > 0:
-		list.append(["lb", "Reroll", ""])
+		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	if not _picked().is_empty():
-		list.insert(3, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic", ""])
+		list.insert(3, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic", "hk:pad.y"])
 	if not DeckRules.fixed(ShopRules.run()):
 		list.append(["select", "Edit deck", "hk:shop.deck"])
 	return list

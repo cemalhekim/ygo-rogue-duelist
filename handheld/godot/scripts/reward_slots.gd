@@ -9,6 +9,8 @@ extends Modal
 ## X inspects the card (View Deck), Y spins all, LB rerolls the focused slot, Start confirms, Select opens the deck editor.
 ## Desk mode: hover focuses a slot or a shortcut, a click spins / selects it (A) or presses the shortcut, a right click
 ## (or the inspect key) inspects a revealed card; the Reroll buttons (LB on their slot) and Confirm (Start) are clicked.
+## Keyboard alone (hotkeys of the shop scope the window lies over): R rerolls the focused slot (LB), N confirms (Start),
+## D opens the deck editor (Select), Y spins all (Hotkeys "pad.y"); the arrows also reach Spin all and Deck editor.
 
 signal deck_editor
 signal relics
@@ -176,14 +178,14 @@ func _refresh() -> void:
 			list.append(["x", "View Deck" if deck else "Inspect", "mouse:right"])
 	elif sel is String and not shortcuts[sel].disabled:
 		list.append(["a", shortcuts[sel].text])
-	# Desk mode: Spin all, Reroll, Confirm and Deck editor are buttons on the screen, clicked where they are.
+	# Desk mode: Spin all, Reroll, Confirm and Deck editor are buttons on the screen (clicked where they are) and keys.
 	if shortcuts.has("all") and shortcuts.all.visible and not shortcuts.all.disabled:
-		list.append(["y", "Spin all", ""])
+		list.append(["y", "Spin all", "hk:pad.y"])
 	if sel is int and _can_reroll(sel):
-		list.append(["lb", "Reroll", ""])
+		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	if _can_confirm():
-		list.append(["start", "Confirm", ""])
-	list.append(["select", "Deck editor", ""])
+		list.append(["start", "Confirm", "hk:shop.next"])
+	list.append(["select", "Deck editor", "hk:shop.deck"])
 	set_legend(list)
 
 func _process(dt: float) -> void:
@@ -355,6 +357,28 @@ func pad_button(name: String) -> void:
 		"select":
 			shortcuts.deck.punch()
 			deck_editor.emit()
+
+## The window lies over the shop: the shop's keys reach its buttons (R Reroll, N Confirm, D Deck editor).
+func hotkey_scope() -> String:
+	return "shop"
+
+func hotkey(action: String) -> bool:
+	if busy or is_closing():
+		return false
+	match action:
+		"shop.reroll":
+			if not (sel is int and _can_reroll(sel)):
+				return false
+			pad_button("lb")
+		"shop.next":
+			if not _can_confirm():
+				return false
+			pad_button("start")
+		"shop.deck":
+			pad_button("select")
+		_:
+			return false
+	return true
 
 ## Desk mode: the slots (int, inspect once revealed), the shortcut buttons, each slot's Reroll ("r:<i>") and Confirm.
 func pointer_targets() -> Array:

@@ -87,7 +87,10 @@ static func hotkey(s: ShopScreen, action: String) -> bool:
 		s.push(SettingsWindow.new())
 		return true
 	if s.shadow:
-		# The shadow relic screen keeps only Edit deck (web: its top bar).
+		# The shadow relic screen keeps Edit deck (web: its top bar) and its own Reroll (R, as LB).
+		if action == "shop.reroll" and int(RouteRules.num(s.shadow.offer.get("rerolls_left"))) > 0:
+			s.shadow.pad_button("lb")
+			return true
 		if action != "shop.deck" or DeckRules.fixed(ShopRules.run()):
 			return false
 		s.shadow.pad_button("select")

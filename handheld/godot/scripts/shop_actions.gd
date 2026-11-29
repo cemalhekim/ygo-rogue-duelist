@@ -337,7 +337,7 @@ func legend() -> Array:
 		var x: Dictionary = ShopRules.shop(s.run())[s.focus.index]
 		# Desk mode: the lock on the relic's art is clicked.
 		if str(x.kind) == "artifact" and not x.get("sold", false):
-			list.append(["y", "Unlock relic" if ShopRules.relic_locked(s.run(), x) else "Lock relic", ""])
+			list.append(["y", "Unlock relic" if ShopRules.relic_locked(s.run(), x) else "Lock relic", "hk:pad.y"])
 	if s.reroll_on():
 		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	if s.counter.buy_on:

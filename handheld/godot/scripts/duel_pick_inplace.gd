@@ -115,6 +115,38 @@ func pad_button(name: String) -> void:
 				cancelled = true
 				send(pick.cancel_response())
 
+## A number key (choice-n): toggles the n-th selectable card in on-board order (the mat row by row, left to right,
+## then your hand), as A marks it, but never answers (a one-card pick waits for Enter / Start). A select/unselect
+## material only takes the focus: picking one answers at once.
+func choose_nth(n: int) -> bool:
+	if not live():
+		return false
+	var rects := _rects()
+	var order: Array = range(items.size()).filter(func(i): return (rects[i] as Rect2).size != Vector2.ZERO)
+	order.sort_custom(func(a, b):
+		var ra: Rect2 = rects[a]
+		var rb: Rect2 = rects[b]
+		var ya := roundi(ra.get_center().y / 40.0)
+		var yb := roundi(rb.get_center().y / 40.0)
+		return ya < yb or (ya == yb and ra.position.x < rb.position.x))
+	if n < 1 or n > order.size():
+		return false
+	var i: int = order[n - 1]
+	if i != sel:
+		sel = i
+		_moved()
+	if kind == DuelActions.M_UNSELECT:
+		Sfx.play("tick")
+		return true
+	var r := pick.toggle(items[i].i)
+	if r == "full":
+		Sfx.play("back")
+		screen.toast("Maximum selected — deselect a card first.")
+		return true
+	Sfx.play("tick")
+	_refresh()
+	return true
+
 func _go(response: Dictionary) -> void:
 	Sfx.play("press")
 	Pad.rumble(0.35, 0.25, 0.1)

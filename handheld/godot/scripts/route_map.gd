@@ -170,6 +170,9 @@ func _has(f: Dictionary) -> bool:
 			return true
 	return false
 
+## The opponents were still dealing in on the last frame (B1: hover is evaluated again when they are done).
+var _was_dealing := true
+
 ## True while the opponents are still dealing in: focus and input wait for them (handheld §3: focus is suppressed
 ## during animations).
 func _dealing() -> bool:
@@ -189,6 +192,11 @@ func _apply_focus() -> void:
 	_update_legend()
 
 func _process(_dt: float) -> void:
+	# Desk mode: once the opponents have dealt in, a resting pointer focuses what lies under it.
+	var dealing := _dealing()
+	if _was_dealing and not dealing:
+		Pointer.request_hover()
+	_was_dealing = dealing
 	_apply_focus()
 
 func _update_legend() -> void:

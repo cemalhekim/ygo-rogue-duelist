@@ -227,7 +227,10 @@ func _drop_hand() -> void:
 	if not choice.is_empty():
 		Sfx.play("press")
 		keep_alive()
-		s.flow.answer(choice.response)
+		# Refused (or not taken): the drop is forgotten and the card flies back, so a later zone question never takes it.
+		if not await s.flow.answer(choice.response):
+			_drop = {}
+			_release_card()
 		return
 	var at: Rect2 = _over.rect if not _over.is_empty() else Rect2(Pointer.pos - DuelHand.card_box(0) / 2.0, DuelHand.card_box(0))
 	var it := s.focus.current().duplicate()

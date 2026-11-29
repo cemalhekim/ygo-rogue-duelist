@@ -13,6 +13,10 @@ class_name Hotkeys
 ## turns the title carousel and steps a card window, so those four actions could never fire. The web's duel.log ("Open
 ## or close the duel log", L) is left out too: this client has no duel log screen (ruling, Task 4 fix round 1).
 ##
+## Handheld-only action (final fix B3): "pad.y", the controller's Y by position (key Y, every scope): on a screen whose
+## Y action has no web hotkey (Spin all, Lock relic, Sort, Skip relic, Next boss) it presses Y, so a keyboard-only
+## player reaches it; the legend shows its key there.
+##
 ## docs/HANDHELD-CONTROLS.md section 8 lists this table ("Hotkeys (defaults)") and the fixed keys: it is kept in sync
 ## by hand, so a change to ACTIONS or to the fixed keys (Pad, SettingsHotkeys.FIXED_KEYS) updates that section too.
 
@@ -24,6 +28,7 @@ const ACTIONS := [
 	{"id": "back", "group": "General", "label": "Back / Close window", "keys": ["Escape", "Backspace"], "fixed": "Escape", "scopes": ["any"]},
 	{"id": "inspect", "group": "General", "label": "Inspect the card under the mouse", "keys": ["i"], "scopes": ["any"]},
 	{"id": "settings", "group": "General", "label": "Open Settings", "keys": ["p"], "scopes": ["duel", "shop", "draft", "routes", "title", "menu"]},
+	{"id": "pad.y", "group": "General", "label": "The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss)", "keys": ["y"], "scopes": ["any"]},
 	{"id": "run.restart", "group": "General", "label": "Restart the run (hold 3 seconds, before the first duel ends)", "keys": ["r"], "scopes": ["draft", "routes", "duel"]},
 	{"id": "duel.next-phase", "group": "Duel", "label": "Next phase (confirms a waiting selection first)", "keys": ["Space"], "scopes": ["duel"]},
 	{"id": "duel.confirm", "group": "Duel", "label": "Confirm selection or activation", "keys": ["Enter"], "scopes": ["duel"]},

@@ -140,8 +140,9 @@ static func _check() -> void:
 	var map := Hotkeys.resolve(null)
 	var web := 29  # hotkeys.js ACTIONS (choice-1..5 expanded)
 	var dropped := ["title.prev", "title.next", "card.prev", "card.next", "duel.log"]
-	print("probe: hotkeys %d actions (hotkeys.js %d minus %s: %s), default conflicts %s" % [map.size(), web, dropped,
-			"ok" if map.size() == web - dropped.size() and dropped.all(func(id): return not map.has(id)) else "MISMATCH", Hotkeys.conflicts(map)])
+	var added := ["pad.y"]  # handheld-only
+	print("probe: hotkeys %d actions (hotkeys.js %d minus %s plus %s: %s), default conflicts %s" % [map.size(), web, dropped, added,
+			"ok" if map.size() == web - dropped.size() + added.size() and dropped.all(func(id): return not map.has(id)) and added.all(func(id): return map.has(id)) else "MISMATCH", Hotkeys.conflicts(map)])
 	var r := Hotkeys.bind(map, "tab.next", 0, "q")
 	print("probe: hotkeys bind tab.next=q -> tab.next %s tab.prev %s swapped %s error '%s'" % [r.map["tab.next"], r.map["tab.prev"], r.swapped, r.error])
 	print("probe: hotkeys bind back slot 0 -> error '%s'; bind settings=Tab -> error '%s'" % [Hotkeys.bind(map, "back", 0, "x").error, Hotkeys.bind(map, "settings", 0, "Tab").error])

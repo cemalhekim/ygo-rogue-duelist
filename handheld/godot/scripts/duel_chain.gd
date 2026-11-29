@@ -149,7 +149,7 @@ func legend() -> Array:
 		return []
 	if window:
 		return [["a", "Respond", "key:Enter"], ["select", "Chain", "hk:duel.chain"], ["b", "Pass", "hk:duel.cancel"]]
-	return [["a", "Force response", "key:Enter"], ["select", "Chain", "hk:duel.chain"], ["b", "Skip response", ""]]
+	return [["a", "Force response", "key:Enter"], ["select", "Chain", "hk:duel.chain"], ["b", "Skip response", "hk:back"]]
 
 func _process(dt: float) -> void:
 	_t += dt

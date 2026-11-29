@@ -20,7 +20,7 @@ static func legend(m: RouteMap) -> Array:
 		list.append(["a", label])
 	# Desk mode: the strip is clicked (its own mouse prompt says so).
 	if not RouteRules.next_boss(m.run()).is_empty():
-		list.append(["y", "Next boss", ""])
+		list.append(["y", "Next boss", "hk:pad.y"])
 	if m.chrome.edit_deck:
 		list.append(["select", "Edit deck", "hk:shop.deck"])
 	list.append(["", "Settings", "hk:settings"])

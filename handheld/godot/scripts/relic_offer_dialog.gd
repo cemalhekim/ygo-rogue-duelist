@@ -24,7 +24,7 @@ func _load() -> void:
 	_deal.target = 1.0
 	var list: Array = [["dpad", "Browse"], ["a", "Choose relic"]]
 	if rerolls > 0:
-		list.append(["lb", "Reroll", ""])
+		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	set_legend(list)
 
 func _process(dt: float) -> void:
@@ -98,6 +98,16 @@ func pad_button(name: String) -> void:
 func _reroll_rect() -> Rect2:
 	var lw := UIKit.font("display").get_string_size("Reroll · Rerolls: %d" % rerolls, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
 	return Rect2((card.size.x - lw) / 2.0, 790, lw, 60)
+
+## Keyboard alone: R rerolls (the shop's key; LB on a controller).
+func hotkey_scope() -> String:
+	return "shop"
+
+func hotkey(action: String) -> bool:
+	if action == "shop.reroll" and rerolls > 0 and not busy and not is_closing():
+		pad_button("lb")
+		return true
+	return false
 
 func pointer_targets() -> Array:
 	if busy or is_closing():
