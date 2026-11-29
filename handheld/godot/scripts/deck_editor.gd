@@ -55,7 +55,7 @@ func _ready() -> void:
 	header = DeckHeader.new()
 	add_child(header)
 	deck_pane = DeckPane.new("Deck", DECK_AT, 6, 4, TILE_W)
-	deck_pane.empty_text = "{press_on a} a card in your collection to add it."
+	deck_pane.empty_text = Wording.TEMPLATES.deck_empty
 	add_child(deck_pane)
 	coll_pane = DeckPane.new("Collection", Vector2(DECK_AT.x + deck_pane.size.x + 24, DECK_AT.y), 9, 4, TILE_W)
 	add_child(coll_pane)

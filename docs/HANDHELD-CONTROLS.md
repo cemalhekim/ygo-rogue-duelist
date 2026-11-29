@@ -128,8 +128,9 @@ A controller is no longer required: every screen also works with a mouse and key
 
 - The mode follows the device used last. Any controller button or stick movement selects controller mode; a mouse movement of more than 4 stage px (within one movement), a mouse button, the wheel or a key selects desk mode.
 - In desk mode the legend shows key caps and mouse glyphs instead of pad glyphs, in the same order with the same labels. An entry with no desk equivalent is hidden. Texts that name a button ("Press X to inspect a card") name the key or mouse button instead, and follow rebinding.
-- A pixel-art cursor shows in desk mode and hides after the first controller input. The gold focus frame stays the one selection marker in both modes.
-- On a ROG Ally in Armoury Crate's Desktop mode the pad sends keyboard and mouse input. A banner says so until a real mouse click, its own button, or gamepad input; the keys still work meanwhile.
+- A pixel-art cursor shows in desk mode while the mouse is in use: it appears on the first real mouse movement (over 4 stage px) or click and hides again on a key press or controller input. Only while it shows does the pointer move the focus, so a keyboard-only player's focus never jumps to where the mouse happens to rest. The gold focus frame stays the one selection marker in both modes.
+- After a window opens or closes, mouse clicks wait until the pointer moves (over 4 stage px) or 350 ms pass; on a cancel-first confirm (Surrender, Quit game) they wait for both, and the resting pointer never moves its focus off the safe button, so a fast double click cannot confirm it.
+- On a ROG Ally in Armoury Crate's Desktop mode the pad sends keyboard and mouse input. A banner says so until a real mouse click (a click on the banner itself does nothing else), its own button, Esc, the first arrow key or hotkey, or gamepad input; the keys still work meanwhile. Mouse movement shows it only past the same 4 px threshold as the mode switch.
 
 ### What the mouse does
 
@@ -137,7 +138,7 @@ A controller is no longer required: every screen also works with a mouse and key
 |---|---|
 | Hover | Moves the focus to what is under the pointer, as the D-pad would. Click-only controls (BUY, page arrows, Confirm) get a teal hover outline instead. Hovering never shows anything focus does not. |
 | Left click | Focuses the item, then acts on it as A does. Outside a window's panel it closes the window (B). |
-| Right click | On a card or relic: inspect it (X). On empty space: back (B), except where a slip would lose your place (deck editor, duel prompts). |
+| Right click | On a card or relic: inspect it (X). On empty space: back (B), except where a slip would lose your place (deck editor, the duel board, duel prompts) and on the engine-stopped notice (its Restart and Quit buttons are clicked). |
 | Wheel | Turns the page (LT / RT) wherever a screen or window pages; steps a slider in Settings. |
 | Drag | Sliders in Settings; in a duel, a hand card onto a zone (summon / set) or a monster onto a target (attack). |
 
@@ -150,20 +151,22 @@ These keys are not hotkeys and cannot be rebound (Settings > Hotkeys shows them 
 | Arrow keys, W A S D (by key position, so Z Q S D on AZERTY; Settings > Hotkeys refuses exactly the keys that move) | Move the focus (the D-pad) |
 | Enter | A (choose / confirm) |
 | Esc, Backspace | B (back / close the window); Esc also cancels a rebinding |
+| Page Up, Page Down | LT / RT: the previous / next page wherever a screen or window pages (held: a held Page Up peeks in a duel as a held LT) |
 | F11, Alt+Enter | Full screen on / off, like the Settings > Display switch "Fullscreen (F11)" (which a controller reaches too); the choice is remembered on this device and applied at start (a run started with `--windowed`, and a probe run, keep their window) |
 | Delete | Clears a key while Settings > Hotkeys waits for one |
 
-Ctrl, Alt and Meta combinations are never hotkeys. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding. Moved off their action, Backspace and Enter still do their fixed job, and the action's row in Settings > Hotkeys says so.
+Ctrl, Alt and Meta combinations are never hotkeys (a held hotkey still learns its release with a modifier down). A key bound to an action where you are does nothing more when that action cannot act now (D in a busy shop does not move the focus); Enter keeps its fixed A. Three web defaults use a fixed key and keep it: Backspace (Back), Enter (Confirm in a duel) and D (Edit deck, which wins over WASD where it works). Only their own action can take them back, by reset or by binding. Moved off their action, Backspace and Enter still do their fixed job, and the action's row in Settings > Hotkeys says so.
 
 ### Hotkeys (defaults)
 
-The table of the web client (`android/web/hotkeys.js`) without five actions that have no job here: `title.prev` / `title.next` and `card.prev` / `card.next` (the arrow keys already turn the title carousel and step a card window) and `duel.log` (no duel log screen). Two actions share a key only where they never meet (B is Battle Phase in a duel and Buy in the shop). Generated from `handheld/godot/scripts/hotkeys.gd` and kept in sync by hand.
+The table of the web client (`android/web/hotkeys.js`) plus one handheld action (the controller's Y, for the screens whose Y action has no web hotkey) without five actions that have no job here: `title.prev` / `title.next` and `card.prev` / `card.next` (the arrow keys already turn the title carousel and step a card window) and `duel.log` (no duel log screen). Two actions share a key only where they never meet (B is Battle Phase in a duel and Buy in the shop). Generated from `handheld/godot/scripts/hotkeys.gd` and kept in sync by hand.
 
 | Group | Action | Default | Where |
 |---|---|---|---|
 | General | Back / Close window | Esc / Backspace | everywhere (Esc is fixed) |
 | General | Inspect the card under the mouse | I | everywhere |
-| General | Open Settings | P | title, deck editor, route map, shop, duel, other screens |
+| General | Open Settings | P | title, deck editor, route map, shop, duel, run end |
+| General | The screen's Y action (Spin all, Lock relic, Sort, Skip relic, Next boss) | Y | everywhere (handheld only) |
 | General | Restart the run (hold 3 seconds, before the first duel ends) | R | deck editor, route map, duel |
 | Duel | Next phase (confirms a waiting selection first) | Space | duel |
 | Duel | Confirm selection or activation | Enter | duel |
@@ -175,13 +178,13 @@ The table of the web client (`android/web/hotkeys.js`) without five actions that
 | Duel | Duel options | O | duel |
 | Choices | Choose option 1 … 5 | 1 … 5 | duel, route map (the opponents) |
 | Shop and deck | Buy the selected items | B | shop |
-| Shop and deck | Reroll the shop | R | shop |
-| Shop and deck | Next duel | N | shop, deck editor |
-| Shop and deck | Edit deck / Back to shop | D | shop, route map, deck editor |
-| Shop and deck | Search cards | F | deck editor, other screens |
+| Shop and deck | Reroll the shop | R | shop (also the reward slots' Reroll and the relic pickers' Reroll) |
+| Shop and deck | Next duel | N | shop, deck editor (on the reward screen: Confirm) |
+| Shop and deck | Edit deck / Back to shop | D | shop, route map, deck editor, reward screen |
+| Shop and deck | Search cards | F | deck editor and its Sort / filter window |
 | Menus | Previous tab | Q | deck editor, other screens, windows |
 | Menus | Next tab | E | deck editor, other screens, windows |
 
 ### Settings > Hotkeys
 
-Every action above with its two key slots and a reset, "Reset All Hotkeys", and the fixed keys, paged (no scrolling). Click a slot (or focus it and press A), then press the new key: Esc, B on a controller, or a click anywhere cancels; Delete clears the slot. A reserved key (Esc, Tab, Delete, the F keys), a fixed key, or a key another action already uses where the two meet is refused with a message. The keys are saved on this device (`handheld-device.json`, `"hotkeys"`), and the legend and on-screen prompts show the new keys at once.
+Every action above with its two key slots and a reset, "Reset All Hotkeys", and the fixed keys, paged (no scrolling). Click a slot (or focus it and press A), then press the new key: Esc, B on a controller, or a click anywhere cancels; Delete clears the slot. A reserved key (Esc, Tab, Delete, F1, F3, F5, F6, F7, F10, F11, F12; F2, F4, F8 and F9 can be bound), a fixed key, or a key another action already uses where the two meet is refused with a message. The keys are saved on this device (`handheld-device.json`, `"hotkeys"`; a hand-edited file is held to the same rules when it is read: reserved, fixed, upper-case and clashing keys are dropped), and the legend and on-screen prompts show the new keys at once.

@@ -33,11 +33,12 @@ const FIXED_ROWS := [
 	[["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"], "Move the focus (W A S D by key position)"],
 	[["Enter"], "Choose / Confirm"],
 	[["Escape", "Backspace"], "Back / Close window"],
+	[["PageUp", "PageDown"], "Previous / next page"],
 	[["F11"], "Full screen on / off (also Alt + Enter)"],
 ]
 const INTRO := "{press_on a} a key, then press the new one on the keyboard. {name b} cancels and Delete clears it. A key that another action already uses is refused."
 ## web hotkeyAction's toast, with the keys this client keeps added.
-const REFUSED := "That key can't be used: Esc, Tab, Delete, the F keys, the arrows, WASD, Enter and Backspace keep their own jobs."
+const REFUSED := "That key can't be used: Esc, Tab, Delete, F1, F3, F5-F7, F10-F12, the arrows, WASD, Enter, Backspace, Page Up and Page Down keep their own jobs."
 const CLASH := "That key can't be used. Same key as: %s"
 
 var w: SettingsWindow

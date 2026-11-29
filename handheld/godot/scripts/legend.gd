@@ -16,6 +16,14 @@ const GAP := 12.0
 
 var entries: Array = []
 var _shown := Spring.new(0.0, 160.0, 18.0)
+## Layout cache (A10): the entries shown in the current mode, their desk tokens and widths, built once per change of
+## the entries, the input mode or the keymap (Hotkeys.version), never per frame.
+var _list: Array = []
+var _tokens: Array = []
+var _widths: Array = []
+var _total := 24.0
+var _built_mode := ""
+var _built_keys := -1
 
 ## The bar slides in when a screen first fills it; later changes only swap its contents in place.
 func set_entries(list: Array) -> void:
@@ -23,86 +31,91 @@ func set_entries(list: Array) -> void:
 		_shown.value = 0.0
 	entries = list
 	_shown.target = 1.0
+	_build()
 
 ## The bar's left edge on the stage (a screen keeps its toasts clear of it).
 func left_x() -> float:
-	var list := _visible()
-	if list.is_empty():
+	_fresh()
+	if _list.is_empty():
 		return get_viewport_rect().size.x
-	var total := 24.0
-	for e in list:
-		total += _width(e)
-	return get_viewport_rect().size.x - total - 28.0
+	return get_viewport_rect().size.x - _total - 28.0
 
 func _process(dt: float) -> void:
 	_shown.step(dt)
+	_fresh()
 	queue_redraw()
 
-## The entries drawn in the current mode: in desk mode, those with a desk prompt.
-func _visible() -> Array:
-	if not Pad.desk():
-		return entries.filter(func(e): return str(e[0]) != "")
-	return entries.filter(func(e): return not desk_tokens(e).is_empty())
+## Rebuilds the cache when the mode or the keymap changed since it was built.
+func _fresh() -> void:
+	if _built_mode != Pad.mode or _built_keys != Hotkeys.version:
+		_build()
 
-func _width(e: Array) -> float:
+func _build() -> void:
+	_built_mode = Pad.mode
+	_built_keys = Hotkeys.version
+	_list = []
+	_tokens = []
+	_widths = []
+	_total = 24.0
+	var desk := Pad.desk()
 	var f := UIKit.font("display")
-	var text := f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-	if not Pad.desk():
-		return 40.0 + 48.0 * (_buttons(e).size() - 1) + text + 28.0
-	return _desk_w(e) + 8.0 + text + 24.0
+	for e in entries:
+		var tokens: Array = desk_tokens(e) if desk else []
+		if (desk and tokens.is_empty()) or (not desk and str(e[0]) == ""):
+			continue
+		var text := f.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		var w := 0.0
+		if desk:
+			w = _tokens_w(tokens) + 8.0 + text + 24.0
+		else:
+			w = 40.0 + 48.0 * (_buttons(e).size() - 1) + text + 28.0
+		_list.append(e)
+		_tokens.append(tokens)
+		_widths.append(w)
+		_total += w
 
-func _desk_w(e: Array) -> float:
+static func _tokens_w(tokens: Array) -> float:
 	var w := 0.0
-	var tokens := desk_tokens(e)
 	for t in tokens:
 		w += DeskGlyphs.width(t, 36)
 	return w + GAP * (tokens.size() - 1)
 
 func _draw() -> void:
-	var list := _visible()
-	if list.is_empty():
+	if _list.is_empty():
 		return
 	var f := UIKit.font("display")
-	var widths: Array = []
-	var total := 24.0
-	for e in list:
-		var w := _width(e)
-		widths.append(w)
-		total += w
 	var vp := get_viewport_rect().size
-	var r := Rect2(vp.x - total - 28, vp.y - 72 + (1.0 - _shown.value) * 30, total, 52)
+	var r := Rect2(vp.x - _total - 28, vp.y - 72 + (1.0 - _shown.value) * 30, _total, 52)
 	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.82), 26, Color(1, 1, 1, 0.06)), r)
 	var x := r.position.x + 18
-	for i in list.size():
-		if Pad.desk():
+	var desk := Pad.desk()
+	for i in _list.size():
+		var e: Array = _list[i]
+		if desk:
 			var gx := x
-			for t in desk_tokens(list[i]):
+			for t in _tokens[i]:
 				DeskGlyphs.draw(self, t, Rect2(gx, r.position.y + 8, 36, 36))
 				gx += DeskGlyphs.width(t, 36) + GAP
-			draw_string(f, Vector2(x + _desk_w(list[i]) + 8, r.position.y + 37), list[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+			draw_string(f, Vector2(x + _tokens_w(_tokens[i]) + 8, r.position.y + 37), e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		else:
-			var buttons := _buttons(list[i])
+			var buttons := _buttons(e)
 			for k in buttons.size():
 				UIKit.draw_prompt(self, buttons[k], Rect2(x + k * 48.0, r.position.y + 8, 36, 36))
-			draw_string(f, Vector2(x + 48.0 * (buttons.size() - 1) + 44, r.position.y + 37), list[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-		x += widths[i]
+			draw_string(f, Vector2(x + 48.0 * (buttons.size() - 1) + 44, r.position.y + 37), e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+		x += _widths[i]
 
 ## Desk mode: where the shown entry whose (first) pad button is `button` lies on the stage, an empty rect when it is
 ## not shown. A layer may offer it as a click target (a prompt's Confirm that has no button of its own on the board).
 func entry_rect(button: String) -> Rect2:
 	if not Pad.desk():
 		return Rect2()
-	var list := _visible()
-	var total := 24.0
-	for e in list:
-		total += _width(e)
+	_fresh()
 	var vp := get_viewport_rect().size
-	var x := vp.x - total - 28 + 18
-	for e in list:
-		var w := _width(e)
-		if str(_buttons(e)[0]) == button:
-			return Rect2(x - 10, vp.y - 72, w, 52)
-		x += w
+	var x := vp.x - _total - 28 + 18
+	for i in _list.size():
+		if str(_buttons(_list[i])[0]) == button:
+			return Rect2(x - 10, vp.y - 72, _widths[i], 52)
+		x += _widths[i]
 	return Rect2()
 
 static func _buttons(e: Array) -> Array:

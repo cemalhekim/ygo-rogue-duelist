@@ -19,7 +19,24 @@ const MOUSE := {
 	"mouse:wheel": ["Turn the wheel", "the wheel"], "keys:arrows": ["Use the arrow keys", "the arrow keys"],
 }
 
+## Every control-naming template drawn outside the classes that keep their own (all() adds EngineStoppedNotice.TEXT,
+## SettingsHotkeys.INTRO and ShopTour's steps). Call sites use Wording.text(id); fill() warns once about a template
+## that is in none of them, so wording:check (which checks all()) can never miss one.
+const TEMPLATES := {
+	"inspect_card": "{press x} to inspect a card",
+	"deck_empty": "{press_on a} a card in your collection to add it.",
+	"sort_desk": "Top card first. Click to pick up and put down, then {press start=hk:duel.next-phase}.",
+	"sort_pad": "Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start=hk:duel.next-phase}.",
+	"wheel_spin": "{press a} to start the wheel spin",
+	"toss": "{press a} to start the %s",
+	"engine_quits": "{name b} quits.",
+	"starting_deck": "{press_on a} the cards to change your deck.",
+}
+
 static var _re: RegEx
+static var _all: Array = []
+## Templates already warned about (not registered).
+static var _unknown := {}
 ## Buttons already warned about (no desk control named): one warning each, not one per frame.
 static var _warned := {}
 
@@ -37,8 +54,23 @@ static func missing(template: String) -> Array:
 			out.append(m.get_string(2))
 	return out
 
+## Every registered template (TEMPLATES and the classes that keep their own).
+static func all() -> Array:
+	if _all.is_empty():
+		_all = TEMPLATES.values() + [EngineStoppedNotice.TEXT, SettingsHotkeys.INTRO]
+		for s in ShopTour.STEPS:
+			_all.append(s[2])
+	return _all
+
+## A registered template, worded for the input mode in use.
+static func text(id: String) -> String:
+	return fill(TEMPLATES[id])
+
 ## The template worded for the input mode in use.
 static func fill(template: String) -> String:
+	if template.contains("{") and not _unknown.has(template) and not template in all():
+		_unknown[template] = true
+		push_warning("Wording: template not registered (add it to Wording.TEMPLATES): " + template)
 	var out := ""
 	var at := 0
 	for m in _regex().search_all(template):

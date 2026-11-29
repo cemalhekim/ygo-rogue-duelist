@@ -121,8 +121,25 @@ static func scopes_meet(a: Array, b: Array) -> bool:
 static func bindable(key: String) -> bool:
 	return key != "" and key.length() <= 24 and not key in RESERVED and not key in IGNORED
 
-## Saved overrides -> the full keymap {id: [key or "", …]} (always SLOTS long; web resolve). Unknown actions, bad and
-## reserved keys are dropped; a fixed key stays in its first slot.
+## Key names Pad keeps for itself (the arrows, WASD by position on QWERTY, Enter, Backspace, Page Up / Down): only an action whose
+## web default they are may hold them (Settings > Hotkeys refuses them for any other).
+const FIXED_NAMES := ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "w", "a", "s", "d", "Enter", "Backspace", "PageUp", "PageDown"]
+
+## A saved key `k` for action `a`, by the rules Settings > Hotkeys applies when binding (a hand-edited save cannot do
+## what the window refuses): a bindable key name as Hotkeys.event_key spells it (one character lower case), a fixed
+## key only on its own action.
+static func _saved_ok(k: Variant, a: Dictionary) -> bool:
+	if not k is String or k == "":
+		return false
+	if k == a.get("fixed", ""):
+		return true
+	if not bindable(k) or (k.length() == 1 and k != k.to_lower()):
+		return false
+	return not k in FIXED_NAMES or k in a.keys
+
+## Saved overrides -> the full keymap {id: [key or "", …]} (always SLOTS long; web resolve). Unknown actions, bad,
+## reserved and fixed keys are dropped; a fixed key stays in its first slot; a key an earlier action already holds where
+## their scopes meet is dropped (the window refuses such a clash).
 static func resolve(saved: Variant) -> Dictionary:
 	var out := {}
 	for a in ACTIONS:
@@ -130,7 +147,7 @@ static func resolve(saved: Variant) -> Dictionary:
 		var keys: Array = []
 		for i in SLOTS:
 			var k = row[i] if i < row.size() else ""
-			keys.append(k if k is String and (bindable(k) or k == a.get("fixed", "")) else "")
+			keys.append(k if _saved_ok(k, a) else "")
 		if a.has("fixed"):
 			keys[0] = a.fixed
 			if keys[1] == a.fixed:
@@ -138,6 +155,22 @@ static func resolve(saved: Variant) -> Dictionary:
 		if keys[1] != "" and keys[1] == keys[0]:
 			keys[1] = ""
 		out[a.id] = keys
+	# A clash (two actions whose scopes meet holding one key): the action that holds it as its web default keeps it,
+	# else the earlier one in the table.
+	for i in ACTIONS.size():
+		for j in range(i + 1, ACTIONS.size()):
+			var a: Dictionary = ACTIONS[i]
+			var b: Dictionary = ACTIONS[j]
+			if not scopes_meet(a.scopes, b.scopes):
+				continue
+			for k in out[a.id].duplicate():
+				if k == "" or not k in out[b.id]:
+					continue
+				var loser: Dictionary = a if (k in b.keys and not k in a.keys) else b
+				# The Back key (fixed) never moves.
+				if k == loser.get("fixed", ""):
+					loser = a if loser == b else b
+				out[loser.id][out[loser.id].find(k)] = ""
 	return out
 
 ## The full keymap -> overrides to save: only actions that differ from their defaults (web overrides).
@@ -212,6 +245,8 @@ static func reset(map: Dictionary, id: String) -> Dictionary:
 ## (GameSettings.set_device of DEVICE_KEY calls invalidate()).
 static var _cached := {}
 static var _dirty := true
+## Bumped whenever the keymap may have changed (Legend rebuilds its key caps then).
+static var version := 0
 
 static func current() -> Dictionary:
 	if _dirty:
@@ -221,6 +256,7 @@ static func current() -> Dictionary:
 
 static func invalidate() -> void:
 	_dirty = true
+	version += 1
 
 ## Saves a full keymap as overrides in the device settings.
 static func save(map: Dictionary) -> void:

@@ -98,5 +98,5 @@ class _View extends Control:
 		var f := UIKit.font("display")
 		var body := UIKit.font("text")
 		UIKit.draw_block(self, f, Rect2(rect.position + Vector2(40, 34), Vector2(rect.size.x - 80, 120)), Wording.fill(TEXT), 46, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
-		var sub := Wording.fill("{name b} quits.") + ("  (" + notice.detail + ")" if notice.detail != "" else "")
+		var sub := Wording.text("engine_quits") + ("  (" + notice.detail + ")" if notice.detail != "" else "")
 		UIKit.draw_block(self, body, Rect2(rect.position + Vector2(40, 170), Vector2(rect.size.x - 80, 96)), sub, 28, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

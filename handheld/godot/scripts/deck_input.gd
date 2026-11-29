@@ -58,6 +58,9 @@ static func cycle_mark(e: DeckEditor, id: int) -> void:
 	var next := DeckRules.next_mark(DeckRules.mark(r, id))
 	e.busy = true
 	await Game.command("mark", [id, next], true)
+	# The editor may be gone after each wait (the game quit, a run restart swapped the screen).
+	if not is_instance_valid(e):
+		return
 	e.busy = false
 	if not Game.last_ok:
 		e.toast(Game.last_error if Game.last_error != "" else "The mark could not be changed.")
@@ -65,6 +68,8 @@ static func cycle_mark(e: DeckEditor, id: int) -> void:
 	var settings = DeckRules.keep_run_mark(Game.state.get("settings"), int(DeckRules.run().get("character", -1)), id, next)
 	if settings != null:
 		await Game.command("settings", settings)
+		if not is_instance_valid(e):
+			return
 	e.deck_pane.repaint()
 	e.coll_pane.repaint()
 

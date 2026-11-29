@@ -63,7 +63,9 @@ const DPAD := {
 ## Backspace are B. WASD by position (physical keys), so ZQSD on AZERTY moves too.
 const KEY_DIRS := {KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1), KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0)}
 const WASD := {KEY_W: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_A: Vector2i(-1, 0), KEY_D: Vector2i(1, 0)}
-const KEY_BUTTONS := {KEY_ENTER: "a", KEY_KP_ENTER: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b"}
+## Page Up / Page Down are LT / RT (held like them: pages everywhere, a held LT peeks in a duel), so a keyboard-only
+## player turns every window's pages (final fix B3 audit; the wheel and the page arrows are the mouse's way).
+const KEY_BUTTONS := {KEY_ENTER: "a", KEY_KP_ENTER: "a", KEY_ESCAPE: "b", KEY_BACKSPACE: "b", KEY_PAGEUP: "lt", KEY_PAGEDOWN: "rt"}
 
 var mode := "pad"
 var _dpad := Vector2i.ZERO

@@ -37,7 +37,7 @@ func _draw() -> void:
 	draw_string(d, Vector2(48, 74), "Build your deck", HORIZONTAL_ALIGNMENT_LEFT, -1, 60, UIKit.TEXT)
 	_draw_count_line(Rect2(48, 92, 1480, 40))
 	# Desk mode names the mouse (web: right click inspects, the wheel scrolls).
-	var help := Wording.fill("{press x} to inspect a card") + (" · " + Wording.pages() if paged else "")
+	var help := Wording.text("inspect_card") + (" · " + Wording.pages() if paged else "")
 	var tf := UIKit.font("text")
 	draw_string(tf, Vector2(48, 158), help, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.fit_line(tf, help, 1480, 22, 18), UIKit.NAME)
 	_draw_tabs()

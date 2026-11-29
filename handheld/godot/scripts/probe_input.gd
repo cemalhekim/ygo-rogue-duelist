@@ -160,15 +160,16 @@ static func _check() -> void:
 	enter.physical_keycode = KEY_ENTER
 	print("probe: hotkeys fixed key: AZERTY a (Q key) %s, AZERTY z (W key) %s, Enter %s" % [SettingsHotkeys.fixed_key(az_a), SettingsHotkeys.fixed_key(az_z), SettingsHotkeys.fixed_key(enter)])
 	print("probe: hotkeys resolve of a bad save %s" % [Hotkeys.resolve({"back": ["x", "Escape"], "settings": ["Tab", "p"]})["back"] + Hotkeys.resolve({"settings": ["Tab", "p"]})["settings"]])
+	# A12: a hand-edited save is held to the window's rules: WASD, Enter, upper case and a clash are dropped.
+	var bad := Hotkeys.resolve({"settings": ["w", "P"], "inspect": ["Enter", "k"], "tab.prev": ["e", "z"], "deck.search": ["d", "f"]})
+	print("probe: hotkeys sanitised save settings %s inspect %s tab.prev %s deck.search %s (shop.deck keeps %s)" % [bad["settings"], bad["inspect"], bad["tab.prev"], bad["deck.search"], bad["shop.deck"]])
 
 ## Every text that names a control, worded in pad and in desk mode (the mode is put back afterwards).
 static func _wording() -> void:
 	var was: String = Pad.mode
-	var texts := [ShopTour.STEPS[0][2], ShopTour.STEPS[3][2], ShopTour.STEPS[7][2], EngineStoppedNotice.TEXT, "{name b} quits.",
-		"{press_on a} a card in your collection to add it.", "{press x} to inspect a card", "{press_on a} the cards to change your deck.",
-		"{press a} to start the wheel spin", "{press a} to start the coin toss",
-		"Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start=hk:duel.next-phase}.",
-		"Top card first. Click to pick up and put down, then {press start=hk:duel.next-phase}.", SettingsHotkeys.INTRO]
+	# Every registered template (Wording.all(): Wording.TEMPLATES, the classes' own, every shop tour step).
+	var texts: Array = Wording.all()
+	print("probe: wording %d registered templates" % texts.size())
 	var bad: Array = []
 	for t in texts:
 		if not Wording.missing(t).is_empty():
