@@ -29,6 +29,14 @@ extends Node
 ## pages (one step per notch or whole trackpad step, at most one per 150 ms). Pad.locked() blocks the mouse too.
 ## Hover is evaluated on motion and again, without motion, after a click and after Pad.lock() (layers call it when they
 ## open or close), so a resting pointer focuses what now lies under it. Layers read `Pointer.pos` (stage coordinates) for positions inside a target.
+##
+## The mouse counts only while it was the last desk input (`active`): before the first real mouse event there is no
+## pointer, and a key press puts it away (cursor hidden, no hover, no re-hover) until the mouse moves over THRESHOLD or
+## clicks again, so a keyboard-only player's focus never jumps to where the mouse happens to rest.
+## After the top layer changes (a window opened or closed) mouse presses wait until the pointer has moved over
+## THRESHOLD or SETTLE_MS have passed, whichever comes first; on a layer whose pointer_deliberate() is true (a
+## cancel-first confirm: Surrender, Quit game) both are needed, and its focus is never moved by a resting pointer until
+## the pointer really moves. A fast double click therefore never lands its second click on a window it just opened.
 
 ## Mouse movement (stage px) that selects desk mode from pad mode, within one movement (motion events no more than
 ## MOVE_GAP_MS apart: small nudges minutes apart never add up).
@@ -39,8 +47,17 @@ const MOVE_GAP_MS := 300
 const WHEEL_GAP_MS := 150
 const WHEEL_IDLE_MS := 400
 
-## The pointer's position on the stage.
+## After a change of the top layer, mouse presses wait this long (or for real motion, see above).
+const SETTLE_MS := 350
+
+## The pointer's position on the stage (meaningful only while `active`).
 var pos := Vector2(960, 540)
+## The mouse was the last desk input (it moved over THRESHOLD or clicked since the last key press).
+var active := false
+## The top layer as last seen, when it changed and how far the pointer moved since.
+var _layer_seen: Node = null
+var _layer_at := 0
+var _layer_moved := 0.0
 var _drift := 0.0
 var _last_motion := 0
 var _wheel := 0.0
@@ -64,11 +81,46 @@ func _ready() -> void:
 func _on_mode(mode: String) -> void:
 	_drift = 0.0
 	if mode == "pad":
+		active = false
 		_set_hot(Rect2())
 		_hover_layer = null
 		_hover_id = null
 		_end_drag()
 	_cursor.refresh()
+
+## A key was pressed (Pad): the keyboard is the desk input now. The cursor goes, the hover is forgotten and nothing is
+## re-hovered until the mouse is really used again. Not during a drag (the mouse is in use: the drag goes on).
+func keyboard_used() -> void:
+	if not active or not _drag.is_empty():
+		return
+	active = false
+	_drift = 0.0
+	_recheck = false
+	_hover_layer = null
+	_hover_id = null
+	_set_hot(Rect2())
+	_cursor.refresh()
+
+## The top layer changed since last seen: note when, so presses wait (SETTLE_MS / motion).
+func _track_layer() -> void:
+	var top := Pad.top_layer()
+	if top != _layer_seen:
+		_layer_seen = top
+		_layer_at = Time.get_ticks_msec()
+		_layer_moved = 0.0
+
+## A layer that wants a deliberate step (ConfirmDialog.cancel_first): presses and re-hover wait for real motion.
+static func _deliberate(layer: Node) -> bool:
+	return layer != null and layer.has_method("pointer_deliberate") and layer.pointer_deliberate()
+
+## True while a press on the current top layer must still be ignored (it opened or closed a moment ago).
+func _settling() -> bool:
+	_track_layer()
+	var moved := _layer_moved > THRESHOLD
+	var waited := Time.get_ticks_msec() - _layer_at >= SETTLE_MS
+	if _deliberate(_layer_seen):
+		return not (moved and waited)
+	return not (moved or waited)
 
 ## What lies under a resting pointer may have changed (a click acted, a layer opened or closed; Pad.lock() calls this):
 ## hover is evaluated again once Pad is unlocked, in desk mode only.
@@ -84,10 +136,11 @@ func _set_hot(r: Rect2) -> void:
 			_cursor.refresh()
 
 func _process(_dt: float) -> void:
+	_track_layer()
 	if not _recheck or Pad.locked():
 		return
 	_recheck = false
-	if not Pad.desk():
+	if not Pad.desk() or not active:
 		return
 	if not _drag.is_empty() and not (is_instance_valid(_drag[0]) and _drag[0] == Pad.top_layer()):
 		_end_drag()
@@ -96,21 +149,24 @@ func _process(_dt: float) -> void:
 
 ## The target the pointer rests on in `layer` (null when none, or in pad mode).
 func hovered(layer: Node) -> Variant:
-	return _hover_id if Pad.desk() and layer != null and layer == _hover_layer else null
+	return _hover_id if Pad.desk() and active and layer != null and layer == _hover_layer else null
 
 func handle(event: InputEventMouse) -> void:
 	pos = event.position
-	_cursor.refresh()
+	_track_layer()
 	if event is InputEventMouseMotion:
+		_layer_moved += event.relative.length()
 		var now := Time.get_ticks_msec()
 		if now - _last_motion > MOVE_GAP_MS:
 			_drift = 0.0
 		_last_motion = now
-		if not Pad.desk():
+		if not Pad.desk() or not active:
 			_drift += event.relative.length()
 			if _drift <= THRESHOLD:
 				return
 			Pad.set_mode("desk")
+			active = true
+		_cursor.refresh()
 		if not _drag.is_empty():
 			if is_instance_valid(_drag[0]) and _drag[0] == Pad.top_layer():
 				_drag[0].pointer_drag(_drag[1], "move", pos)
@@ -128,7 +184,12 @@ func handle(event: InputEventMouse) -> void:
 			_end_drag()
 		return
 	Pad.set_mode("desk")
-	if Pad.locked():
+	active = true
+	_cursor.refresh()
+	# A drag takes only its own button's release: other buttons (a second left press, right, the wheel) do nothing.
+	if not _drag.is_empty():
+		return
+	if Pad.locked() or _settling():
 		return
 	var layer := Pad.top_layer()
 	if layer == null:
@@ -136,6 +197,7 @@ func handle(event: InputEventMouse) -> void:
 	if b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not _wheel_step(b):
 		return
 	_click(b, layer, _hit(layer))
+	_track_layer()
 	if _drag.is_empty():
 		request_hover()
 
@@ -169,7 +231,7 @@ func _click(b: InputEventMouseButton, layer: Node, hit: Dictionary) -> void:
 ## The inspect hotkey (web "inspect": the card under the mouse): what a right click on the target under the pointer
 ## does, when that target is a card ("inspect": true). False when the pointer is on no card (or in pad mode).
 func inspect_under(layer: Node) -> bool:
-	if not Pad.desk() or layer == null:
+	if not Pad.desk() or not active or layer == null:
 		return false
 	var hit := _hit(layer)
 	if hit.is_empty() or not hit.get("inspect", false):
@@ -211,6 +273,9 @@ func _hover() -> void:
 	_set_hot(hit.rect if hit.get("hot", false) else Rect2())
 	if hit.is_empty():
 		_hover_id = null
+		return
+	# A cancel-first window keeps its safe focus until the pointer really moves after it opened.
+	if _deliberate(layer) and _layer_moved <= THRESHOLD:
 		return
 	if not same(hit.id, _hover_id):
 		_focus(layer, hit.id)

@@ -1,7 +1,7 @@
 class_name PointerCursor
 extends CanvasLayer
 ## The desk mode cursor: a pixel-art arrow from the kit (no system arrow: main.gd hides it), above every layer, drawn
-## only in desk mode and gone again after the first pad input. The gold focus frame stays the selection marker.
+## only in desk mode while the mouse is in use, gone again after the first pad input or key press. The gold focus frame stays the selection marker.
 
 ## The arrow, rows top to bottom: "k" keyline, "w" face, "." empty. Its tip (0, 0) is the hot spot.
 const ARROW := [
@@ -32,7 +32,9 @@ func _init() -> void:
 	_view.visible = false
 
 func refresh() -> void:
-	_view.visible = Pad.desk()
+	# Only while the mouse is the desk input in use: before the first real mouse event and after a key press there is no
+	# cursor.
+	_view.visible = Pad.desk() and Pointer.active
 	_view.queue_redraw()
 
 class _View extends Control:

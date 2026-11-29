@@ -6,7 +6,8 @@ extends Node
 ##   screen.pad_button(name: String)   a b x y lb rb lt rt start select (Enter = a, Escape / Backspace = b)
 ##   screen.pad_release(name: String)  for holds (hold A to reorder, hold LT to peek)
 ## The stick counts as a direction above 0.5 and lets go below 0.3, like Balatro. lock() swallows input for 100 ms
-## after a layer opens or closes, so the press that opened it cannot act inside it.
+## after a layer opens or closes, so the press that opened it cannot act inside it; a lock never shortens a longer one
+## already running (RunRestart's wait), only unlock() ends a lock early.
 ##
 ## Input mode (keyboard and mouse plan): "pad" (controller) or "desk" (mouse and keyboard) follows the device used last:
 ## any joypad button or stick movement selects pad; a mouse movement over 4 stage px, a mouse button, the wheel or a
@@ -36,6 +37,18 @@ var _repeat_at := 0.0
 var _stick := Vector2i.ZERO
 var _locked_until := 0
 var _held := {}
+## Physical keycodes held down (key presses seen and not yet released), for holds that must check their key.
+var _keys_down := {}
+## The key press being handled (a hotkey that holds, RunRestart, reads which key to watch); null outside one.
+var last_key: InputEventKey = null
+## The hotkey action the last key press resolved to in the top layer's scope ("" for none).
+var last_hotkey := ""
+## Joypad axes as last seen ({[device, axis]: value}): only a movement from rest selects pad mode, never a level (a
+## device whose axis rests at +-1 would otherwise take the mode back from the mouse on every event).
+var _axes := {}
+## Mouse movement toward showing the Desktop mode banner (the same accumulated threshold as the mode switch).
+var _banner_drift := 0.0
+var _banner_motion := 0
 
 const BUTTONS := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y",
@@ -89,7 +102,7 @@ func joypad_input() -> void:
 func _joypad_present() -> bool:
 	return assume_joypad or not Input.get_connected_joypads().is_empty()
 
-## The banner goes for the rest of the session (a real mouse click, its own button).
+## The banner goes for the rest of the session (a real mouse click, its own button, Escape, the first arrow or hotkey).
 func dismiss_banner() -> void:
 	_banner_dismissed = true
 	if _banner.showing():
@@ -129,8 +142,13 @@ static func _dialog_of(n: Node) -> Node:
 	return one if one is Node and is_instance_valid(one) else null
 
 func lock(ms: int = 100) -> void:
-	_locked_until = Time.get_ticks_msec() + ms
+	_locked_until = maxi(_locked_until, Time.get_ticks_msec() + ms)
 	# A layer opened or closed: what lies under a resting mouse pointer changed.
+	Pointer.request_hover()
+
+## Ends any lock at once (RunRestart once "restart-run" returned).
+func unlock() -> void:
+	_locked_until = 0
 	Pointer.request_hover()
 
 func locked() -> bool:
@@ -150,6 +168,27 @@ func _input(event: InputEvent) -> void:
 		return
 	handle_real(event)
 
+## The window lost the focus (Alt+Tab): keys and buttons held now never send their release, so nothing stays held (a
+## direction would keep repeating).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		focus_lost()
+
+func focus_lost() -> void:
+	_key_dirs.clear()
+	_keys_dir = Vector2i.ZERO
+	_dpad = Vector2i.ZERO
+	_dir = Vector2i.ZERO
+	_keys_down.clear()
+	for name in _held.keys():
+		if _held[name]:
+			_button(name, false)
+	_held.clear()
+
+## A key is still held down (by physical keycode): seen pressed and not released, and in a real session the OS agrees.
+func key_held(physical: int) -> bool:
+	return _keys_down.has(physical) and (_scripted or Input.is_physical_key_pressed(physical))
+
 ## Real input (probe runs feed test events here; their own real input is ignored).
 func handle_real(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
@@ -164,7 +203,11 @@ func handle_real(event: InputEvent) -> void:
 			_button(BUTTONS[event.button_index], event.pressed)
 	elif event is InputEventJoypadMotion:
 		device = event.device
-		if absf(event.axis_value) > STICK_ON:
+		var axis_id := [event.device, event.axis]
+		var was: float = _axes.get(axis_id, 0.0)
+		_axes[axis_id] = event.axis_value
+		# A rising edge only: crossing 0.5 from below selects pad mode; an axis that stays above it does not again.
+		if absf(was) <= STICK_ON and absf(event.axis_value) > STICK_ON:
 			joypad_input()
 			set_mode("pad")
 		if event.axis == JOY_AXIS_TRIGGER_LEFT or event.axis == JOY_AXIS_TRIGGER_RIGHT:
@@ -180,14 +223,24 @@ func handle_real(event: InputEvent) -> void:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
 			return
 		if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-			# A real click: a real mouse is in hand, the banner goes for the session; a click on its button does nothing else.
-			var on_button := _banner.showing() and _banner.button_rect().has_point(event.position)
+			# A real click: a real mouse is in hand, the banner goes for the session; a click on the banner (its button or
+			# its body) does nothing else.
+			var on_banner := _banner.showing() and _banner.box().has_point(event.position)
 			dismiss_banner()
-			if on_button:
+			if on_banner:
 				set_mode("desk")
 				return
-		elif event is InputEventMouseButton or event.relative.length() > 2.0:
+		elif event is InputEventMouseButton:
 			desktop_input()
+		else:
+			# Motion shows the banner on the same accumulated threshold as the mode switch (Pointer), not on one nudge.
+			var now := Time.get_ticks_msec()
+			if now - _banner_motion > Pointer.MOVE_GAP_MS:
+				_banner_drift = 0.0
+			_banner_motion = now
+			_banner_drift += event.relative.length()
+			if _banner_drift > Pointer.THRESHOLD:
+				desktop_input()
 		Pointer.handle(event)
 	elif event is InputEventKey and event.echo:
 		# Key repeat reaches only a text field (a held Backspace deletes on); every other key repeats through _process.
@@ -195,26 +248,38 @@ func handle_real(event: InputEvent) -> void:
 		if event.pressed and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed) and layer and layer.has_method("text_input"):
 			layer.text_input(event)
 	elif event is InputEventKey:
+		# The banner shows on a key, and goes for the session on the next Escape (swallowed), arrow or hotkey.
+		var was_showing := _banner.showing()
 		desktop_input()
+		if was_showing and event.pressed and event.keycode == KEY_ESCAPE:
+			dismiss_banner()
+			return
 		_key(event)
+		if was_showing and event.pressed and _banner.showing() and (KEY_DIRS.has(event.keycode) or last_hotkey != ""):
+			dismiss_banner()
 
 ## A key: direction keys move (held, with repeat), then the top layer's hotkeys, then Enter / Escape / Backspace.
 func _key(e: InputEventKey) -> void:
 	var d := _dir_of(e)
+	last_hotkey = ""
 	if not e.pressed:
+		_keys_down.erase(e.physical_keycode)
 		if d != Vector2i.ZERO:
 			_key_dirs = _key_dirs.filter(func(x): return x[0] != e.keycode and x[0] != e.physical_keycode)
 			_keys_dir = _key_dirs[-1][1] if not _key_dirs.is_empty() else Vector2i.ZERO
 		if KEY_BUTTONS.has(e.keycode) and _held.get(KEY_BUTTONS[e.keycode], false):
 			_button(KEY_BUTTONS[e.keycode], false)
-		# A hotkey held down (run.restart) learns that it was let go.
+		# A hotkey held down (run.restart) learns that it was let go, whatever modifier is down by then.
 		var top := top_layer()
 		if top and top.has_method("hotkey_release"):
-			var released := Hotkeys.action_for(e, _scope(top))
+			var released := Hotkeys.action_for(e, _scope(top), true)
 			if released != "":
 				top.hotkey_release(released)
 		return
+	_keys_down[e.physical_keycode] = true
 	set_mode("desk")
+	# The keyboard is the desk input now: the mouse pointer goes until the mouse is used again.
+	Pointer.keyboard_used()
 	var layer := top_layer()
 	# A layer waiting for a key to bind (Settings > Hotkeys) takes every key press first: nothing else acts on it.
 	if layer and layer.has_method("key_capture") and layer.key_capture(e):
@@ -236,14 +301,22 @@ func _key(e: InputEventKey) -> void:
 	if not locked():
 		if layer:
 			var act := Hotkeys.action_for(e, _scope(layer))
+			last_hotkey = act
 			if act == "back":
 				_button("b", true)
 				_button("b", false)
 				return
-			if act != "" and layer.has_method("hotkey") and layer.hotkey(act):
+			last_key = e
+			var done: bool = act != "" and layer.has_method("hotkey") and layer.hotkey(act)
+			last_key = null
+			if done:
 				return
 			# web "inspect": the card under the mouse, as a right click on it.
 			if act == "inspect" and Pointer.inspect_under(layer):
+				return
+			# A key bound to an action here does not fall through to WASD when the action refuses now (D in a busy
+			# shop does not move the focus); Enter keeps its fixed A.
+			if act != "" and not KEY_BUTTONS.has(e.keycode):
 				return
 	if d != Vector2i.ZERO:
 		_hold_dir(e.physical_keycode, d)

@@ -39,6 +39,11 @@ func cancel_first() -> void:
 	_swapped = true
 	sel = 1
 
+## Desk mode (Pointer): a cancel-first window takes a deliberate step from the mouse too. A click and the resting
+## pointer act on it only after the pointer really moved since it opened.
+func pointer_deliberate() -> bool:
+	return _swapped
+
 ## The primary (confirming) button: the screen styles it (tint, price icon) like the web's primary button.
 func primary() -> GameButton:
 	return buttons[0]

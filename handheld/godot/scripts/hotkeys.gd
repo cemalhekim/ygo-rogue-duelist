@@ -236,9 +236,10 @@ static func label_for(id: String) -> String:
 	var labels: Array = keys_for(id).filter(func(k): return k != "").map(func(k): return key_label(k))
 	return " / ".join(labels) if not labels.is_empty() else "—"
 
-## The action a key press stands for in `scope` ("" for none; never with Ctrl / Alt / Meta held).
-static func action_for(e: InputEventKey, scope: String) -> String:
-	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
+## The action a key press stands for in `scope` ("" for none; never with Ctrl / Alt / Meta held, unless
+## `any_modifier`: a key's release resolves whatever modifier is down by then, so a held hotkey always learns it was let go).
+static func action_for(e: InputEventKey, scope: String, any_modifier: bool = false) -> String:
+	if not any_modifier and (e.ctrl_pressed or e.alt_pressed or e.meta_pressed):
 		return ""
 	var key := event_key(e)
 	if key == "":

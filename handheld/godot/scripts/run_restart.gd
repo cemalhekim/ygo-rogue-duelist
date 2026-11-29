@@ -20,6 +20,9 @@ const LOCK_MS := 25000
 var holding := false
 var busy := false
 var _t := 0.0
+## The physical key that started the hold (Pad.last_key): the hold ends as soon as it is no longer down, even if its
+## release never reached the screen. 0 = not known (the hold then ends only by release()).
+var _code := 0
 
 func _init() -> void:
 	size = Vector2(1920, 1080)
@@ -45,6 +48,7 @@ func press() -> void:
 		return
 	holding = true
 	_t = 0.0
+	_code = Pad.last_key.physical_keycode if Pad.last_key != null else 0
 	queue_redraw()
 
 func release() -> void:
@@ -57,15 +61,16 @@ func _notification(what: int) -> void:
 		release()
 	# Freed while waiting (the game quit, the screen swapped): the lock is not left behind.
 	elif what == NOTIFICATION_PREDELETE and busy:
-		Pad.lock(0)
+		Pad.unlock()
 
 func _process(dt: float) -> void:
 	if not holding:
 		return
-	# A pad input, a window opening over the screen (its key release would not reach the screen), or the screen
-	# committing to something (a duel starting: its cut-in, a command in flight) cancels.
+	# A pad input, a window opening over the screen (its key release would not reach the screen), the key no longer
+	# held, or the screen committing to something (a duel starting: its cut-in, a command in flight) cancels.
 	var host := get_parent()
-	if not Pad.desk() or Pad.top_layer() != host or host.get("busy") == true or host.get("reel") != null:
+	if not Pad.desk() or Pad.top_layer() != host or host.get("busy") == true or host.get("reel") != null \
+			or (_code != 0 and not Pad.key_held(_code)):
 		release()
 		return
 	_t += dt
@@ -85,7 +90,7 @@ func _restart() -> void:
 	queue_redraw()
 	await Game.command("restart-run", null, true)
 	busy = false
-	Pad.lock(0)
+	Pad.unlock()
 	queue_redraw()
 	if not Game.last_ok:
 		Game.notice.emit(Game.last_error if Game.last_error != "" else "The run could not be restarted.")
