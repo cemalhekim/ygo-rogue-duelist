@@ -173,7 +173,7 @@ func _draw_card_frame() -> void:
 	if wheel:
 		wheel.draw(card, card.size.x / 2.0, 24.0, phase in ["result", "over"])
 		if phase == "start":
-			UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 58, card.size.x - 40, 48), "Click to start the wheel spin" if Pad.desk() else "Press A to start the wheel spin", 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
+			UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 58, card.size.x - 40, 48), Wording.fill("{press a} to start the wheel spin"), 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		return
 	var f := UIKit.font("display")
 	for i in results.size():
@@ -191,7 +191,7 @@ func _draw_card_frame() -> void:
 			var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 			card.draw_string(f, Vector2(c.x - w / 2.0, c.y + SIZE / 2.0 + 58.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.NAME)
 	if phase == "start":
-		var text := ("Click to start the %s" if Pad.desk() else "Press A to start the %s") % ("coin toss" if coin else "dice roll")
+		var text := Wording.fill("{press a} to start the %s") % ("coin toss" if coin else "dice roll")
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(20, card.size.y - 72, card.size.x - 40, 60), text, 28, UIKit.NAME, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 
 ## A coin turning about its vertical axis: squeezed by cos(angle), the face you see swaps when it passes edge-on.

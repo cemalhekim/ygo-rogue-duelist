@@ -24,7 +24,7 @@ static func legend(m: RouteMap) -> Array:
 	if m.chrome.edit_deck:
 		list.append(["select", "Edit deck", "hk:shop.deck"])
 	list.append(["", "Settings", "hk:settings"])
-	list += RunRestart.legend_entry()
+	list += RunRestart.legend_entry(not (m._dealing() or m.busy))
 	list.append(["b", m.back_label])
 	return list
 

@@ -9,15 +9,16 @@ class_name ProbeInput
 ##   drag:x1,y1>x2,y2     press at the first point, eight motion steps over 0.16 s, release at the second
 ##   wheel:up|down[,f]    one wheel event at the pointer: a notch (factor 1), or factor f (a trackpad step, 0.25)
 ##   key:<name>           a key press and release by its web key name: p, q, Escape, Enter, Backspace, Space, ArrowLeft,
-##                        F2, 1, … (key:ctrl+p holds Ctrl)
+##                        F2, 1, … (key:ctrl+p holds Ctrl, key:alt+Enter holds Alt)
 ##   keydown:<name> / keyup:<name>   presses / lets go of a key without the other half (hold R to restart a run)
 ##   keyecho:<name>       one key repeat (echo) of a held key, as the OS sends while it is held
 ##   type:<text>          types the text key by key (press and release, with its character; "_" types a space)
 ##   mode:pad|desk        sets the input mode at once
+##   wording:check        prints every control-naming text (Wording templates) in pad and in desk mode
 ##   hotkeys:check        prints the keymap's self-test (default conflicts, a swap, an override round trip; the table is
 ##                        hotkeys.js without title.prev / title.next / card.prev / card.next / duel.log)
 
-const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "keydown:", "keyup:", "keyecho:", "type:", "mode:", "hotkeys:"]
+const STEPS := ["mouse:", "click:", "rclick:", "mousedown:", "mouseup:", "drag:", "wheel:", "key:", "keydown:", "keyup:", "keyecho:", "type:", "mode:", "hotkeys:", "wording:"]
 const KEYS := {
 	"Escape": KEY_ESCAPE, "Enter": KEY_ENTER, "Backspace": KEY_BACKSPACE, "Space": KEY_SPACE, "Tab": KEY_TAB,
 	"Delete": KEY_DELETE, "ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowUp": KEY_UP, "ArrowDown": KEY_DOWN,
@@ -78,6 +79,8 @@ static func run(step: String, tree: SceneTree) -> void:
 		Pad.set_mode(arg)
 	elif step == "hotkeys:check":
 		_check()
+	elif step == "wording:check":
+		_wording()
 
 ## "x,y" on the stage, or "id=<target id>": the centre of that pointer target of the top layer (where it lies now).
 static func _point(text: String) -> Vector2:
@@ -115,6 +118,9 @@ static func _key(name: String, down: bool, echo: bool = false) -> void:
 	if name.begins_with("ctrl+"):
 		e.ctrl_pressed = true
 		name = name.substr(5)
+	if name.begins_with("alt+"):
+		e.alt_pressed = true
+		name = name.substr(4)
 	var code: Key = KEYS.get(name, KEY_NONE)
 	if code == KEY_NONE and name.length() == 1:
 		code = OS.find_keycode_from_string(name.to_upper())
@@ -141,3 +147,18 @@ static func _check() -> void:
 	print("probe: hotkeys bind back slot 0 -> error '%s'; bind settings=Tab -> error '%s'" % [Hotkeys.bind(map, "back", 0, "x").error, Hotkeys.bind(map, "settings", 0, "Tab").error])
 	print("probe: hotkeys overrides after the swap %s" % JSON.stringify(Hotkeys.overrides(r.map)))
 	print("probe: hotkeys resolve of a bad save %s" % [Hotkeys.resolve({"back": ["x", "Escape"], "settings": ["Tab", "p"]})["back"] + Hotkeys.resolve({"settings": ["Tab", "p"]})["settings"]])
+
+## Every text that names a control, worded in pad and in desk mode (the mode is put back afterwards).
+static func _wording() -> void:
+	var was: String = Pad.mode
+	var texts := [ShopTour.STEPS[0][2], ShopTour.STEPS[3][2], ShopTour.STEPS[7][2], EngineStoppedNotice.TEXT, "{name b} quits.",
+		"{press_on a} a card in your collection to add it.", "{press x} to inspect a card", "{press_on a} the cards to change your deck.",
+		"{press a} to start the wheel spin", "{press a} to start the coin toss",
+		"Top card first. Pick a card up with {name a}, move it with {name dpad}, then {press start}.",
+		"Top card first. Click to pick up and put down, then {press start=hk:duel.next-phase}.", SettingsHotkeys.INTRO]
+	for m in ["pad", "desk"]:
+		Pad.mode = m
+		for t in texts:
+			print("probe: wording %s: %s" % [m, Wording.fill(t)])
+		print("probe: wording %s: pages: %s; restart key: %s" % [m, Wording.pages(), Wording.desk_name("hk:run.restart")])
+	Pad.mode = was

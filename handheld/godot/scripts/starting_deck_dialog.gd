@@ -24,7 +24,7 @@ func draw_card(_time: float) -> void:
 	var tw := nf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns).x
 	card.draw_string(nf, Vector2((w - tw) / 2.0, 560), title, HORIZONTAL_ALIGNMENT_LEFT, -1, ns, UIKit.NAME)
 	# Controller wording for the web's "Tap the cards to change your deck." (the deck editor adds and removes with A).
-	# Desk mode names the mouse instead (web: "Tap the cards to change your deck.").
-	var how := "Click the cards to change your deck." if Pad.desk() else "Press A on the cards to change your deck."
+	# Desk mode names the mouse instead (Wording).
+	var how := Wording.fill("{press_on a} the cards to change your deck.")
 	var line := "%d cards. %s" % [deck.get("cards", []).size(), how]
 	UIKit.draw_block(card, UIKit.font("text"), Rect2(40, 584, w - 80, 90), line, 28, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

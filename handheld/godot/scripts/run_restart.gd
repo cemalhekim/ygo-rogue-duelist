@@ -35,9 +35,10 @@ static func allowed() -> bool:
 		and not str(r.get("stage", "")) in ["gameover", "complete"] and not r.get("secret_challenge") \
 		and r.get("history_mode") != "tag"
 
-## The desk-only legend entry (empty when the run cannot be restarted).
-static func legend_entry() -> Array:
-	return [["", "Hold: restart run", "hk:run.restart"]] if allowed() else []
+## The desk-only legend entry: empty when the run cannot be restarted, or when the host refuses the press now (`ok`
+## false: the route map while a duel is committed or the opponents deal in, the duel while it is not live).
+static func legend_entry(ok: bool = true) -> Array:
+	return [["", "Hold: restart run", "hk:run.restart"]] if ok and allowed() else []
 
 func press() -> void:
 	if holding or busy or not Pad.desk() or not allowed():
@@ -102,6 +103,5 @@ func _draw() -> void:
 	draw_string(d, Vector2(PANEL.get_center().x - hw / 2.0, PANEL.position.y + 48), head, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.D_S, UIKit.TEXT)
 	var bar := Rect2(PANEL.position.x + 40, PANEL.position.y + 66, PANEL.size.x - 80, 18)
 	PixelDraw.bar(self, bar, 1.0 if busy else clampf(_t / HOLD, 0.0, 1.0), UIKit.PRIMARY)
-	var key := Hotkeys.key_label(Hotkeys.first_key("run.restart"))
-	var line := "Same duelist, variant and level" if busy else "Hold %s for 3 seconds · let go to cancel" % key
+	var line := "Same duelist, variant and level" if busy else "Hold %s for 3 seconds · let go to cancel" % Wording.desk_name("hk:run.restart")
 	UIKit.draw_block(self, UIKit.font("text"), Rect2(PANEL.position.x + 30, PANEL.position.y + 92, PANEL.size.x - 60, 32), line, UIKit.T_S, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

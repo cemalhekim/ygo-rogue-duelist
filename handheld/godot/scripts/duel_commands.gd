@@ -245,7 +245,7 @@ func legend() -> Array:
 		list.append(["lt", "Peek", ""])
 		list.append(["start", "Options", "hk:duel.options"])
 		list.append(["select", "Chain", "hk:duel.chain"])
-		list += RunRestart.legend_entry()
+		list += RunRestart.legend_entry(s._live())
 	elif saving:
 		list = []
 	elif s.flow.stalled:

@@ -5,7 +5,7 @@ class_name SearchPickerDesk
 
 ## The search field typed into from the keyboard (DuelKeyboard's own field, its border lit), and how to use it.
 static func draw_field(p: SearchPicker, t: float) -> void:
-	p.keyboard.draw_field(p.card, t, p.placeholder, Color(UIKit.NAME, 0.6))
+	p.keyboard.draw_field(p.card, t, p.placeholder, Color(UIKit.NAME, 0.6), true)
 	var field := p.keyboard.field_rect()
 	var hint := "Type to search · Backspace deletes · Click a result to mark it, then click the button below."
 	UIKit.draw_block(p.card, UIKit.font("text"), Rect2(field.position.x, field.end.y + 20, field.size.x, 90), hint, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)

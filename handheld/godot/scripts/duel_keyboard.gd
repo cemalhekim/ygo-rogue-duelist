@@ -83,13 +83,18 @@ func field_rect() -> Rect2:
 
 ## The text field: the text with a blinking caret, or the placeholder; `edge` is its border (desk mode: the field the
 ## physical keyboard types into).
-func draw_field(ci: CanvasItem, t: float, placeholder: String, edge: Color = Color(1, 1, 1, 0.2)) -> void:
+## `typed`: the field is typed into from a real keyboard (desk mode): the caret also blinks while it is empty, before
+## the placeholder. The pad's on-screen keyboard keeps its empty field without a caret.
+func draw_field(ci: CanvasItem, t: float, placeholder: String, edge: Color = Color(1, 1, 1, 0.2), typed: bool = false) -> void:
 	var tf := UIKit.font("text")
 	var field := field_rect()
 	ci.draw_style_box(UIKit.box(Color("071a22"), 10, edge), field)
-	var shown := text + ("▏" if fmod(t, 1.0) < 0.6 else "")
+	var caret := "▏" if fmod(t, 1.0) < 0.6 else ""
+	var shown := text + caret
 	if text == "":
 		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
+		if typed:
+			ci.draw_string(tf, field.position + Vector2(12, 46), caret, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
 	else:
 		var fs := UIKit.fit_line(tf, shown, field.size.x - 40, 32, 18)
 		ci.draw_string(tf, field.position + Vector2(20, 46), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)

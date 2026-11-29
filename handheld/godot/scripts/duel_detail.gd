@@ -223,7 +223,7 @@ func _draw_hint(box: Rect2) -> void:
 	if not truncated:
 		return
 	var hint_y := box.end.y - 34.0
-	UIKit.draw_prompt(self, "x", Rect2(box.position.x, hint_y, 30, 30))
+	UIKit.draw_binding(self, "x", "mouse:right", Rect2(box.position.x, hint_y, 30, 30))
 	draw_string(UIKit.font("text"), Vector2(box.position.x + 40, hint_y + 23), "Full card", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.NAME)
 
 func _info_art_rect() -> Rect2:

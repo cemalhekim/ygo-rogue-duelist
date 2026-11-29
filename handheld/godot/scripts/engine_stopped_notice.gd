@@ -4,7 +4,8 @@ extends CanvasLayer
 ## a persistent notice above every screen that takes the controller. A restarts the game (a fresh game process, which
 ## starts a new engine and opens the title), B quits. Nothing else reacts while it shows.
 
-const TEXT := "The game engine stopped. Press A to restart the game."
+## Worded for the input mode (Wording): desk mode names Enter and the Back key (the notice takes no clicks).
+const TEXT := "The game engine stopped. {press a=key:Enter} to restart the game."
 const BOX := Rect2(460, 330, 1000, 300)
 
 signal chosen(button: String)
@@ -25,7 +26,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	_shown.target = 1.0
-	_legend.set_entries([["a", "Restart"], ["b", "Quit"]])
+	# Desk mode: Enter restarts (the notice takes no clicks, so no mouse glyph), as its text says.
+	_legend.set_entries([["a", "Restart", "key:Enter"], ["b", "Quit"]])
 
 func pad_button(name: String) -> void:
 	if name == "a" or name == "b":
@@ -53,6 +55,6 @@ class _View extends Control:
 		draw_style_box(UIKit.box(UIKit.PANEL_HI, 20, Color("ff6b5a")), rect)
 		var f := UIKit.font("display")
 		var body := UIKit.font("text")
-		UIKit.draw_block(self, f, Rect2(rect.position + Vector2(40, 34), Vector2(rect.size.x - 80, 120)), TEXT, 46, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
-		var sub := "B quits." + ("  (" + notice.detail + ")" if notice.detail != "" else "")
+		UIKit.draw_block(self, f, Rect2(rect.position + Vector2(40, 34), Vector2(rect.size.x - 80, 120)), Wording.fill(TEXT), 46, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
+		var sub := Wording.fill("{name b} quits.") + ("  (" + notice.detail + ")" if notice.detail != "" else "")
 		UIKit.draw_block(self, body, Rect2(rect.position + Vector2(40, 170), Vector2(rect.size.x - 80, 96)), sub, 28, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)

@@ -25,7 +25,8 @@ static func targets(s: ShopScreen) -> Array:
 			list.append({"id": str(f.kind), "rect": f.rect})
 	var rb: GameButton = s.buttons.reroll
 	list.append({"id": "reroll", "rect": Rect2(rb.position, rb.size), "hot": true})
-	list.append({"id": "buy", "rect": s.counter.buy_rect, "hot": true})
+	# The hover look only on a BUY that can act (an empty basket greys it out).
+	list.append({"id": "buy", "rect": s.counter.buy_rect, "hot": s.counter.buy_on})
 	if s.counter.edit_on:
 		list.append({"id": "edit", "rect": s.counter.edit_rect, "hot": true})
 	list.append({"id": "next", "rect": s.counter.next_rect, "hot": true})

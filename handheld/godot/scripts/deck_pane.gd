@@ -15,8 +15,6 @@ var rows := 4
 var tile_w := 104.0
 ## The text shown when the pane has no card (web splitDeckMarkup's empty line).
 var empty_text := ""
-## The same in desk mode ("" keeps empty_text).
-var desk_empty_text := ""
 var items: Array = []
 ## Stack Duplicate Cards: copies per shown representative (pool index → n); empty when stacks are off.
 var copies := {}
@@ -203,7 +201,7 @@ func _draw() -> void:
 				elif focus >= 0:
 					UIKit.draw_prompt(self, ["lt", "rt"][k], pager[k])
 		draw_string(d, Vector2(x, 37), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-	var empty := desk_empty_text if Pad.desk() and desk_empty_text != "" else empty_text
+	var empty := Wording.fill(empty_text)
 	if items.is_empty() and empty != "":
 		UIKit.draw_block(self, UIKit.font("text"), Rect2(PAD + 20, HEAD + 40, size.x - PAD * 2 - 40, 120), empty, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 

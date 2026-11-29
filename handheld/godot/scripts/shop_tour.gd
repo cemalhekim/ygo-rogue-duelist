@@ -6,14 +6,14 @@ extends Modal
 ## closes. Desk mode: a click anywhere is A (the whole stage is the target), Escape closes.
 
 const STEPS := [
-	["stock", "Welcome to the shop", "These cards are for sale. Press A on a card to tick it. Press X to read it."],
+	["stock", "Welcome to the shop", "These cards are for sale. {press_on a} a card to tick it. {press x} to read it."],
 	["buy", "Buy", "BUY buys everything you ticked at once. The price is shown under it."],
 	["packs", "Booster packs and decks", "Booster packs open into random cards for your collection. Decks add all of their cards."],
-	["relics", "Relics", "Relics help you for the rest of the run. Press A on one to tick it. Press X to read it."],
+	["relics", "Relics", "Relics help you for the rest of the run. {press_on a} one to tick it. {press x} to read it."],
 	["ledger", "Your relics", "This button lists the relics you own. You can sell them there."],
 	["reroll", "Reroll", "REROLL replaces everything on sale with new stock, for the coins shown on it."],
 	["edit", "Edit deck", "Change your deck between duels. Card stats there include your relics, and before a boss duel also the boss's known curses."],
-	["strip", "Your run", "This track shows your duels: bosses are diamonds and the next duel is ringed in teal. Press A on it to see the next boss and its curses."],
+	["strip", "Your run", "This track shows your duels: bosses are diamonds and the next duel is ringed in teal. {press_on a} it to see the next boss and its curses."],
 	["next", "Next duel", "When you are done, choose your next opponent here."],
 ]
 const GLOW := UIKit.LIT
@@ -164,19 +164,9 @@ func pad_button(name: String) -> void:
 		return
 	super(name)
 
-## Desk mode wording of the steps that name a pad button.
-const DESK := {
-	"Press A on a card to tick it. Press X to read it.": "Click a card to tick it. Right click it to read it.",
-	"Press A on one to tick it. Press X to read it.": "Click one to tick it. Right click it to read it.",
-	"Press A on it to see the next boss and its curses.": "Click it to see the next boss and its curses.",
-}
-
-## A step's text in the input mode in use.
+## A step's text in the input mode in use (its controls are worded by Wording).
 static func text_for(text: String) -> String:
-	if Pad.desk():
-		for k in DESK:
-			text = text.replace(k, DESK[k])
-	return text
+	return Wording.fill(text)
 
 func pointer_targets() -> Array:
 	return [] if is_closing() else [{"id": "next", "rect": Rect2(0, 0, 1920, 1080)}]

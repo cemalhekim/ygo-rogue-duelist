@@ -169,7 +169,7 @@ func _edited() -> void:
 func draw_card(_time: float) -> void:
 	if Pad.desk():
 		# Desk mode: the field the physical keyboard types into, no on-screen keys (web: the search input).
-		kb.draw_field(card, _t, "Search card name", Color(UIKit.NAME, 0.6))
+		kb.draw_field(card, _t, "Search card name", Color(UIKit.NAME, 0.6), true)
 		var field := kb.field_rect()
 		UIKit.draw_block(card, UIKit.font("text"), Rect2(field.position.x, field.end.y + 20, field.size.x, 120), "Type a card name · Backspace deletes · Click a name, or pick it with the arrow keys and Enter, to declare it.", 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	else:
