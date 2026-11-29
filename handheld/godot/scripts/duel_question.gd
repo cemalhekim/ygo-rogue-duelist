@@ -56,12 +56,13 @@ func _init(owner: DuelScreen, prompt: Dictionary, prompt_info: Dictionary) -> vo
 		for i in rows.size():
 			if _is_decline(rows[i]):
 				sel = i
-	# Desk mode: a number key in the response window before it named the card (DuelChain.pick_nth).
-	if t == DuelActions.M_CHAIN and owner.chain.pick_nth > 0:
-		var cards: Array = range(rows.size()).filter(func(i): return not _is_decline(rows[i]))
-		if owner.chain.pick_nth <= cards.size():
-			sel = cards[owner.chain.pick_nth - 1]
-		owner.chain.pick_nth = 0
+	# Desk mode: a number key in the response window before it named the card (DuelChain.pick), for this prompt only.
+	if t == DuelActions.M_CHAIN and not owner.chain.pick.is_empty():
+		if int(owner.chain.pick.serial) == owner.session.serial:
+			for i in rows.size():
+				if rows[i].response.get("index") != null and int(rows[i].response.index) == int(owner.chain.pick.index):
+					sel = i
+		owner.chain.pick = {}
 	_moved()
 
 ## web promptMarkup's names (reaction heading for chain windows).

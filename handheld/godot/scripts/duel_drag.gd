@@ -240,8 +240,13 @@ func _drop_hand() -> void:
 		_drop = {}
 		_release_card()
 		return
-	# Beside the mat's zone columns only (3-7), so the menu covers no pile name.
-	menu.card.position.x = clampf(menu.card.position.x, DuelBoard.cell(3, 1).position.x, DuelBoard.cell(7, 1).end.x - menu.card.size.x)
+	# Beside the zone the card waits on, at its height (right of it, else left), inside the mat's zone columns 3-7 and
+	# below the phase row: the menu covers no pile name and no phase pill.
+	var w: float = menu.card.size.x
+	var x := at.end.x + 12.0
+	if x + w > DuelBoard.cell(7, 4).end.x + 10.0:
+		x = at.position.x - 12.0 - w
+	menu.card.position = Vector2(clampf(x, DuelBoard.cell(3, 4).position.x - 10.0, DuelBoard.cell(7, 4).end.x + 10.0 - w), clampf(at.position.y, DuelBoard.cell(1, 4).position.y, 1000.0 - menu.card.size.y))
 	menu.chosen.connect(func(_i): keep_alive())
 	# The menu closed without a choice (B, a click elsewhere): the card goes back to the hand.
 	menu.closed.connect(func():

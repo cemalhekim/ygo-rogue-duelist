@@ -100,7 +100,11 @@ static func hotkey(s: DuelScreen, action: String) -> bool:
 	# web choiceButtons in a response window: the n-th card that can respond. It responds (A's path) and the chain
 	# window that follows starts on that card's choice.
 	if action.begins_with("choice-") and s.chain.window:
-		s.chain.pick_nth = int(action.substr(7))
+		var cards := reacting(s)
+		var n := int(action.substr(7))
+		if n < 1 or n > cards.size():
+			return false
+		s.chain.pick = {"index": cards[n - 1], "serial": s.session.serial}
 		s.pad_button("a")
 		return true
 	match action:
@@ -150,3 +154,39 @@ static func hotkey(s: DuelScreen, action: String) -> bool:
 static func hotkey_release(s: DuelScreen, action: String) -> void:
 	if action == "run.restart":
 		s.restart.release()
+
+## The cards that can respond in the open response window, as the web numbers them (duel-keys.js choiceButtons: its
+## .reaction-available anchors in document order: the mat row by row, left to right, then your hand left to right; one
+## per card even when it offers several effects). Each is the select index of its first effect.
+static func reacting(s: DuelScreen) -> Array:
+	var seen := {}
+	var list: Array = []
+	var selects: Array = s.chain.window_prompt.get("selects", [])
+	for i in selects.size():
+		var c: Dictionary = selects[i]
+		var p := int(c.get("controller", 0))
+		var loc := int(c.get("location", 0))
+		var seq := int(c.get("sequence", -1))
+		var r := Rect2()
+		var order := 0.0
+		if loc == DuelSession.HAND:
+			if p != 0:
+				continue
+			r = s.hand.own_rect(seq)
+			order = 1e7 + s.hand.display().find(seq)
+		elif loc in [DuelSession.MZONE, DuelSession.SZONE]:
+			r = DuelBoard.zone_rect(p, loc, seq)
+		else:
+			var pile: String = {DuelSession.GRAVE: "grave", DuelSession.REMOVED: "banished", DuelSession.DECK: "deck", DuelSession.EXTRA: "extra"}.get(loc, "")
+			r = DuelBoard.pile_rect(p, pile) if pile != "" else Rect2()
+		if r.size == Vector2.ZERO:
+			continue
+		if loc != DuelSession.HAND:
+			order = r.position.y * 10000.0 + r.position.x
+		var key := "%d:%d:%d" % [p, loc, seq if loc in [DuelSession.HAND, DuelSession.MZONE, DuelSession.SZONE] else -1]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		list.append([order, i])
+	list.sort_custom(func(a, b): return a[0] < b[0])
+	return list.map(func(e): return e[1])

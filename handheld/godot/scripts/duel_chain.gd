@@ -36,9 +36,12 @@ var _lead_a := -1
 const WINDOW_FLOOR := 1.0
 var _t := 0.0
 
-## Desk mode: a number key pressed in a response window (choice-n): the chain window that follows starts on the n-th
-## card's choice (DuelQuestion); 0 for none.
-var pick_nth := 0
+## Desk mode: a number key pressed in a response window (choice-n) names a card: {index: the select index of the chain
+## prompt, serial: that prompt}; the chain window that follows for the same prompt starts on its choice (DuelQuestion).
+## Cleared when a window opens, and when it closes other than by "respond".
+var pick := {}
+## The chain prompt of the response window that is open ({} when none).
+var window_prompt := {}
 
 func _init(owner: DuelScreen) -> void:
 	screen = owner
@@ -103,6 +106,8 @@ func response_window(seconds: float, m: Dictionary) -> String:
 		print("duel: response window respond (A pressed during the cues before it)")
 		return "respond"
 	window = true
+	window_prompt = m
+	pick = {}
 	_window_choice = ""
 	_glow(m, true)
 	screen._update_legend()
@@ -113,6 +118,9 @@ func response_window(seconds: float, m: Dictionary) -> String:
 		_glow(m, true)
 	var out := _window_choice if _window_choice != "" else ("respond" if held("a") else "timeout")
 	window = false
+	window_prompt = {}
+	if out != "respond":
+		pick = {}
 	_glow(m, false)
 	screen._update_legend()
 	print("duel: response window ", out)
