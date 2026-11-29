@@ -155,6 +155,13 @@ static func draw_pager(ci: CanvasItem, dir: int, rect: Rect2) -> void:
 	PixelDraw.panel(ci, r, PANEL_HI, KEYLINE, 1, PX, SHADOW)
 	PixelGlyphs.icon(ci, "play_left" if dir < 0 else "play_right", r.get_center(), TEXT)
 
+## Desk mode's hover look (never gold: the focus frame is the only selection marker): a light veil and a teal keyline
+## (CURRENT_EDGE, as a selected tab) around `rect`. Pointer draws it on a hovered target marked "hot".
+static func draw_hot(ci: CanvasItem, rect: Rect2) -> void:
+	var r := PixelDraw.snap_rect(rect)
+	ci.draw_rect(r, Color(1, 1, 1, 0.08))
+	PixelDraw.ring(ci, r.grow(PX), PX, 2, CURRENT_EDGE)
+
 ## A panel style: a pixel box (stepped corners, 1-block border, hard shadow), see PixelBox.
 static var _boxes := {}
 ## UIKit.panel's box from a cache, for drawing it as is (never change the returned box): no allocation per frame.

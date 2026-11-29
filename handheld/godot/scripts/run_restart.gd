@@ -8,12 +8,14 @@ extends Control
 ## A screen of the web's scopes (draft, routes, duel) adds one, calls press() from hotkey("run.restart") and release()
 ## from hotkey_release("run.restart"), shows legend_entry() while allowed(), and listens to `restarted` (main routes
 ## the fresh run as after "new"). While "restart-run" is awaited (`busy`) Pad stays locked, so the host screen takes
-## no other input.
+## no other input. Holding is cancelled once the host commits to something (its `busy`, a `reel` playing).
 
 signal restarted
 
 const HOLD := 3.0
 const PANEL := Rect2(660, 838, 600, 132)
+## The input lock while "restart-run" is awaited: the request watchdog's reply limit (Backend.REPLY_S) and a margin.
+const LOCK_MS := 25000
 
 var holding := false
 var busy := false
@@ -52,17 +54,17 @@ func release() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		release()
+	# Freed while waiting (the game quit, the screen swapped): the lock is not left behind.
+	elif what == NOTIFICATION_PREDELETE and busy:
+		Pad.lock(0)
 
 func _process(dt: float) -> void:
-	# While the backend restarts the run, the host screen takes no input (pad, keys, mouse): Pad stays locked until the
-	# reply, so nothing acts on the run being replaced.
-	if busy:
-		Pad.lock(100)
-		return
 	if not holding:
 		return
-	# A pad input, or a window opening over the screen (its key release would not reach the screen), cancels.
-	if not Pad.desk() or Pad.top_layer() != get_parent():
+	# A pad input, a window opening over the screen (its key release would not reach the screen), or the screen
+	# committing to something (a duel starting: its cut-in, a command in flight) cancels.
+	var host := get_parent()
+	if not Pad.desk() or Pad.top_layer() != host or host.get("busy") == true or host.get("reel") != null:
 		release()
 		return
 	_t += dt
@@ -75,11 +77,14 @@ func _restart() -> void:
 	if not allowed():
 		queue_redraw()
 		return
+	# While the backend restarts the run the host screen takes no input (pad, keys, mouse): one lock for the wait (as
+	# long as the request watchdog lets a reply take), released when the command returns, success or failure.
 	busy = true
-	Pad.lock(100)
+	Pad.lock(LOCK_MS)
 	queue_redraw()
 	await Game.command("restart-run", null, true)
 	busy = false
+	Pad.lock(0)
 	queue_redraw()
 	if not Game.last_ok:
 		Game.notice.emit(Game.last_error if Game.last_error != "" else "The run could not be restarted.")

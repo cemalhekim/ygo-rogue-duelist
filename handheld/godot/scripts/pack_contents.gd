@@ -173,7 +173,7 @@ func pointer_targets() -> Array:
 	if busy or is_closing():
 		return out
 	for k in _clicks:
-		out.append({"id": k, "rect": to_stage(_clicks[k])})
+		out.append({"id": k, "rect": to_stage(_clicks[k]), "hot": true})
 	return out
 
 func pointer_click(id: Variant, button: MouseButton) -> bool:

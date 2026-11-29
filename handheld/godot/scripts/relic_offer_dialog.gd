@@ -106,7 +106,7 @@ func pointer_targets() -> Array:
 	for i in options.size():
 		out.append({"id": i, "rect": to_stage(_box(i))})
 	if rerolls > 0:
-		out.append({"id": "reroll", "rect": to_stage(_reroll_rect())})
+		out.append({"id": "reroll", "rect": to_stage(_reroll_rect()), "hot": true})
 	return out
 
 func pointer_focus(id: Variant) -> void:

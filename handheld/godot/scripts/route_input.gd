@@ -54,9 +54,9 @@ static func targets(m: RouteMap) -> Array:
 		return []
 	var list: Array = []
 	if m.strip.preview:
-		list.append({"id": "strip", "rect": Rect2(m.strip.position, m.strip.size)})
+		list.append({"id": "strip", "rect": Rect2(m.strip.position, m.strip.size), "hot": true})
 	if m.chrome.edit_rect.size.x > 0.0:
-		list.append({"id": "edit", "rect": m.chrome.edit_rect})
+		list.append({"id": "edit", "rect": m.chrome.edit_rect, "hot": true})
 	for it in m._items():
 		list.append({"id": "%d:%s" % [it.card, it.key], "rect": it.rect})
 	return list
@@ -82,14 +82,12 @@ static func click(m: RouteMap, id: Variant, button: MouseButton) -> bool:
 
 ## Hotkeys of the web's "routes" scope, onto the pad paths.
 static func hotkey(m: RouteMap, action: String) -> bool:
-	if not m.modals.is_empty():
-		return false
-	if action == "run.restart":
-		m.restart.press()
-		return true
-	if m.reel or m.busy or m._dealing():
+	# Not once a duel is committed (its cut-in plays, the backend starts it) or while the opponents deal in.
+	if not m.modals.is_empty() or m.reel or m.busy or m._dealing():
 		return false
 	match action:
+		"run.restart":
+			m.restart.press()
 		"shop.deck":
 			if not m.chrome.edit_deck:
 				return false

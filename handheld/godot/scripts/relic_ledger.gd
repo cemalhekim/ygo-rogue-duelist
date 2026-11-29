@@ -6,8 +6,10 @@ extends Modal
 ## curses follow the relics. In the shop a relic that is not a shadow relic can be sold for half its price (web
 ## "Sell · N coins", Y here); a sale refreshes the window and toasts on the shop. Icons that do not fit a page are paged
 ## with LT/RT. D-pad moves, B closes.
-## Desk mode: hover focuses a relic, the wheel and the page arrows turn the pages; the sale (Y) is a "Sell · N coins"
-## button under the detail panel (web relicLedger's sell button), clicked.
+## Desk mode: a click picks a relic (web relic-inspect.js: the detail and the sale follow the click), hover only shows the
+## shared hover look and never changes the pick, so the "Sell · N coins" button under the detail panel (Y; web
+## relicLedger's sell button) always sells the relic picked; the arrow keys pick as the D-pad does; the wheel and the
+## page arrows turn the pages.
 
 signal sold(text: String)
 
@@ -223,20 +225,26 @@ func pointer_targets() -> Array:
 		return []
 	var out: Array = []
 	for i in range(page * COLS * ROWS, mini(entries.size(), (page + 1) * COLS * ROWS)):
-		out.append({"id": i, "rect": to_stage(_icon_rect(i))})
+		out.append({"id": i, "rect": to_stage(_icon_rect(i)), "hot": i != sel})
 	if _sell_rect().size.x > 0.0:
-		out.append({"id": "sell", "rect": to_stage(_sell_rect())})
+		out.append({"id": "sell", "rect": to_stage(_sell_rect()), "hot": true})
 	return out + pager_targets()
 
-func pointer_focus(id: Variant) -> void:
-	if id is int and id != sel:
-		sel = id
-		last_pick = str(entries[sel].key)
-		Sfx.play("tick")
-		_update_legend()
+## Hover never picks (the sale must name the relic clicked, not the last one crossed on the way to the button).
+func pointer_focus(_id: Variant) -> void:
+	pass
 
 func pointer_click(id: Variant, button: MouseButton) -> bool:
-	if button == MOUSE_BUTTON_LEFT and str(id) == "sell":
+	if button != MOUSE_BUTTON_LEFT:
+		return super(id, button)
+	if id is int:
+		if id != sel:
+			sel = id
+			last_pick = str(entries[sel].key)
+			Sfx.play("tick")
+			_update_legend()
+		return true
+	if str(id) == "sell":
 		pad_button("y")
 		return true
 	return super(id, button)

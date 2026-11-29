@@ -306,7 +306,7 @@ func pointer_targets() -> Array:
 		var t := c.get_global_transform()
 		out.append({"id": pair[0], "rect": t * Rect2(Vector2.ZERO, c.size)})
 		for dir in c.pagers:
-			out.append({"id": "%s:%d" % [pair[0], dir], "rect": t * (c.pagers[dir] as Rect2)})
+			out.append({"id": "%s:%d" % [pair[0], dir], "rect": t * (c.pagers[dir] as Rect2), "hot": true})
 	for i in buttons.size():
 		out.append({"id": "b:%d" % i, "rect": buttons[i].stage_rect()})
 	return out

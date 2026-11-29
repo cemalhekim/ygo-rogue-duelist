@@ -7,8 +7,10 @@ extends Control
 ## Edit deck and Relics.
 ## Pad: left/right between the relics, A chooses (cursed-choose), LB rerolls (cursed-reroll), Y skips an extra pick
 ## (cursed-skip), X opens the run's relics, Select Edit deck.
-## Desk mode (ShopScreen forwards the pointer here): hover focuses a relic, a click chooses it, a right click on one opens
-## the run's relics (X), the footer's Reroll and Skip buttons are clicked; D (shop.deck) is Edit deck.
+## Desk mode (ShopScreen forwards the pointer here): hover focuses a relic, a click chooses it, a right click on one (or
+## the inspect key over it) shows that relic's card (web relicCard); the top bar's Relics button (the web's relic eye,
+## desk only: the pad's X has no key) opens the run's relics; the footer's Reroll and Skip buttons are clicked; D
+## (shop.deck) is Edit deck.
 
 var shop: ShopScreen
 var offer: Dictionary = {}
@@ -17,6 +19,8 @@ var _deal := Spring.new(0.0, 200.0, 18.0)
 var _t := 0.0
 ## The footer buttons drawn this frame (desk mode targets): {"reroll" / "skip": rect}.
 var _foot := {}
+## Desk mode: the top bar's Relics button (right of the run strip).
+const RELICS_BUTTON := Rect2(1700, 24, 172, 66)
 
 func _init(host: ShopScreen) -> void:
 	shop = host
@@ -36,11 +40,12 @@ func _picked() -> Array:
 	return offer.get("picked", []) if offer.get("picked") is Array else []
 
 func legend() -> Array:
-	var list: Array = [["a", "Choose relic"], ["x", "Relics", "mouse:right"]]
+	# Desk mode: right click inspects the relic under the mouse; the run's relics are the top bar's Relics button.
+	var list: Array = [["a", "Choose relic"], ["", "Inspect", "mouse:right"], ["x", "Relics", ""]]
 	if int(RouteRules.num(offer.get("rerolls_left"))) > 0:
 		list.append(["lb", "Reroll", ""])
 	if not _picked().is_empty():
-		list.insert(2, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic", ""])
+		list.insert(3, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic", ""])
 	if not DeckRules.fixed(ShopRules.run()):
 		list.append(["select", "Edit deck", "hk:shop.deck"])
 	return list
@@ -61,6 +66,10 @@ func _draw() -> void:
 	var d := UIKit.font("display")
 	var f := UIKit.font("text")
 	draw_rect(Rect2(0, 100, 1920, 980), Color(0.08, 0.02, 0.1, 0.55))
+	if Pad.desk():
+		var rb := RELICS_BUTTON
+		draw_style_box(UIKit.box(UIKit.PANEL, 12, Color(1, 1, 1, 0.2)), rb)
+		UIKit.draw_outlined(self, d, "Relics", rb.get_center().x, rb.position.y + 46, rb.size.x - 20, 40, UIKit.TEXT, 18)
 	UIKit.draw_outlined(self, d, "BOSS DEFEATED", 960, 140, 800, 34, Color("d9a6ff"), 24)
 	var picked := _picked()
 	var head := "Choose a shadow relic" if picked.is_empty() else ("Choose a third shadow relic" if picked.size() > 1 else "Choose a second shadow relic")
@@ -163,7 +172,8 @@ func pointer_targets() -> Array:
 	for i in _options().size():
 		out.append({"id": "o:%d" % i, "rect": _box(i), "inspect": true})
 	for k in _foot:
-		out.append({"id": k, "rect": _foot[k]})
+		out.append({"id": k, "rect": _foot[k], "hot": true})
+	out.append({"id": "relics", "rect": RELICS_BUTTON, "hot": true})
 	return out
 
 func pointer_focus(id: Variant) -> void:
@@ -175,7 +185,12 @@ func pointer_focus(id: Variant) -> void:
 		Sfx.play("tick")
 
 func pointer_click(id: Variant, button: MouseButton) -> bool:
-	if button == MOUSE_BUTTON_LEFT and str(id) in ["reroll", "skip"]:
-		pad_button("lb" if str(id) == "reroll" else "y")
+	if button == MOUSE_BUTTON_RIGHT and str(id).begins_with("o:"):
+		pointer_focus(id)
+		Sfx.play("open")
+		shop.push(RelicInfoDialog.new(str(_options()[sel])))
+		return true
+	if button == MOUSE_BUTTON_LEFT and str(id) in ["reroll", "skip", "relics"]:
+		pad_button({"reroll": "lb", "skip": "y", "relics": "x"}[str(id)])
 		return true
 	return false

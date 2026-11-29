@@ -170,10 +170,14 @@ func _draw_tick() -> void:
 		var c := box.get_center()
 		PixelDraw.polyline(self, PackedVector2Array([c + Vector2(-10, 0), c + Vector2(-3, 8), c + Vector2(11, -8)]), Color("061418"), 1)
 
+## Top right of a relic's art: the lock's box (its own control: Y, a click in desk mode).
+func lock_rect() -> Rect2:
+	var art := art_rect()
+	return Rect2(art.end.x - 36, art.position.y + 2, 34, 34)
+
 ## Top right of a relic: the lock (closed and lit when locked).
 func _draw_lock() -> void:
-	var art := art_rect()
-	var box := Rect2(art.end.x - 36, art.position.y + 2, 34, 34)
+	var box := lock_rect()
 	var on: bool = flags.get("relic_lock", false)
 	var sb := UIKit.panel(Color("9fe8ff") if on else Color("061418cc"), 7, Color("e2fbff") if on else Color(1, 1, 1, 0.3))
 	sb.shadow_size = 0

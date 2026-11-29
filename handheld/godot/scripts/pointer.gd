@@ -19,6 +19,8 @@ extends Node
 ##                                   only comes while it is the top layer. The return value of "move" / "end" is unused.
 ##   pointer_pages() -> bool         true while the wheel pages the layer (wheel up = LT, down = RT)
 ##   panel_rect() -> Rect2           (Modal) the window's panel: a left click outside it is B
+## A target may carry "hot": true (a click-only control that never takes the focus: a pager arrow, BUY, Confirm): while
+## the pointer rests on it, Pointer draws the shared hover look (UIKit.draw_hot, on the cursor's layer) around its rect.
 ##   pointer_right_back() -> bool    false: a right click on empty space does nothing either (a screen where leaving
 ##                                   by a slip would lose the player's place, e.g. the deck editor; Escape still leaves)
 ## Generic mapping: hover = pointer_focus on a change of target; left click = pointer_focus, then Pad.press("a");
@@ -48,6 +50,8 @@ var _wheel_last := 0
 var _recheck := false
 var _hover_layer: Node = null
 var _hover_id: Variant = null
+## The hovered "hot" target's rect (stage), empty for none; drawn by PointerCursor.
+var hot_rect := Rect2()
 ## A drag in progress: [layer, id], empty for none.
 var _drag: Array = []
 var _cursor: PointerCursor
@@ -60,6 +64,7 @@ func _ready() -> void:
 func _on_mode(mode: String) -> void:
 	_drift = 0.0
 	if mode == "pad":
+		_set_hot(Rect2())
 		_hover_layer = null
 		_hover_id = null
 		_end_drag()
@@ -69,6 +74,14 @@ func _on_mode(mode: String) -> void:
 ## hover is evaluated again once Pad is unlocked, in desk mode only.
 func request_hover() -> void:
 	_recheck = true
+	# What the hover look framed may be gone or covered; it comes back with the next evaluation.
+	_set_hot(Rect2())
+
+func _set_hot(r: Rect2) -> void:
+	if r != hot_rect:
+		hot_rect = r
+		if _cursor:
+			_cursor.refresh()
 
 func _process(_dt: float) -> void:
 	if not _recheck or Pad.locked():
@@ -192,8 +205,10 @@ func _hover() -> void:
 		_hover_layer = layer
 		_hover_id = null
 	if layer == null:
+		_set_hot(Rect2())
 		return
 	var hit := _hit(layer)
+	_set_hot(hit.rect if hit.get("hot", false) else Rect2())
 	if hit.is_empty():
 		_hover_id = null
 		return

@@ -24,18 +24,19 @@ static func targets(s: ShopScreen) -> Array:
 		if f.kind != "item":
 			list.append({"id": str(f.kind), "rect": f.rect})
 	var rb: GameButton = s.buttons.reroll
-	list.append({"id": "reroll", "rect": Rect2(rb.position, rb.size)})
-	list.append({"id": "buy", "rect": s.counter.buy_rect})
+	list.append({"id": "reroll", "rect": Rect2(rb.position, rb.size), "hot": true})
+	list.append({"id": "buy", "rect": s.counter.buy_rect, "hot": true})
 	if s.counter.edit_on:
-		list.append({"id": "edit", "rect": s.counter.edit_rect})
-	list.append({"id": "next", "rect": s.counter.next_rect})
+		list.append({"id": "edit", "rect": s.counter.edit_rect, "hot": true})
+	list.append({"id": "next", "rect": s.counter.next_rect, "hot": true})
 	for dir in s.chrome.pagers:
-		list.append({"id": "pg:%d" % dir, "rect": s.chrome.pagers[dir]})
+		list.append({"id": "pg:%d" % dir, "rect": s.chrome.pagers[dir], "hot": true})
 	for it in s.items:
-		list.append({"id": "i:%d" % it.index, "rect": Rect2(it.position, it.size), "inspect": true})
+		# As drawn now (the item's scale springs: focus kick, dealing in).
+		var t := it.get_global_transform()
+		list.append({"id": "i:%d" % it.index, "rect": t * Rect2(Vector2.ZERO, it.size), "inspect": true})
 		if str(it.item.get("kind", "")) == "artifact" and not it.item.get("sold", false):
-			var art := it.art_rect()
-			list.append({"id": "lock:%d" % it.index, "rect": Rect2(it.position + Vector2(art.end.x - 36, art.position.y + 2), Vector2(34, 34))})
+			list.append({"id": "lock:%d" % it.index, "rect": t * it.lock_rect(), "hot": true})
 	return list
 
 ## A product (or its lock), the shopkeeper or a reference button takes the focus as a D-pad move onto it would.

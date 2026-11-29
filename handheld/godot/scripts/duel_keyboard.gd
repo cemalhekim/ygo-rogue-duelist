@@ -49,9 +49,9 @@ func press() -> String:
 	var k: Dictionary = keys[sel]
 	match str(k.act):
 		"":
-			return _put(str(k.label).to_lower())
+			return put(str(k.label).to_lower())
 		"space":
-			return _put(" ")
+			return put(" ")
 		"back":
 			return backspace()
 		"clear":
@@ -69,22 +69,33 @@ func backspace() -> String:
 	text = text.substr(0, text.length() - 1)
 	return "edit"
 
-func _put(ch: String) -> String:
+## Types `ch` at the end (at most MAX characters): "edit" when the text changed. Also the physical keyboard's path
+## (SearchPickerDesk).
+func put(ch: String) -> String:
 	if text.length() >= MAX:
 		return ""
 	text += ch
 	return "edit"
 
-func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
+## The text field above the keys.
+func field_rect() -> Rect2:
+	return Rect2(origin, Vector2(width(), 70))
+
+## The text field: the text with a blinking caret, or the placeholder; `edge` is its border (desk mode: the field the
+## physical keyboard types into).
+func draw_field(ci: CanvasItem, t: float, placeholder: String, edge: Color = Color(1, 1, 1, 0.2)) -> void:
 	var tf := UIKit.font("text")
-	var field := Rect2(origin, Vector2(width(), 70))
-	ci.draw_style_box(UIKit.box(Color("071a22"), 10, Color(1, 1, 1, 0.2)), field)
+	var field := field_rect()
+	ci.draw_style_box(UIKit.box(Color("071a22"), 10, edge), field)
 	var shown := text + ("▏" if fmod(t, 1.0) < 0.6 else "")
 	if text == "":
 		ci.draw_string(tf, field.position + Vector2(20, 46), placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
 	else:
 		var fs := UIKit.fit_line(tf, shown, field.size.x - 40, 32, 18)
 		ci.draw_string(tf, field.position + Vector2(20, 46), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+
+func draw(ci: CanvasItem, focused: bool, t: float, placeholder: String) -> void:
+	draw_field(ci, t, placeholder)
 	var f := UIKit.font("display")
 	for i in keys.size():
 		var k: Dictionary = keys[i]

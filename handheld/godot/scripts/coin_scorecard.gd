@@ -262,7 +262,7 @@ func pointer_targets() -> Array:
 		return []
 	var out: Array = []
 	for i in tabs.size():
-		out.append({"id": "tab:%d" % i, "rect": to_stage(_tab_rect(i))})
+		out.append({"id": "tab:%d" % i, "rect": to_stage(_tab_rect(i)), "hot": true})
 	return out + pager_targets()
 
 func pointer_click(id: Variant, button: MouseButton) -> bool:

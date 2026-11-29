@@ -41,6 +41,9 @@ class _View extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
+		# The hovered click-only control's hover look (Pointer "hot" targets), under the arrow.
+		if Pointer.hot_rect.size.x > 0.0:
+			UIKit.draw_hot(self, Pointer.hot_rect)
 		var b := PixelDraw.P
 		var o := Vector2(roundf(Pointer.pos.x), roundf(Pointer.pos.y))
 		# A one-block hard shadow down-right, then the keyline and the face.

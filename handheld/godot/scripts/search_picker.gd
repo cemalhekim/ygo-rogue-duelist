@@ -200,6 +200,9 @@ func pad_button(name: String) -> void:
 		return
 	match name:
 		"a":
+			# Desk mode has no on-screen keyboard: Enter with no result to mark does nothing.
+			if not in_results and Pad.desk():
+				return
 			if not in_results:
 				var did := keyboard.press()
 				Sfx.play("press")

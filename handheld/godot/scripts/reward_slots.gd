@@ -363,11 +363,11 @@ func pointer_targets() -> Array:
 	var out: Array = []
 	for i in slots.size():
 		out.append({"id": i, "rect": slots[i].get_global_transform() * Rect2(Vector2.ZERO, slots[i].size), "inspect": slots[i].state == "landed"})
-		out.append({"id": "r:%d" % i, "rect": (slots[i].get_meta("reroll") as GameButton).stage_rect()})
+		out.append({"id": "r:%d" % i, "rect": (slots[i].get_meta("reroll") as GameButton).stage_rect(), "hot": true})
 	for k in shortcuts:
 		if shortcuts[k].visible:
 			out.append({"id": k, "rect": shortcuts[k].stage_rect()})
-	out.append({"id": "confirm", "rect": confirm.stage_rect()})
+	out.append({"id": "confirm", "rect": confirm.stage_rect(), "hot": true})
 	return out
 
 ## A slot or a shortcut takes the focus (a Reroll button focuses its slot); Confirm leaves it where it is.

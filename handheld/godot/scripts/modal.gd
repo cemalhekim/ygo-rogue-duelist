@@ -134,7 +134,7 @@ func pager_targets() -> Array:
 		return []
 	var out: Array = []
 	for dir in _pagers:
-		out.append({"id": "pg:%d" % dir, "rect": to_stage(_pagers[dir])})
+		out.append({"id": "pg:%d" % dir, "rect": to_stage(_pagers[dir]), "hot": true})
 	return out
 
 ## The legend entries for stepping between items (LT previous, RT next, only toward an item that exists).

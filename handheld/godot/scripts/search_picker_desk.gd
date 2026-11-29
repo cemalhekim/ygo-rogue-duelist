@@ -3,26 +3,12 @@ class_name SearchPickerDesk
 ## search input typed on the keyboard): the field without the on-screen keyboard, typing through Pad's text_input, the
 ## results, chips, confirm button and page arrows as pointer targets, and the desk legend. Pad mode never reaches here.
 
-## The field's box (on `card`): where the controller keyboard's field sits.
-static func field_rect(p: SearchPicker) -> Rect2:
-	return Rect2(p.keyboard.origin, Vector2(p.keyboard.width(), 70))
-
-## The search field typed into from the keyboard (a blinking caret), and how to use it.
+## The search field typed into from the keyboard (DuelKeyboard's own field, its border lit), and how to use it.
 static func draw_field(p: SearchPicker, t: float) -> void:
-	var c := p.card
-	var tf := UIKit.font("text")
-	var field := field_rect(p)
-	c.draw_style_box(UIKit.box(Color("071a22"), 10, Color(UIKit.NAME, 0.6)), field)
-	var text := p.keyboard.text
-	var caret := "▏" if fmod(t, 1.0) < 0.6 else ""
-	if text == "":
-		c.draw_string(tf, field.position + Vector2(20, 46), p.placeholder, HORIZONTAL_ALIGNMENT_LEFT, field.size.x - 40, 33, UIKit.MUTED)
-		c.draw_string(tf, field.position + Vector2(12, 46), caret, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, UIKit.TEXT)
-	else:
-		var fs := UIKit.fit_line(tf, text + "▏", field.size.x - 40, 32, 18)
-		c.draw_string(tf, field.position + Vector2(20, 46), text + caret, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+	p.keyboard.draw_field(p.card, t, p.placeholder, Color(UIKit.NAME, 0.6))
+	var field := p.keyboard.field_rect()
 	var hint := "Type to search · Backspace deletes · Click a result to mark it, then click the button below."
-	UIKit.draw_block(c, tf, Rect2(field.position.x, field.end.y + 20, field.size.x, 90), hint, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	UIKit.draw_block(p.card, UIKit.font("text"), Rect2(field.position.x, field.end.y + 20, field.size.x, 90), hint, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 
 ## A key typed into the field: printable characters (lower case, as the controller keyboard types) and Backspace. Enter
 ## and Escape are not typed (they stay A and B).
@@ -33,7 +19,7 @@ static func text_input(p: SearchPicker, e: InputEventKey) -> bool:
 	if e.keycode == KEY_BACKSPACE:
 		did = p.keyboard.backspace()
 	elif e.unicode >= 32 and e.unicode != 127:
-		did = p.keyboard._put(String.chr(e.unicode).to_lower())
+		did = p.keyboard.put(String.chr(e.unicode).to_lower())
 	else:
 		return false
 	if did == "edit":
@@ -51,9 +37,9 @@ static func targets(p: SearchPicker) -> Array:
 	for i in range(first, mini(p.results.size(), first + p.per_page())):
 		out.append({"id": "r:%d" % i, "rect": p.to_stage(p.cell_rect(i - first)), "inspect": p.has_method("inspect_id")})
 	for i in p.chips().size():
-		out.append({"id": "chip:%d" % i, "rect": p.to_stage(p.chip_rect(i))})
+		out.append({"id": "chip:%d" % i, "rect": p.to_stage(p.chip_rect(i)), "hot": true})
 	if p.picked != null:
-		out.append({"id": "confirm", "rect": p.to_stage(p.confirm_rect())})
+		out.append({"id": "confirm", "rect": p.to_stage(p.confirm_rect()), "hot": true})
 	return out + p.pager_targets()
 
 static func focus(p: SearchPicker, id: Variant) -> void:
