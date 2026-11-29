@@ -96,3 +96,26 @@ func draw_card(_time: float) -> void:
 		UIKit.draw_block(card, tf, Rect2(r.position.x - 10, 150 + TILE.y + 8, r.size.x + 20, 50), name, 20, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 		if pos == sel and live():
 			UIKit.draw_focus(card, r, 8.0, _t)
+
+# Desk mode: the cards in their row ("s:<pos>"); hover focuses one, and while a card is picked up hover carries it
+# there (as the D-pad carries it); a click picks up / puts down, a right click inspects.
+func desk_targets() -> Array:
+	var out: Array = []
+	for pos in order.size():
+		var c: Dictionary = _cards()[order[pos]]
+		out.append({"id": "s:%d" % pos, "rect": to_stage(_rect(pos)), "inspect": int(c.get("code", 0)) > 0})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var to := _id_index(id)
+	if to < 0 or to >= order.size() or to == sel or not live():
+		return
+	var d := signi(to - sel)
+	while sel != to:
+		if held:
+			var x = order[sel]
+			order[sel] = order[sel + d]
+			order[sel + d] = x
+		sel += d
+	Sfx.play("tick")
+	_moved()

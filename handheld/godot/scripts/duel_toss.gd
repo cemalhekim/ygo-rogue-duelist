@@ -230,3 +230,7 @@ func _draw_die(c: Vector2, o: Dictionary) -> void:
 		PixelDraw.disc(card, p, half * 0.15, Color("71d4df", 0.25))
 		PixelDraw.circle_ring(card, p, half * 0.15, 1, Color("bceef3"))
 	card.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Desk mode: the whole stage is the toss (a click is A: start the roll, skip to the result, close it).
+func pointer_targets() -> Array:
+	return [{"id": "toss", "rect": Rect2(0, 0, 1920, 1080)}] if phase != "over" and not is_closing() else []

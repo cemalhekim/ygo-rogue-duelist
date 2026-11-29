@@ -100,3 +100,27 @@ func _draw() -> void:
 		box.position.x = bar.position.x - 16.0 - box.size.x
 	draw_style_box(UIKit.box(Color("6b1020") if armed else Color(0.03, 0.08, 0.11, 0.95), 12, Color("ff8f8f") if armed else Color(UIKit.CURRENT_EDGE, 0.8)), box)
 	draw_string(f, Vector2(box.get_center().x - w / 2.0, box.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
+
+## Desk mode: the offered pills ("ph:<i>"); hover focuses one as left / right would (End turn disarms when the focus
+## leaves it), a click is A (End turn: the first click arms, the second ends the turn). A click off the bar closes it.
+func pointer_targets() -> Array:
+	if is_closing():
+		return []
+	var out: Array = []
+	for i in phases.size():
+		if phases[i][1] != null:
+			out.append({"id": "ph:%d" % i, "rect": DuelBoard.phase_rect(i)})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := int(str(id).substr(3))
+	if is_closing() or i == sel or i < 0 or i >= phases.size() or phases[i][1] == null:
+		return
+	sel = i
+	armed = false
+	Sfx.play("tick")
+	_update_legend()
+
+## The board under the bar: its pills are the panel (a click elsewhere is B).
+func panel_rect() -> Rect2:
+	return Rect2(DuelBoard.phase_rect(0).position, DuelBoard.phase_rect(5).end - DuelBoard.phase_rect(0).position)

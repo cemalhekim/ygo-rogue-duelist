@@ -319,3 +319,35 @@ func _draw() -> void:
 		var text := "%d/%d" % [_page() + 1, pages()]
 		var w := tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		draw_string(tf, Vector2(STRIP.end.x - 14 - w, STRIP.get_center().y + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.MUTED, k))
+
+# Desk mode: the choices of the page ("q:<i>"; a click answers) and, in a chain window, the cards that can respond
+# ("src:<i>": hover focuses that choice, a click answers it, a right click inspects the card).
+func desk_targets() -> Array:
+	var out: Array = []
+	if kind == DuelActions.M_CHAIN:
+		for i in rows.size():
+			var src: Dictionary = rows[i].source
+			var at := place_rect(src) if not src.is_empty() else Rect2()
+			if at.size != Vector2.ZERO:
+				out.append({"id": "src:%d" % i, "rect": at, "inspect": int(rows[i].code) > 0})
+	for i in _pages[_page()] if not _pages.is_empty() else []:
+		out.append({"id": "q:%d" % i, "rect": _rects[i]})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= rows.size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_moved()
+
+## web choiceButtons: the n-th choice shown.
+func choose_nth(n: int) -> bool:
+	var shown: Array = _pages[_page()] if not _pages.is_empty() else []
+	if n < 1 or n > shown.size():
+		return false
+	sel = shown[n - 1]
+	_moved()
+	_answer(sel)
+	return true

@@ -158,3 +158,20 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(tf, Vector2(SIZE.x - 60 - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, SIZE.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+
+# Desk mode: the page's tiles ("c:<slot>"); hover focuses, a click marks / answers, a right click inspects.
+func desk_targets() -> Array:
+	var out: Array = []
+	var rects := _rects()
+	for slot in rects.size():
+		var i := page * per_page() + slot
+		out.append({"id": "c:%d" % slot, "rect": to_stage(rects[slot]), "inspect": i < pick.entries.size() and int(pick.entries[i].code) > 0})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= _rects().size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_moved()

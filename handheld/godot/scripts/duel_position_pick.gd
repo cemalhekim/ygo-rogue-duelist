@@ -94,3 +94,24 @@ func _draw() -> void:
 		draw_string(tf, Vector2(r.position.x + THUMB_H + 20, r.get_center().y + 7), str(o.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(UIKit.TEXT, k))
 		if i == sel and live():
 			UIKit.draw_focus(self, r, 8.0, _t)
+
+# Desk mode: the offered positions ("o:<i>"); hover focuses, a click (or its number key) chooses.
+func desk_targets() -> Array:
+	var out: Array = []
+	for i in options.size():
+		out.append({"id": "o:%d" % i, "rect": options[i].rect})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= options.size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+
+func choose_nth(n: int) -> bool:
+	if n < 1 or n > options.size():
+		return false
+	sel = n - 1
+	pad_button("a")
+	return true

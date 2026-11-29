@@ -135,3 +135,20 @@ func _draw() -> void:
 			draw_rim(r)
 	if live() and sel < rects.size() and (rects[sel] as Rect2).size != Vector2.ZERO:
 		UIKit.draw_focus(self, (rects[sel] as Rect2).grow(4), 8.0, _t)
+
+# Desk mode: the candidates where they lie ("c:<i>"); hover focuses, a click marks / answers, a right click inspects.
+func desk_targets() -> Array:
+	var out: Array = []
+	var rects := _rects()
+	for i in items.size():
+		if (rects[i] as Rect2).size != Vector2.ZERO:
+			out.append({"id": "c:%d" % i, "rect": rects[i], "inspect": int(items[i].get("code", 0)) > 0})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= items.size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_moved()

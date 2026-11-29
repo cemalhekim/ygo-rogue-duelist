@@ -115,8 +115,12 @@ func draw_strip(text: String, status: String = "") -> void:
 
 ## The web's .selectable rim around a legal choice on the board.
 func draw_rim(r: Rect2) -> void:
+	rim_on(self, r, _t)
+
+## The rim on any canvas item (the drags' legal zones and targets, DuelDrag).
+static func rim_on(ci: CanvasItem, r: Rect2, t: float) -> void:
 	# Drawn over the card, so the glow is rings outside it (a StyleBox shadow would fill the card).
-	var glow := 0.6 + 0.25 * sin(_t * 4.0)
+	var glow := 0.6 + 0.25 * sin(t * 4.0)
 	for i in 3:
 		var sb := PixelBox.new()
 		sb.draw_center = false
@@ -124,13 +128,13 @@ func draw_rim(r: Rect2) -> void:
 		sb.set_border_width_all(2)
 		sb.border_color = Color(RIM, glow * (0.55 - i * 0.17))
 		sb.anti_aliasing = true
-		draw_style_box(sb, r.grow(5.0 + i * 3.0))
+		ci.draw_style_box(sb, r.grow(5.0 + i * 3.0))
 	var rim := PixelBox.new()
 	rim.draw_center = false
 	rim.set_corner_radius_all(6)
 	rim.set_border_width_all(3)
 	rim.border_color = RIM
-	draw_style_box(rim, r.grow(2.0))
+	ci.draw_style_box(rim, r.grow(2.0))
 
 ## The picked mark: a green veil, a green border inside the card and a green check (or number) in its corner, so it
 ## reads at a glance under the gold focus frame outside the card.
@@ -161,3 +165,93 @@ static func draw_badge(ci: CanvasItem, r: Rect2, number: int = 0) -> void:
 func _draw_card_frame() -> void:
 	if card.size.x > 20.0:
 		super()
+
+# --- Desk mode (keyboard and mouse plan) -----------------------------------------------------------------------------
+# Every answer window is part of the board (web: the field prompt, not a dialog): its keys are the duel's (scope
+# "duel": X cancels / declines, 1-5 choose the window's n-th choice, Space confirms a selection, O opens Options).
+# Its pointer targets come from desk_targets() (hover focuses as the D-pad would, a click is A, a right click on a
+# card inspects it); a Confirm that has no button of its own (Start) is clickable in the legend. A window that keeps the
+# board in view has no panel: a left click on empty space does nothing there.
+
+## The legend with the desk prompts: X = right click (inspect), Start = Space (or a click on it), LT / RT = the wheel.
+func set_legend(list: Array) -> void:
+	super(desk_legend(list))
+
+static func desk_legend(list: Array) -> Array:
+	var out: Array = []
+	for e in list:
+		if e.size() > 2:
+			out.append(e)
+		elif e[0] is Array:
+			out.append([e[0], e[1], "mouse:wheel"])
+		elif str(e[0]) == "x":
+			out.append([e[0], e[1], "mouse:right"])
+		elif str(e[0]) == "start":
+			out.append([e[0], e[1], "hk:duel.next-phase"])
+		elif str(e[0]) in ["lt", "rt"]:
+			out.append([e[0], e[1], "mouse:wheel"])
+		else:
+			out.append(e)
+	return out
+
+func hotkey_scope() -> String:
+	return "duel"
+
+func hotkey(action: String) -> bool:
+	if not live():
+		return false
+	if action == "duel.cancel" and _offers("b"):
+		pad_button("b")
+		return true
+	if action == "duel.next-phase" and _offers("start"):
+		pad_button("start")
+		return true
+	if action.begins_with("choice-"):
+		return choose_nth(int(action.substr(7)))
+	if action == "duel.options" and screen.commands.options_ok():
+		screen.commands.options()
+		return true
+	return false
+
+func _offers(button: String) -> bool:
+	for e in legend_entries:
+		if str(e[0]) == button:
+			return true
+	return false
+
+## The window's n-th choice (1-based) by its number key; false when it has no such choice.
+func choose_nth(_n: int) -> bool:
+	return false
+
+## The window's own targets (subclasses): [{id, rect (stage), inspect?, hot?}].
+func desk_targets() -> Array:
+	return []
+
+func pointer_targets() -> Array:
+	if not live():
+		return []
+	var out := desk_targets()
+	var confirm: Rect2 = screen.legend.entry_rect("start")
+	if confirm.size != Vector2.ZERO:
+		out.append({"id": "lg:start", "rect": confirm, "hot": true})
+	return out + pager_targets()
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if super(id, button):
+		return true
+	if str(id) == "lg:start":
+		# Start's own path: the window's Confirm, or Options where the window does not use Start.
+		if button == MOUSE_BUTTON_LEFT:
+			Pad.press("start")
+		return true
+	return false
+
+func pointer_pages() -> bool:
+	return _offers("lt") or _offers("rt") or legend_entries.any(func(e): return e[0] is Array)
+
+func panel_rect() -> Rect2:
+	return super() if card.size.x > 20.0 else Rect2(0, 0, 1920, 1080)
+
+static func _id_index(id: Variant) -> int:
+	var t := str(id)
+	return int(t.substr(t.find(":") + 1)) if t.find(":") >= 0 else -1

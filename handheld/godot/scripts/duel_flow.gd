@@ -87,6 +87,14 @@ func _run(player_action: bool) -> void:
 			if not await _cpu(m):
 				break
 			continue
+		# A desk drag's drop still owes this prompt its answer (the zone it was dropped on, the attack's target).
+		var owed: Dictionary = await screen.drag.owed(m)
+		if not owed.is_empty():
+			print("duel: answered by the drop (prompt %d): %s" % [int(m.get("type", -1)), JSON.stringify(DuelSession._ints(owed))])
+			if not await session.respond(owed) and session.failure == "refused":
+				screen.toast("Selection could not resolve: " + session.error)
+				break
+			continue
 		var plan = await Backend.duel("playerPlan", [screen.chain.plan_mode(session.serial), _setting("autoPlacement", true), _setting("autoPickSingle", true), clampi(int(_setting("manualResponseWindow", 200)), 0, 2000)])
 		if plan is Dictionary and plan.get("response") is Dictionary:
 			# web manual response window: your cards that could answer glow; A (or a hold) offers the window after all.

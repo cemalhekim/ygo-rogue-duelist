@@ -21,11 +21,20 @@ var own: Array[DuelCard] = []
 var enemy: Array[DuelCard] = []
 ## Index of the focused own hand card, -1 for none.
 var focus := -1
+## Desk mode (web hand-drag.js): the card codes in the order the player arranged the hand by dragging (display only:
+## the engine's hand, the focus keys and every answer keep the engine order); empty: the engine order.
+var preferred: Array = []
+## The own card being dragged (engine index, -1 for none): layout leaves it where the pointer holds it.
+var dragging := -1
+## While a drag runs along the hand: the slot the dragged card would take (the others close up round it), -1 for none.
+var preview := -1
 
 ## Matches the card nodes to the snapshot's hands; cards keep their node by position in the hand.
 func refresh(entering: bool = false) -> void:
 	_sync(own, session.hand(0), 0, entering)
 	_sync(enemy, session.hand(1), 1, entering)
+	if dragging >= own.size():
+		dragging = -1
 	layout()
 
 func _sync(list: Array[DuelCard], hand: Array, p: int, entering: bool) -> void:
@@ -59,6 +68,7 @@ func layout() -> void:
 	if n > 1:
 		step = minf(step, (OWN_W - w) / (n - 1))
 	var mid := (n - 1) / 2.0
+	var shown := display()
 	var tilt := deg_to_rad(clampf(14.0 / maxf(1.0, n), 1.2, 2.6))
 	# The arc drops the outer cards by up to ARC; the whole fan then rises by the one amount its lowest corner overshoots
 	# FOOT, so the arc keeps its shape (middle highest) for every hand size.
@@ -66,16 +76,18 @@ func layout() -> void:
 	for i in n:
 		var a := (i - mid) * tilt
 		raise = maxf(raise, _arc_y(i - mid, mid) + (OWN_H / 2.0) * cos(a) + (w / 2.0) * absf(sin(a)) - FOOT)
-	for i in n:
-		var k := i - mid
+	for slot in n:
+		var i: int = shown[slot]
+		var k := slot - mid
 		var center := Vector2(OWN_CENTER.x + k * step, _arc_y(k, mid) - raise)
 		var angle := k * tilt
 		if i == focus:
 			center.y -= LIFT
 			angle = 0.0
-		own[i].move_to(center, Vector2(w, OWN_H), angle)
+		if i != dragging:
+			own[i].move_to(center, Vector2(w, OWN_H), angle)
 		own[i].set_focused(i == focus)
-		own[i].z_index = 2 if i == focus else 0
+		own[i].z_index = 3 if i == dragging else (2 if i == focus else 0)
 	var m := enemy.size()
 	var ew := ENEMY_H / DuelCard.RATIO
 	var estep := ew + 4.0
@@ -84,6 +96,29 @@ func layout() -> void:
 	for i in m:
 		enemy[i].move_to(ENEMY_CENTER + Vector2((i - (m - 1) / 2.0) * estep, 0), Vector2(ew, ENEMY_H))
 		enemy[i].z_index = 0
+
+## Your hand's engine indices in the order shown, left to right (web handOrder: the arranged codes first, each taking
+## the leftmost unused copy, then the rest, new draws, in engine order). Without an arrangement: 0, 1, 2, …
+func display() -> Array:
+	var left: Array = []
+	for i in own.size():
+		left.append(i)
+	var out: Array = []
+	for code in preferred:
+		for j in left.size():
+			if own[left[j]].code == int(code):
+				out.append(left[j])
+				left.remove_at(j)
+				break
+	out += left
+	if dragging >= 0 and preview >= 0 and out.has(dragging):
+		out.erase(dragging)
+		out.insert(clampi(preview, 0, out.size()), dragging)
+	return out
+
+## Keeps the shown order as the arrangement (after a drag along the hand put a card in a new place).
+func keep_order() -> void:
+	preferred = display().map(func(i): return own[i].code)
 
 ## The settled centre y of the own hand card k places from the middle, before the fan is raised clear of FOOT.
 static func _arc_y(k: float, mid: float) -> float:
@@ -104,6 +139,12 @@ func take(p: int, i: int) -> DuelCard:
 		return null
 	var node: DuelCard = list[i]
 	list.remove_at(i)
+	# A played card parked where it was dropped (desk drag) leaves from there; the indices after it close up.
+	if p == 0:
+		if i == dragging:
+			dragging = -1
+		elif dragging > i:
+			dragging -= 1
 	if p == 0 and focus >= list.size():
 		focus = list.size() - 1
 	layout()

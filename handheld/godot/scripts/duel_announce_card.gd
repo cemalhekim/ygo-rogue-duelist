@@ -61,6 +61,9 @@ func _got(reply: Variant) -> void:
 	sel = mini(sel, maxi(0, results.size() - 1))
 	if area == "list" and results.is_empty():
 		area = "keys"
+	# Desk mode: the names take the arrows and Enter while you type (no on-screen keys to walk).
+	if Pad.desk() and not results.is_empty():
+		area = "list"
 	_refresh()
 
 func _refresh() -> void:
@@ -76,7 +79,7 @@ func _refresh() -> void:
 	if area == "keys" and not results.is_empty():
 		list.append(["start", "OK"])
 	if area == "list":
-		list.append(["b", "Keyboard"])
+		list.append(["b", "Keyboard", ""])
 	set_legend(list)
 
 func pad_dir(d: Vector2i) -> void:
@@ -110,6 +113,8 @@ func pad_button(name: String) -> void:
 		return
 	match name:
 		"a":
+			if area == "keys" and Pad.desk():
+				return
 			if area == "list":
 				if sel < results.size():
 					Sfx.play("press")
@@ -135,7 +140,7 @@ func pad_button(name: String) -> void:
 			if area == "keys":
 				_ok()
 		"b":
-			if area == "list":
+			if area == "list" and not Pad.desk():
 				Sfx.play("back")
 				area = "keys"
 				_refresh()
@@ -162,7 +167,13 @@ func _edited() -> void:
 	_search()
 
 func draw_card(_time: float) -> void:
-	kb.draw(card, live() and area == "keys", _t, "Search card name")
+	if Pad.desk():
+		# Desk mode: the field the physical keyboard types into, no on-screen keys (web: the search input).
+		kb.draw_field(card, _t, "Search card name", Color(UIKit.NAME, 0.6))
+		var field := kb.field_rect()
+		UIKit.draw_block(card, UIKit.font("text"), Rect2(field.position.x, field.end.y + 20, field.size.x, 120), "Type a card name · Backspace deletes · Click a name, or pick it with the arrow keys and Enter, to declare it.", 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
+	else:
+		kb.draw(card, live() and area == "keys", _t, "Search card name")
 	var tf := UIKit.font("text")
 	var head := "Loading…" if loading and results.is_empty() else ("%d %s" % [total, "card" if total == 1 else "cards"] if total > 0 else "No card matches.")
 	card.draw_string(tf, Vector2(LIST.position.x, 76), head, HORIZONTAL_ALIGNMENT_LEFT, LIST.size.x, 22, UIKit.MUTED)
@@ -183,3 +194,35 @@ func draw_card(_time: float) -> void:
 	if pages() > 1:
 		var text := "Page %d/%d" % [page + 1, pages()]
 		card.draw_string(tf, Vector2(LIST.end.x - tf.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, LIST.end.y + 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.MUTED)
+
+# Desk mode: typing goes into the search field (Pad's text_input: letters, digits, Space, Backspace; Enter and Escape
+# stay A and B); the names are pointer targets ("r:<i>": hover focuses, a click declares, a right click inspects).
+func text_input(e: InputEventKey) -> bool:
+	if not live() or not Pad.desk():
+		return false
+	var did := ""
+	if e.keycode == KEY_BACKSPACE:
+		did = kb.backspace()
+	elif e.unicode >= 32 and e.unicode != 127:
+		did = kb.put(String.chr(e.unicode).to_lower())
+	else:
+		return false
+	if did == "edit":
+		Sfx.play("tick")
+		_edited()
+	return true
+
+func desk_targets() -> Array:
+	var out: Array = []
+	for i in results.size():
+		out.append({"id": "r:%d" % i, "rect": to_stage(_row(i)), "inspect": true})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= results.size() or (area == "list" and i == sel) or not live():
+		return
+	area = "list"
+	sel = i
+	Sfx.play("tick")
+	_refresh()

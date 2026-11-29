@@ -136,8 +136,8 @@ func legend() -> Array:
 	if not screen.flow.started or screen.flow.ended or screen.ending.active():
 		return []
 	if window:
-		return [["a", "Respond"], ["select", "Chain"], ["b", "Pass"]]
-	return [["a", "Force response"], ["select", "Chain"], ["b", "Skip response"]]
+		return [["a", "Respond", "key:Enter"], ["select", "Chain", "hk:duel.chain"], ["b", "Pass", "hk:duel.cancel"]]
+	return [["a", "Force response", "key:Enter"], ["select", "Chain", "hk:duel.chain"], ["b", "Skip response", ""]]
 
 func _process(dt: float) -> void:
 	_t += dt

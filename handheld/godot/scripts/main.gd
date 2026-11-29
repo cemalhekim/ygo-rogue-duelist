@@ -123,6 +123,7 @@ func show_duel(resume: bool) -> DuelScreen:
 	var d := DuelScreen.new()
 	d.resume = resume
 	d.left.connect(show_title)
+	d.restarted.connect(show_run)
 	# Between duels (stage shop) the map keeps "Back to shop".
 	d.failed.connect(func(message: String):
 		var in_shop: bool = Game.state.get("run") is Dictionary and str(Game.state.run.get("stage", "")) == "shop"

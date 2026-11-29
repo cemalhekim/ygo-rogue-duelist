@@ -95,3 +95,44 @@ func pad_button(name: String) -> void:
 		chosen.emit(sel)
 		return
 	super(name)
+
+# Desk mode: the rows ("m:<i>"; hover focuses, a click chooses), the number keys choose the n-th action that can be
+# chosen (web choiceButtons on .action-pop), X closes (duel.cancel), keys of the duel's scope.
+func pointer_targets() -> Array:
+	if is_closing() or covered:
+		return []
+	var out: Array = []
+	for i in buttons.size():
+		out.append({"id": "m:%d" % i, "rect": buttons[i].stage_rect()})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := int(str(id).substr(2))
+	if is_closing() or i == sel or i < 0 or i >= buttons.size():
+		return
+	sel = i
+	_legend()
+	Sfx.play("tick")
+
+func hotkey_scope() -> String:
+	return "duel"
+
+func hotkey(action: String) -> bool:
+	if is_closing():
+		return false
+	if action == "duel.cancel":
+		pad_button("b")
+		return true
+	if action.begins_with("choice-"):
+		var usable: Array = []
+		for i in buttons.size():
+			if not buttons[i].disabled:
+				usable.append(i)
+		var n := int(action.substr(7))
+		if n < 1 or n > usable.size():
+			return false
+		sel = usable[n - 1]
+		_legend()
+		pad_button("a")
+		return true
+	return false

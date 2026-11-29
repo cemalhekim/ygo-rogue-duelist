@@ -44,3 +44,19 @@ func pad_button(name: String) -> void:
 		chosen.emit(ENTRIES[sel])
 		return
 	super(name)
+
+# Desk mode: the entries ("o:<i>"; hover focuses, a click chooses; Surrender still asks to confirm).
+func pointer_targets() -> Array:
+	if busy or is_closing() or covered:
+		return []
+	var out: Array = []
+	for i in buttons.size():
+		out.append({"id": "o:%d" % i, "rect": buttons[i].stage_rect()})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := int(str(id).substr(2))
+	if busy or is_closing() or i == sel or i < 0 or i >= buttons.size():
+		return
+	sel = i
+	Sfx.play("tick")

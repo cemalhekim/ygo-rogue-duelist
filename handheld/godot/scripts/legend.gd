@@ -87,6 +87,24 @@ func _draw() -> void:
 			draw_string(f, Vector2(x + 48.0 * (buttons.size() - 1) + 44, r.position.y + 37), list[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		x += widths[i]
 
+## Desk mode: where the shown entry whose (first) pad button is `button` lies on the stage, an empty rect when it is
+## not shown. A layer may offer it as a click target (a prompt's Confirm that has no button of its own on the board).
+func entry_rect(button: String) -> Rect2:
+	if not Pad.desk():
+		return Rect2()
+	var list := _visible()
+	var total := 24.0
+	for e in list:
+		total += _width(e)
+	var vp := get_viewport_rect().size
+	var x := vp.x - total - 28 + 18
+	for e in list:
+		var w := _width(e)
+		if str(_buttons(e)[0]) == button:
+			return Rect2(x - 10, vp.y - 72, w, 52)
+		x += w
+	return Rect2()
+
 static func _buttons(e: Array) -> Array:
 	return e[0] if e[0] is Array else [e[0]]
 

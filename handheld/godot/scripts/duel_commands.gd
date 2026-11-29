@@ -94,16 +94,16 @@ func phase_bar() -> DuelPhaseBar:
 	return null
 
 ## A: the card's menu beside it (web showCardActions); an action goes to the engine, Inspect opens the card view.
-func open_menu(it: Dictionary) -> void:
+func open_menu(it: Dictionary) -> DuelActionMenu:
 	var list := entries(it)
 	if list.is_empty():
-		return
+		return null
 	var reason := await activation_reason(it, list)
 	if reason != "":
 		list.push_front({"label": "Activate", "reason": reason})
 	# The focus moved on while the reason was asked: no menu for the card left behind.
 	if not s.modals.is_empty() or s.busy or s.focus.key != str(it.get("key", "")):
-		return
+		return null
 	Pad.rumble(0.3, 0.2, 0.08)
 	var menu := DuelActionMenu.new(list, it.rect)
 	menu.chosen.connect(func(i: int):
@@ -117,6 +117,7 @@ func open_menu(it: Dictionary) -> void:
 		else:
 			s.flow.answer(e.response))
 	s.push(menu)
+	return menu
 
 ## An attack whose only option is a direct one (web attack entry can_direct, the opponent has no monster): the engine
 ## would declare it without asking, so the aim asks for the one confirm first.
@@ -208,7 +209,7 @@ func with_options(list: Array) -> Array:
 		if str(out[i][0]) in ["select", "b"]:
 			at = i
 			break
-	out.insert(at, ["start", "Options"])
+	out.insert(at, ["start", "Options", "hk:duel.options"])
 	return out
 
 ## The legend for the screen's state (fixed order a, x, y, lb, rb, lt, rt, start, select, b): the result, the top
@@ -230,19 +231,23 @@ func legend() -> Array:
 		elif not entries(it).is_empty():
 			list.append(["a", "Actions"])
 		if s.places.inspectable(it) > 0:
-			list.append(["x", "Inspect"])
+			list.append(["x", "Inspect", "mouse:right"])
 		var phases := s.actions.command_prompt() and (s.actions.phase_action(8) != null or s.actions.phase_action(256) != null or s.actions.phase_action(512) != null)
+		# Desk mode: the phases by key (Space: the next one) or a click on the phase bar; no hand / field jump, no peek
+		# (the piles open on a click).
 		if phases:
-			list.append(["y", "Phases"])
+			list.append(["y", "Phases", ""])
+			list.append(["", "Next phase", "hk:duel.next-phase"])
 		if s.focus.jump() != "":
-			list.append(["rb", "Field" if s.focus.in_hand() else "Hand"])
-		list.append(["lt", "Peek"])
-		list.append(["start", "Options"])
-		list.append(["select", "Chain"])
+			list.append(["rb", "Field" if s.focus.in_hand() else "Hand", ""])
+		list.append(["lt", "Peek", ""])
+		list.append(["start", "Options", "hk:duel.options"])
+		list.append(["select", "Chain", "hk:duel.chain"])
+		list += RunRestart.legend_entry()
 	elif saving:
 		list = []
 	elif s.flow.stalled:
-		list = [["a", "Retry"], ["start", "Options"]]
+		list = [["a", "Retry", "key:Enter"], ["start", "Options", "hk:duel.options"]]
 	else:
 		list = s.chain.legend()
 	return list

@@ -34,7 +34,7 @@ func _code() -> int:
 func _moved() -> void:
 	if sel < _cards().size():
 		show_detail(_cards()[sel], true)
-	var list: Array = [["dpad", "Change"]]
+	var list: Array = [["dpad", "Change", ["mouse:left", "mouse:wheel"]]]
 	if _code() > 0:
 		list.append(["x", "Inspect"])
 	if _total() == int(m.get("count", 0)):
@@ -106,3 +106,45 @@ func _draw() -> void:
 		draw_string(UIKit.font("text"), Vector2(badge.position.x + 8, badge.position.y + 25), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, PICKED if int(values[i]) > 0 else UIKit.TEXT)
 	if live() and sel < rects.size() and (rects[sel] as Rect2).size != Vector2.ZERO:
 		UIKit.draw_focus(self, (rects[sel] as Rect2).grow(4), 8.0, _t)
+
+# Desk mode: the cards holding counters ("k:<i>"); hover focuses, a click adds one to the focused card's number (back
+# to 0 past what it may give), the wheel adds or removes one, a right click inspects.
+func desk_targets() -> Array:
+	var out: Array = []
+	var rects := _rects()
+	for i in rects.size():
+		if (rects[i] as Rect2).size != Vector2.ZERO:
+			out.append({"id": "k:%d" % i, "rect": rects[i], "inspect": int(_cards()[i].get("code", 0)) > 0})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= _cards().size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_moved()
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if super(id, button):
+		return true
+	var i := _id_index(id)
+	if not str(id).begins_with("k:") or i < 0 or button == MOUSE_BUTTON_RIGHT:
+		return false
+	pointer_focus(id)
+	var most := int(_cards()[sel].get("count", 0))
+	var room := int(values[sel]) < most and _total() < int(m.get("count", 0))
+	var v := int(values[sel])
+	if button == MOUSE_BUTTON_LEFT:
+		v = v + 1 if room else 0
+	elif button == MOUSE_BUTTON_WHEEL_UP:
+		v = v + 1 if room else v
+	else:
+		v = maxi(0, v - 1)
+	if v == int(values[sel]):
+		Sfx.play("back")
+		return true
+	values[sel] = v
+	Sfx.play("tick")
+	_moved()
+	return true

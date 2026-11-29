@@ -114,3 +114,18 @@ func _draw() -> void:
 		draw_rim(r)
 	if live() and sel < zones.size():
 		UIKit.draw_focus(self, (zones[sel].rect as Rect2).grow(4), 8.0, _t)
+
+# Desk mode: the offered zones ("z:<i>"); hover focuses, a click picks (or unmarks) one.
+func desk_targets() -> Array:
+	var out: Array = []
+	for i in zones.size():
+		out.append({"id": "z:%d" % i, "rect": zones[i].rect})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= zones.size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_refresh()

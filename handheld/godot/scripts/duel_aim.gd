@@ -162,7 +162,7 @@ func _draw() -> void:
 	src.shadow_size = 14
 	draw_style_box(src, _source.grow(3))
 	if not t.is_empty() and t.kind != "choose":
-		_arrow(_from, _tip.value, t.kind == "direct")
+		draw_arrow(self, _from, _tip.value, t.kind == "direct", _t)
 	# The strip and its words lie over the arrow (a direct attack from column 7 crosses columns 8-9), the words at its
 	# two ends: the request left (under columns 1-2), the target (or the web's subtitle) right (under columns 8-9).
 	draw_style_box(UIKit.box(Color(0.02, 0.06, 0.09, 0.97), 10, Color(UIKit.CURRENT_EDGE, 0.75)), STRIP)
@@ -201,7 +201,8 @@ func _status(t: Dictionary) -> String:
 	return "Target: %s\n%s %d" % [name, "DEF" if DuelSession.defense(c) else "ATK", int(c.get("defense" if DuelSession.defense(c) else "attack", 0))]
 
 ## web .pad-aim: a flowing dashed trail (yellow and orange, faded in from the attacker) with a glow, and the head.
-func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
+## Also the attack drag's arrow (DuelDrag), on its own canvas item.
+static func draw_arrow(ci: CanvasItem, from: Vector2, tip: Vector2, enemy: bool, t: float) -> void:
 	var d := tip - from
 	var length := d.length()
 	if length < 6.0:
@@ -209,8 +210,8 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 	var u := d / length
 	var n := Vector2(-u.y, u.x)
 	var body := maxf(0.0, length - 16.0)
-	PixelDraw.line(self, from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), 9)
-	var flow := fmod(_t * 57.0, 24.0)
+	PixelDraw.line(ci, from + u * body * 0.22, from + u * body, Color(TRAIL_B, 0.35), 9)
+	var flow := fmod(t * 57.0, 24.0)
 	var s := -24.0 + flow
 	while s < body:
 		for part in [[0.0, 14.0, TRAIL_A], [14.0, 24.0, TRAIL_B]]:
@@ -218,9 +219,24 @@ func _arrow(from: Vector2, tip: Vector2, enemy: bool) -> void:
 			var a1 := clampf(s + part[1], 0.0, body)
 			if a1 > a0:
 				var fade := clampf((a0 + a1) / 2.0 / maxf(1.0, body * 0.22), 0.0, 1.0)
-				PixelDraw.line(self, from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), 4)
+				PixelDraw.line(ci, from + u * a0, from + u * a1, Color(part[2], 0.95 * fade), 4)
 		s += 24.0
-	var pulse := 0.75 + 0.25 * sin(_t * 10.5) if enemy else 1.0
+	var pulse := 0.75 + 0.25 * sin(t * 10.5) if enemy else 1.0
 	var head := PackedVector2Array([tip + u * 26.0, tip - u * 8.0 + n * 18.0, tip - u * 8.0 - n * 18.0])
-	PixelDraw.polygon(self, PackedVector2Array([tip + u * 32.0, tip - u * 12.0 + n * 24.0, tip - u * 12.0 - n * 24.0]), Color(TRAIL_B, 0.45 * pulse))
-	PixelDraw.polygon(self, head, Color("ffd0c4") if enemy else TRAIL_A)
+	PixelDraw.polygon(ci, PackedVector2Array([tip + u * 32.0, tip - u * 12.0 + n * 24.0, tip - u * 12.0 - n * 24.0]), Color(TRAIL_B, 0.45 * pulse))
+	PixelDraw.polygon(ci, head, Color("ffd0c4") if enemy else TRAIL_A)
+
+# Desk mode: the targets ("t:<i>"); hover aims the arrow at one (as the D-pad would), a click declares it.
+func desk_targets() -> Array:
+	var out: Array = []
+	for i in targets.size():
+		out.append({"id": "t:%d" % i, "rect": targets[i].rect, "inspect": targets[i].kind == "monster"})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	var i := _id_index(id)
+	if i < 0 or i >= targets.size() or i == sel or not live():
+		return
+	sel = i
+	Sfx.play("tick")
+	_moved()

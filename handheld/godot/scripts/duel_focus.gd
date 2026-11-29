@@ -52,7 +52,9 @@ func set_key(k: String) -> void:
 ## The place a move leads to, "" when nothing lies that way.
 func step(d: Vector2i) -> String:
 	if in_hand() and d.x != 0 and hand.own.size() > 0:
-		return "h:%d" % posmod(hand_index() + d.x, hand.own.size())
+		# Card order as shown (the same as the engine's unless the hand was arranged by dragging in desk mode).
+		var shown := hand.display()
+		return "h:%d" % shown[posmod(shown.find(hand_index()) + d.x, shown.size())]
 	var list := items()
 	var rects: Array = []
 	var from := -1

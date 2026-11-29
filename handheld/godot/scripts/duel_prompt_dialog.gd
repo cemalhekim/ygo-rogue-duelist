@@ -386,3 +386,10 @@ func _draw_tiles() -> void:
 	if sel < items.size() and items[sel].has("tile") and not covered and not busy:
 		focus = items[sel].rect
 	DuelPromptParts.draw_tiles(card, tiles, picked, page * per_page(), per_page(), _tile_rect, TILE, _textures, focus, _t)
+
+# Desk mode (DuelPromptDialogDesk).
+func desk_targets() -> Array: return DuelPromptDialogDesk.targets(self)
+func pointer_focus(id: Variant) -> void: DuelPromptDialogDesk.focus(self, id)
+func choose_nth(n: int) -> bool: return DuelPromptDialogDesk.choose_nth(self, n)
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	return super(id, button) or (button == MOUSE_BUTTON_RIGHT and DuelPromptDialogDesk.inspect(self, id))
