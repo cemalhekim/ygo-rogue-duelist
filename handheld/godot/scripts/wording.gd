@@ -1,0 +1,72 @@
+class_name Wording
+## Texts that name a control (keyboard and mouse plan): one template, worded for the input mode in use. Pad mode names
+## the pad button; desk mode names what the Legend shows for the same action (a mouse button, or the live key of a
+## hotkey, so a rebinding shows here too). A template names controls in braces:
+##   {press a}       pad "Press A"      desk "Click" (a), "Right click" (x), "Press Esc" (b), "Press <key>" (a key)
+##   {press_on a}    pad "Press A on"   desk "Click" (a mouse button takes its object directly), "Press <key> on"
+##   {name a}        pad "A"            desk "left click", "right click", "the wheel", "the arrow keys", "Esc", "C", …
+## After the pad button an optional "=<DeskGlyphs token>" names the desk control: {press start=hk:duel.next-phase}.
+## Without it: a = left click, x = right click (inspect), b = the Back key, dpad = the arrow keys (DESK). A phrase that
+## does not start a sentence begins in lower case ("…, then press Start.").
+
+const PAD := {
+	"a": "A", "b": "B", "x": "X", "y": "Y", "lb": "LB", "rb": "RB", "lt": "LT", "rt": "RT", "start": "Start",
+	"select": "Select", "dpad": "the D-pad",
+}
+const DESK := {"a": "mouse:left", "x": "mouse:right", "b": "hk:back", "dpad": "keys:arrows"}
+const MOUSE := {
+	"mouse:left": ["Click", "left click"], "mouse:right": ["Right click", "right click"],
+	"mouse:wheel": ["Turn the wheel", "the wheel"], "keys:arrows": ["Use the arrow keys", "the arrow keys"],
+}
+
+static var _re: RegEx
+
+## The template worded for the input mode in use.
+static func fill(template: String) -> String:
+	if _re == null:
+		_re = RegEx.create_from_string("\\{(press_on|press|name) ([a-z]+)(?:=([^}]+))?\\}")
+	var out := ""
+	var at := 0
+	for m in _re.search_all(template):
+		out += template.substr(at, m.get_start() - at)
+		var verb := m.get_string(1)
+		var said := phrase(verb, m.get_string(2), m.get_string(3))
+		# A verb phrase inside a sentence starts in lower case; a name (A, Esc, LB) never changes.
+		var lead := out.strip_edges(false, true)
+		var starts := lead == "" or lead[-1] in [".", "!", "?", "·"]
+		if verb != "name" and not starts:
+			said = said.substr(0, 1).to_lower() + said.substr(1)
+		out += said
+		at = m.get_end()
+	return out + template.substr(at)
+
+## One phrase: `verb` press / press_on / name for pad button `button`, desk token `desk` ("" = DESK's default).
+static func phrase(verb: String, button: String, desk: String = "") -> String:
+	if not Pad.desk():
+		var pad: String = PAD.get(button, button.to_upper())
+		match verb:
+			"press":
+				return "Press " + pad
+			"press_on":
+				return "Press %s on" % pad
+		return pad
+	var token: String = desk if desk != "" else DESK.get(button, "")
+	if MOUSE.has(token):
+		return MOUSE[token][1] if verb == "name" else MOUSE[token][0]
+	var key := desk_name(token)
+	match verb:
+		"press":
+			return "Press " + key
+		"press_on":
+			return "Press %s on" % key
+	return key
+
+## The key a DeskGlyphs token stands for, as a key cap reads it ("Esc", "Space", "C"); "—" for an unbound action.
+static func desk_name(token: String) -> String:
+	if MOUSE.has(token):
+		return MOUSE[token][1]
+	return Hotkeys.key_label(DeskGlyphs.key_of(token))
+
+## How pages turn, in the mode in use (pad "LT / RT turn the pages", desk "The wheel turns the pages").
+static func pages() -> String:
+	return "The wheel turns the pages" if Pad.desk() else "LT / RT turn the pages"

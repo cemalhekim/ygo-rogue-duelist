@@ -4,7 +4,7 @@ class_name SettingsRows
 ## and defaults — every row whose effect this client draws or applies. Left out (controller adjudication): Text Size,
 ## UI Scale, Deck Card Size, Split Deck Editor, Screen Orientation (fixed 1920x1080 stage); Language (English strings);
 ## Duel Look, Card Sleeve, Tutorial (screens outside the plan); Controller Button Guide (the legend is always on);
-## Pause When Tabbed Out, Keyboard Shortcuts, Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats
+## Pause When Tabbed Out, Keyboard Shortcuts (the Hotkeys tab replaces it), Compatibility Mode, Preload Game Assets, Devices & App, Replays & Stats
 ## (touch, web, online, cloud). Every one of the web's visual effects (Effects tab) is drawn (DuelJuice and earlier).
 ##
 ## A row: {kind: "slider"|"toggle"|"effect"|"device"|"pixel", key, title, desc, min, max, step, unit}. An "effect" row is on
@@ -15,6 +15,8 @@ const TABS := [
 	["Effects", "Turn off anything you would rather not see. Duels play out the same either way."],
 	["Gameplay", ""],
 	["Display", ""],
+	# Settings > Hotkeys (keyboard and mouse plan): drawn by SettingsHotkeys, no rows here.
+	["Hotkeys", ""],
 ]
 
 static func rows(tab: int) -> Array:
@@ -59,7 +61,7 @@ static func rows(tab: int) -> Array:
 				# value (the web's default 200) shows as 1000.
 				_slider("manualResponseWindow", "Response Window", "Time to chain on the opponent’s turn. At least one second on a controller.", GameSettings.PAD_RESPONSE_MIN, 2000, 50, " ms"),
 			]
-		_:
+		3:
 			return [
 				_toggle("reduceMotion", "Reduce Motion", ""),
 				_toggle("japaneseNames", "Original Japanese Names", "Duelists use their original Japanese names. Card names stay the same."),
@@ -69,6 +71,7 @@ static func rows(tab: int) -> Array:
 				# Handheld only (user, 2026-11-25): a device preference like Stack Duplicate Cards.
 				{"kind": "pixel", "key": PixelArt.KEY, "title": "Pixel look", "desc": "Picture block size (Off: smooth). The pixel GUI and fonts are always on."},
 			]
+	return []
 
 static func _slider(key: String, title: String, desc: String, lo: int, hi: int, step: int, unit: String) -> Dictionary:
 	return {"kind": "slider", "key": key, "title": title, "desc": desc, "min": lo, "max": hi, "step": step, "unit": unit}

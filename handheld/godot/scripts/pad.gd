@@ -215,13 +215,16 @@ func _key(e: InputEventKey) -> void:
 				top.hotkey_release(released)
 		return
 	set_mode("desk")
+	var layer := top_layer()
+	# A layer waiting for a key to bind (Settings > Hotkeys) takes every key press first: nothing else acts on it.
+	if layer and layer.has_method("key_capture") and layer.key_capture(e):
+		return
 	if e.ctrl_pressed or e.alt_pressed or e.meta_pressed:
 		return
 	# Arrows always move the focus (the D-pad path).
 	if KEY_DIRS.has(e.keycode):
 		_hold_dir(e.keycode, d)
 		return
-	var layer := top_layer()
 	# A text field being typed into takes the key first (letters, digits, Space, Backspace): no hotkey, no WASD. Also
 	# during the lock after a window opens, so the first letters typed after the search key are not lost.
 	if layer and layer.has_method("text_input") and layer.text_input(e):

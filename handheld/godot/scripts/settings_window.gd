@@ -8,11 +8,14 @@ extends Modal
 ## Select in the deck editor and the run's end. Rows and tabs: SettingsRows.
 ## Desk mode: a click on a tab opens it, on a row focuses and switches it (on a Pixel look cell picks that cell), a
 ## slider follows a drag or a click on it and steps with the wheel; the wheel elsewhere pages; tab.prev / tab.next keys.
+## The Hotkeys tab (keyboard and mouse plan) is SettingsHotkeys: the window hands it focus, A, the mouse and, while a
+## key is awaited, every key press (key_capture) and pad button (only B acts: it cancels).
 
 const ROW_H := 104.0
 const ROW_GAP := 14.0
 const PER_PAGE := 6
 const PANE := Rect2(60, 200, 1380, 6 * 104.0 + 5 * 14.0)
+const HOTKEYS := 4
 
 var tab := 0
 var sel := 0
@@ -22,21 +25,29 @@ var page := 0
 var _knobs := {}
 var _save_in := -1.0
 var _tab_x := Spring.new(0.0, 260.0, 22.0)
+var hk: SettingsHotkeys
 
 func _init() -> void:
 	super(Vector2(1500, 940), "Settings")
+	hk = SettingsHotkeys.new(self)
 	tab = last_tab
 	_tab_x.value = float(tab)
+	hk.reset_focus()
 	_legend()
 
 func _rows() -> Array:
 	return SettingsRows.rows(tab)
+
+func refresh_legend() -> void:
+	_legend()
 
 ## Rows per page: six, five under a tab's intro line.
 func _per_page() -> int:
 	return PER_PAGE - (1 if SettingsRows.TABS[tab][1] != "" else 0)
 
 func pages() -> int:
+	if tab == HOTKEYS:
+		return hk.pages()
 	return maxi(1, ceili(_rows().size() / float(_per_page())))
 
 func _page_rows() -> Array:
@@ -49,7 +60,12 @@ func _row() -> Dictionary:
 func _legend() -> void:
 	var list: Array = []
 	var row := _row()
-	if row.get("kind", "") == "slider":
+	if tab == HOTKEYS:
+		if hk.listening():
+			set_legend(hk.legend())
+			return
+		list = hk.legend()
+	elif row.get("kind", "") == "slider":
 		list.append(["dpad", "Adjust"])
 	else:
 		list.append(["a", "Switch"])
@@ -91,7 +107,7 @@ func close() -> void:
 	super()
 
 func _tab_rect(i: int) -> Rect2:
-	var w := 250.0
+	var w := 236.0
 	var gap := 16.0
 	var n := SettingsRows.TABS.size()
 	var total := n * w + (n - 1) * gap
@@ -146,6 +162,8 @@ func draw_card(t: float) -> void:
 	if intro != "":
 		UIKit.draw_block(card, text, Rect2(PANE.position.x, PANE.position.y, PANE.size.x, 60), intro, 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		top = 1
+	if tab == HOTKEYS:
+		hk.draw(card, t, not covered and not busy and not is_closing())
 	for i in list.size():
 		_draw_row(list[i], _row_rect(i + top), i == sel and not covered and not busy and not is_closing(), t)
 	if pages() > 1:
@@ -182,63 +200,13 @@ func _draw_row(row: Dictionary, r: Rect2, focused: bool, t: float) -> void:
 	var control := _control_rect(r)
 	var value = SettingsRows.read(row)
 	if row.kind == "slider":
-		_draw_slider(row, int(value), control)
+		SettingsDraw.slider(card, row, int(value), control, _track_rect(control))
 	elif row.kind == "pixel":
-		_draw_choice(str(value), control)
+		SettingsDraw.choice(card, str(value), control)
 	else:
-		_draw_switch(row.key, bool(value), Rect2(control.end.x - 112, control.get_center().y - 28, 112, 56))
+		SettingsDraw.switch(card, _knobs, row.key, bool(value), Rect2(control.end.x - 112, control.get_center().y - 28, 112, 56))
 	if focused:
 		UIKit.draw_focus(card, r, 16, t)
-
-## A switch (web input.switch): a pill whose knob springs across; teal when on.
-func _draw_switch(key: String, on: bool, r: Rect2) -> void:
-	if not _knobs.has(key):
-		_knobs[key] = Spring.new(1.0 if on else 0.0, 320.0, 22.0)
-	var k: Spring = _knobs[key]
-	k.target = 1.0 if on else 0.0
-	var pill := UIKit.panel(Color("1d9a7f") if on else UIKit.DISABLED, int(r.size.y / 2.0), UIKit.IN_DECK if on else Color(1, 1, 1, 0.18))
-	pill.shadow_size = 0
-	card.draw_style_box(pill, r)
-	var d := r.size.y - 12
-	var x := lerpf(r.position.x + 6, r.end.x - 6 - d, clampf(k.value, 0.0, 1.0))
-	PixelDraw.disc(card, Vector2(x + d / 2.0, r.get_center().y), d / 2.0, Color.WHITE if on else Color("b9c6cc"))
-	var f := UIKit.font("display")
-	var label := "ON" if on else "OFF"
-	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-	card.draw_string(f, Vector2(r.position.x - 24 - w, r.get_center().y + 11), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if on else UIKit.MUTED)
-
-## The Pixel look's three settings side by side, the chosen one lit teal (as the switch when on).
-func _draw_choice(value: String, r: Rect2) -> void:
-	var f := UIKit.font("display")
-	var n := PixelArt.MODES.size()
-	var w := (r.size.x - 12.0 * (n - 1)) / n
-	for i in n:
-		var m: String = PixelArt.MODES[i]
-		var on := m == value
-		var cell := Rect2(r.position.x + i * (w + 12.0), r.get_center().y - 28, w, 56)
-		var pill := UIKit.panel(Color("1d9a7f") if on else UIKit.DISABLED, 28, UIKit.IN_DECK if on else Color(1, 1, 1, 0.18))
-		pill.shadow_size = 0
-		card.draw_style_box(pill, cell)
-		var label: String = PixelArt.LABELS[m]
-		var fs := UIKit.fit_line(f, label, w - 20, 30, 18)
-		var lw := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		card.draw_string(f, Vector2(cell.get_center().x - lw / 2.0, cell.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT if on else UIKit.MUTED)
-
-## A slider (web input[type=range] + output): the track, its filled part, the knob and the value with its unit.
-func _draw_slider(row: Dictionary, v: int, r: Rect2) -> void:
-	var f := UIKit.font("display")
-	var label := "%d%s" % [v, row.unit]
-	var lw := 120.0
-	var track := _track_rect(r)
-	var k := clampf(float(v - row.min) / float(maxi(1, row.max - row.min)), 0.0, 1.0)
-	# A pixel bar (trough, flat fill with a highlight row) and a square block knob with a keyline and a hard shadow.
-	PixelDraw.bar(card, track, k, Color("1d9a7f"))
-	var knob := Rect2(track.position.x + track.size.x * k - 15, track.get_center().y - 18, 30, 36)
-	PixelDraw.panel(card, knob, Color.WHITE, UIKit.KEYLINE, 1, UIKit.PX, UIKit.SHADOW)
-	card.draw_rect(PixelDraw.snap_rect(Rect2(knob.get_center().x - 1.5, knob.position.y + 9, 3, 18)), Color("9fb4bf"))
-	var fs := UIKit.fit_line(f, label, lw, 34, 18)
-	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	card.draw_string(f, Vector2(r.end.x - w, r.get_center().y + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.TEXT)
 
 func _change(dir: int, wrap: bool = false) -> void:
 	var row := _row()
@@ -250,6 +218,9 @@ func _change(dir: int, wrap: bool = false) -> void:
 
 func pad_dir(d: Vector2i) -> void:
 	if busy or is_closing():
+		return
+	if tab == HOTKEYS:
+		hk.pad_dir(d)
 		return
 	if d.y != 0:
 		var next := clampi(sel + d.y, 0, _page_rows().size() - 1)
@@ -268,9 +239,15 @@ func pad_dir(d: Vector2i) -> void:
 func pad_button(name: String) -> void:
 	if busy or is_closing():
 		return
+	if tab == HOTKEYS and hk.listening():
+		if name == "b":
+			hk.cancel()
+		return
 	match name:
 		"a":
-			if _row().get("kind", "") != "slider":
+			if tab == HOTKEYS:
+				hk.activate()
+			elif _row().get("kind", "") != "slider":
 				_change(1, true)
 		"lb", "rb":
 			_open_tab((tab + (1 if name == "rb" else -1) + SettingsRows.TABS.size()) % SettingsRows.TABS.size())
@@ -279,6 +256,7 @@ func pad_button(name: String) -> void:
 			if p >= 0 and p < pages():
 				page = p
 				sel = 0
+				hk.reset_focus()
 				Sfx.play("tick")
 				_legend()
 		_:
@@ -289,6 +267,7 @@ func _open_tab(i: int) -> void:
 	last_tab = tab
 	sel = 0
 	page = 0
+	hk.reset_focus()
 	Sfx.play("tick")
 	Pad.rumble(0.15, 0.0, 0.04)
 	_legend()
@@ -302,6 +281,8 @@ func pointer_targets() -> Array:
 		list.append({"id": "tab:%d" % i, "rect": to_stage(_tab_rect(i))})
 	for i in _page_rows().size():
 		list.append({"id": "row:%d" % i, "rect": to_stage(_row_rect(i + _top()))})
+	if tab == HOTKEYS:
+		list += hk.targets()
 	if pages() > 1:
 		var pager := _pager_rects(_pager_w())
 		if page > 0:
@@ -312,6 +293,9 @@ func pointer_targets() -> Array:
 
 ## A row takes the focus as up / down would; tabs and the pager are no focus targets.
 func pointer_focus(id: Variant) -> void:
+	if tab == HOTKEYS and not busy and not is_closing():
+		hk.pointer_focus(id)
+		return
 	if busy or is_closing() or not str(id).begins_with("row:"):
 		return
 	var i := int(str(id).substr(4))
@@ -321,11 +305,14 @@ func pointer_focus(id: Variant) -> void:
 		_legend()
 
 func pointer_pages() -> bool:
-	return pages() > 1
+	return pages() > 1 and not hk.listening()
 
 func pointer_click(id: Variant, button: MouseButton) -> bool:
 	if busy or is_closing():
 		return true
+	# A key being awaited: any click cancels it and does nothing else.
+	if tab == HOTKEYS and hk.listening():
+		return hk.pointer_click(id, button)
 	var key := str(id)
 	if key.begins_with("tab:"):
 		if button == MOUSE_BUTTON_LEFT:
@@ -338,6 +325,8 @@ func pointer_click(id: Variant, button: MouseButton) -> bool:
 			pad_button("rt" if key == "page:1" else "lt")
 			return true
 		return false
+	if tab == HOTKEYS:
+		return hk.pointer_click(id, button)
 	pointer_focus(id)
 	var row := _row()
 	if button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -388,3 +377,7 @@ func hotkey(action: String) -> bool:
 		pad_button("lb" if action == "tab.prev" else "rb")
 		return true
 	return false
+
+## Pad hands every key press here first: while the Hotkeys tab awaits a key, it takes them all.
+func key_capture(e: InputEventKey) -> bool:
+	return tab == HOTKEYS and not busy and not is_closing() and hk.key_capture(e)
