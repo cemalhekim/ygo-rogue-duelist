@@ -2,7 +2,8 @@ class_name VictoryReceipt
 extends Modal
 ## The victory receipt shown again when a run with waiting rewards is resumed from the title (web load-slot →
 ## go('shop') → showVictoryReceipt): the deck-minimum notice, the coins won, the personal bests and what the coins
-## were paid for (DuelResult.reward_rows: hidden feats, rewards, battle bonuses), in two columns paged with LT/RT;
+## were paid for (DuelResult.reward_rows: hidden feats, rewards, battle bonuses), in two columns paged with LT/RT (desk
+## mode: the wheel or the page arrows);
 ## Continue (A) goes on to the reward slots (web data-do="reward-slots").
 
 const PER_COLUMN := 9
@@ -33,7 +34,7 @@ func _update_legend() -> void:
 	if page < pages() - 1:
 		paging.append("rt")
 	if not paging.is_empty():
-		list.append([paging, "Page"])
+		list.append([paging, "Page", "mouse:wheel"])
 	set_legend(list)
 
 func _process(dt: float) -> void:
@@ -77,8 +78,7 @@ func draw_card(_time: float) -> void:
 		var ink := UIKit.LIT if row.secret else (UIKit.TEXT if not row.header else UIKit.COIN)
 		card.draw_string(tf, Vector2(box.position.x + 12, box.position.y + 28), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 60), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+		page_line(Vector2(card.size.x - 220, card.size.y - 60), page, pages())
 
 func pad_button(name: String) -> void:
 	if is_closing():
@@ -95,3 +95,9 @@ func pad_button(name: String) -> void:
 				page = p
 				Sfx.play("tick")
 				_update_legend()
+
+## Desk mode: Continue (a click presses it, A) and the page arrows.
+func pointer_targets() -> Array:
+	if is_closing():
+		return []
+	return [{"id": "continue", "rect": button.stage_rect()}] + pager_targets()

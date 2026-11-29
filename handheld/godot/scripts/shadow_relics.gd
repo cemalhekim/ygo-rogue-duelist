@@ -7,12 +7,16 @@ extends Control
 ## Edit deck and Relics.
 ## Pad: left/right between the relics, A chooses (cursed-choose), LB rerolls (cursed-reroll), Y skips an extra pick
 ## (cursed-skip), X opens the run's relics, Select Edit deck.
+## Desk mode (ShopScreen forwards the pointer here): hover focuses a relic, a click chooses it, a right click on one opens
+## the run's relics (X), the footer's Reroll and Skip buttons are clicked; D (shop.deck) is Edit deck.
 
 var shop: ShopScreen
 var offer: Dictionary = {}
 var sel := 0
 var _deal := Spring.new(0.0, 200.0, 18.0)
 var _t := 0.0
+## The footer buttons drawn this frame (desk mode targets): {"reroll" / "skip": rect}.
+var _foot := {}
 
 func _init(host: ShopScreen) -> void:
 	shop = host
@@ -32,13 +36,13 @@ func _picked() -> Array:
 	return offer.get("picked", []) if offer.get("picked") is Array else []
 
 func legend() -> Array:
-	var list: Array = [["a", "Choose relic"], ["x", "Relics"]]
+	var list: Array = [["a", "Choose relic"], ["x", "Relics", "mouse:right"]]
 	if int(RouteRules.num(offer.get("rerolls_left"))) > 0:
-		list.append(["lb", "Reroll"])
+		list.append(["lb", "Reroll", ""])
 	if not _picked().is_empty():
-		list.insert(2, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic"])
+		list.insert(2, ["y", "Skip third relic" if _picked().size() > 1 else "Skip second relic", ""])
 	if not DeckRules.fixed(ShopRules.run()):
-		list.append(["select", "Edit deck"])
+		list.append(["select", "Edit deck", "hk:shop.deck"])
 	return list
 
 func _process(dt: float) -> void:
@@ -84,6 +88,7 @@ func _draw() -> void:
 	for e in foot:
 		total += d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0 + 30.0 + (48.0 if e[2] else 0.0)
 	var x := 960.0 - (total - 30.0) / 2.0
+	_foot = {}
 	for e in foot:
 		var w := d.get_string_size(e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
 		if e[2]:
@@ -92,7 +97,8 @@ func _draw() -> void:
 		draw_style_box(UIKit.box(UIKit.PANEL if e[2] else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
 		draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if e[2] else UIKit.MUTED)
 		if e[2]:
-			UIKit.draw_prompt(self, e[1], Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))
+			UIKit.draw_binding(self, e[1], "", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))
+			_foot["reroll" if e[1] == "lb" else "skip"] = rb
 		x += w + 30.0
 
 func pad_dir(dv: Vector2i) -> void:
@@ -150,3 +156,26 @@ func _send(action: String, value) -> void:
 		shop._update_legend()
 		return
 	shop.flow.after_shadow()
+
+## Desk mode: the relics ("o:<i>"; a right click opens the run's relics, X) and the footer's enabled buttons.
+func pointer_targets() -> Array:
+	var out: Array = []
+	for i in _options().size():
+		out.append({"id": "o:%d" % i, "rect": _box(i), "inspect": true})
+	for k in _foot:
+		out.append({"id": k, "rect": _foot[k]})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	if not str(id).begins_with("o:"):
+		return
+	var i := int(str(id).substr(2))
+	if i != sel:
+		sel = i
+		Sfx.play("tick")
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id) in ["reroll", "skip"]:
+		pad_button("lb" if str(id) == "reroll" else "y")
+		return true
+	return false

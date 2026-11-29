@@ -26,7 +26,7 @@ func _update_legend() -> void:
 	if page < pages() - 1:
 		paging.append("rt")
 	if not paging.is_empty():
-		list.append([paging, "Page"])
+		list.append([paging, "Page", "mouse:wheel"])
 	list.append(["b", "Close"])
 	set_legend(list)
 
@@ -52,8 +52,7 @@ func draw_card(_time: float) -> void:
 		var ink := UIKit.LIT if r.secret else (UIKit.TEXT if not r.header else UIKit.COIN)
 		card.draw_string(tf, Vector2(box.position.x + 12, box.position.y + 29), label, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink)
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(df, Vector2(card.size.x - 220, card.size.y - 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+		page_line(Vector2(card.size.x - 220, card.size.y - 30), page, pages())
 
 func pad_button(name: String) -> void:
 	if name in ["lt", "rt"]:

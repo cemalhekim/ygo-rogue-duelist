@@ -119,7 +119,7 @@ func _draw_button(r: Rect2, which: String, on: bool, glyph: String) -> void:
 	if on and glyphs:
 		# Edit deck sits under the keeper: its glyph goes on its left side, clear of the keeper's focus frame.
 		var at := Vector2(r.position.x - 30, r.get_center().y - 26) if which == "edit" else r.position - Vector2(16, 20)
-		UIKit.draw_prompt(self, glyph, Rect2(at, Vector2(52, 52)))
+		UIKit.draw_binding(self, glyph, {"rb": "hk:shop.buy", "select": "hk:shop.deck"}[glyph], Rect2(at, Vector2(52, 52)))
 
 ## web .shop-next: an arrow with crossed swords ("Next Duel!"), Start; red here (gold is the focus frame's).
 func _draw_next() -> void:
@@ -140,7 +140,7 @@ func _draw_next() -> void:
 	PixelDraw.line(self, sc + Vector2(-r * 0.55, r * 0.25), sc + Vector2(-r * 0.15, r * 0.65), ink, 2)
 	PixelDraw.line(self, sc + Vector2(r * 0.55, r * 0.25), sc + Vector2(r * 0.15, r * 0.65), ink, 2)
 	if next_on and glyphs:
-		UIKit.draw_prompt(self, "start", Rect2(next_rect.position.x - 18, next_rect.position.y - 18, 52, 52))
+		UIKit.draw_binding(self, "start", "hk:shop.next", Rect2(next_rect.position.x - 18, next_rect.position.y - 18, 52, 52))
 
 ## shopkeeper-talk.js: a pixel speech bubble above his head (cream on dark brown, a tail pointing down).
 func _draw_bubble() -> void:

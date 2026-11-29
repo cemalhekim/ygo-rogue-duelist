@@ -6,6 +6,8 @@ extends Control
 ## the buttons.) The shadow relic screen has no LP header (web renderCursedRelics).
 
 var s: ShopScreen
+## Desk mode: the shelf page arrows drawn this frame, {dir: stage rect} (ShopInput's targets; a click is LT / RT).
+var pagers := {}
 
 func _init(screen: ShopScreen) -> void:
 	s = screen
@@ -18,6 +20,7 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var r := s.run()
 	var d := UIKit.font("display")
+	pagers = {}
 	if s.shadow:
 		return
 	var lp := lp_rect()
@@ -39,7 +42,18 @@ func _draw() -> void:
 	if s.pages() > 1:
 		var text := "Page %d/%d" % [s.page + 1, s.pages()]
 		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		draw_string(d, Vector2(ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw, ShopLayout.SHELF_Y[0] - ShopLayout.HEAD_ABOVE - 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+		var y: float = ShopLayout.SHELF_Y[0] - ShopLayout.HEAD_ABOVE - 2
+		var x := ShopLayout.STOCK_X + ShopLayout.STOCK_W - tw
+		# Desk mode: clickable arrows beside the page, only toward a page that exists.
+		if Pad.desk():
+			x -= 52.0
+			if s.page > 0:
+				pagers[-1] = Rect2(x - 56.0, y - 31, 36, 36)
+			if s.page < s.pages() - 1:
+				pagers[1] = Rect2(x + tw + 16.0, y - 31, 36, 36)
+			for dir in pagers:
+				UIKit.draw_pager(self, dir, pagers[dir])
+		draw_string(d, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 
 ## The header's LP readout (right of the strip).
 func lp_rect() -> Rect2:

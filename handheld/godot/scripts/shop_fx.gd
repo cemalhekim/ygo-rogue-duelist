@@ -7,7 +7,7 @@ var _coins: Array = []
 var _flash := 0.0
 var _flash_at := Vector2.ZERO
 var _tex: Texture2D
-## Button prompts drawn above the shop's buttons: [[button name, rect]] (REROLL's LB).
+## Button prompts drawn above the shop's buttons: [[button name, rect, desk token]] (REROLL's LB; its key in desk mode).
 var prompts: Array = []
 
 func _init() -> void:
@@ -46,7 +46,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	for pr in prompts:
-		UIKit.draw_prompt(self, pr[0], pr[1])
+		UIKit.draw_binding(self, pr[0], pr[2], pr[1])
 	for c in _coins:
 		if c.delay > 0.0:
 			continue

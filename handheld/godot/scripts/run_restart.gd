@@ -7,7 +7,8 @@ extends Control
 ## the focus cancels. While held, a panel above the legend fills a bar, so the restart never fires unseen.
 ## A screen of the web's scopes (draft, routes, duel) adds one, calls press() from hotkey("run.restart") and release()
 ## from hotkey_release("run.restart"), shows legend_entry() while allowed(), and listens to `restarted` (main routes
-## the fresh run as after "new").
+## the fresh run as after "new"). While "restart-run" is awaited (`busy`) Pad stays locked, so the host screen takes
+## no other input.
 
 signal restarted
 
@@ -53,6 +54,11 @@ func _notification(what: int) -> void:
 		release()
 
 func _process(dt: float) -> void:
+	# While the backend restarts the run, the host screen takes no input (pad, keys, mouse): Pad stays locked until the
+	# reply, so nothing acts on the run being replaced.
+	if busy:
+		Pad.lock(100)
+		return
 	if not holding:
 		return
 	# A pad input, or a window opening over the screen (its key release would not reach the screen), cancels.
@@ -70,6 +76,7 @@ func _restart() -> void:
 		queue_redraw()
 		return
 	busy = true
+	Pad.lock(100)
 	queue_redraw()
 	await Game.command("restart-run", null, true)
 	busy = false

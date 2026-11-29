@@ -2,7 +2,8 @@ class_name ShopTour
 extends Modal
 ## The shop tour (web shop-tour.js, the "?" button; shown by itself on the first shop of this device): one part of the
 ## shop per step — the rest dims around it, the part glows and a pointing hand points at it, a bubble names it and says
-## what it does (controller wording). Steps whose part is missing are skipped. A next step, B closes.
+## what it does (controller wording; desk mode names the mouse). Steps whose part is missing are skipped. A next step, B
+## closes. Desk mode: a click anywhere is A (the whole stage is the target), Escape closes.
 
 const STEPS := [
 	["stock", "Welcome to the shop", "These cards are for sale. Press A on a card to tick it. Press X to read it."],
@@ -89,7 +90,7 @@ func _draw() -> void:
 	var bw := 600.0
 	# As tall as its text needs (title line + wrapped text), so it stays clear of the counter's buttons.
 	var tf := UIKit.font("text")
-	var bh := 76.0 + tf.get_multiline_string_size(str(steps[index][2]), HORIZONTAL_ALIGNMENT_LEFT, bw - 48.0, 22, -1, UIKit.WRAP).y
+	var bh := 76.0 + tf.get_multiline_string_size(text_for(str(steps[index][2])), HORIZONTAL_ALIGNMENT_LEFT, bw - 48.0, 22, -1, UIKit.WRAP).y
 	var side := "below"
 	var bubble := Rect2()
 	if r.end.y + 70.0 + bh < 1000.0:
@@ -120,7 +121,7 @@ func _draw() -> void:
 	var count := "%d / %d" % [index + 1, steps.size()]
 	var cw := f.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string(f, Vector2(bubble.end.x - cw - 20, bubble.position.y + 40), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Color("6b5130"), k))
-	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, bh - 68), str(steps[index][2]), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
+	UIKit.draw_block(self, f, Rect2(bubble.position.x + 24, bubble.position.y + 60, bw - 48, bh - 68), text_for(str(steps[index][2])), 26, Color(Color("2b1a0e"), k), HORIZONTAL_ALIGNMENT_LEFT, true, 18)
 	var dirs := {"below": Vector2(0, -1), "above": Vector2(0, 1), "right": Vector2(-1, 0), "left": Vector2(1, 0)}
 	var side_y := clampf(bubble.get_center().y, r.position.y + 20.0, r.end.y - 20.0)
 	var tips := {"below": Vector2(r.get_center().x, r.end.y + 6.0), "above": Vector2(r.get_center().x, r.position.y - 6.0), "right": Vector2(r.end.x + 6.0, side_y), "left": Vector2(r.position.x - 6.0, side_y)}
@@ -162,3 +163,20 @@ func pad_button(name: String) -> void:
 			close()
 		return
 	super(name)
+
+## Desk mode wording of the steps that name a pad button.
+const DESK := {
+	"Press A on a card to tick it. Press X to read it.": "Click a card to tick it. Right click it to read it.",
+	"Press A on one to tick it. Press X to read it.": "Click one to tick it. Right click it to read it.",
+	"Press A on it to see the next boss and its curses.": "Click it to see the next boss and its curses.",
+}
+
+## A step's text in the input mode in use.
+static func text_for(text: String) -> String:
+	if Pad.desk():
+		for k in DESK:
+			text = text.replace(k, DESK[k])
+	return text
+
+func pointer_targets() -> Array:
+	return [] if is_closing() else [{"id": "next", "rect": Rect2(0, 0, 1920, 1080)}]

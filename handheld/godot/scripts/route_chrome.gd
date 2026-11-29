@@ -14,6 +14,8 @@ var boss := false
 var edit_deck := true
 ## Where the header's tools end on the right (the map's header buttons sit beyond it).
 var tools_right := 1872.0
+## The Edit deck prompt's box (a click target in desk mode; empty when it is not shown).
+var edit_rect := Rect2()
 var _t := 0.0
 
 func _init() -> void:
@@ -41,12 +43,14 @@ func _draw_tools() -> void:
 	var d := UIKit.font("display")
 	var x := tools_right
 	var base := 82.0
+	edit_rect = Rect2()
 	if edit_deck:
 		var label := "Edit deck"
 		var w := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		var r := Rect2(x - w - 76, 34, w + 76, 64)
 		draw_style_box(UIKit.box(UIKit.PANEL, 14, Color(1, 1, 1, 0.14)), r)
-		UIKit.draw_prompt(self, "select", Rect2(r.position.x + 14, r.position.y + 14, 36, 36))
+		UIKit.draw_binding(self, "select", "hk:shop.deck", Rect2(r.position.x + 14, r.position.y + 14, 36, 36))
+		edit_rect = r
 		draw_string(d, Vector2(r.position.x + 60, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		x = r.position.x - 36.0
 	if not boss:

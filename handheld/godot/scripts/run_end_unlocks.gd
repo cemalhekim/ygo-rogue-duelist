@@ -13,6 +13,8 @@ var sections: Array = []
 var unlocks: Array = []
 var page := 0
 var per_page := 1
+## Desk mode: the page arrows drawn this frame, {dir: rect on this column} (a click turns the page, RunEnd).
+var pagers := {}
 var _list_top := 0.0
 var _t := 0.0
 
@@ -120,6 +122,7 @@ func _draw_level(box: Rect2) -> void:
 func _draw_unlocks(box: Rect2) -> void:
 	_section(box, Color(1, 1, 1, 0.1))
 	_text(UIKit.font("display"), "Unlocked during this run", Rect2(box.position.x + 20, box.position.y + 10, box.size.x - 40, 44), 38, UIKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	pagers = {}
 	if unlocks.is_empty():
 		_text(UIKit.font("text"), "No new unlocks this run.", Rect2(box.position.x + 20, box.position.y + 64, box.size.x - 40, 40), 26, UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 		return
@@ -144,9 +147,14 @@ func _draw_unlocks(box: Rect2) -> void:
 		draw_string(UIKit.font("text"), Vector2(box.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
 		# Only toward a page that exists (as the run card's pager).
 		if page > 0:
-			UIKit.draw_prompt(self, "lb", Rect2(box.get_center().x - w / 2.0 - 52, y - 28, 36, 36))
+			pagers[-1] = Rect2(box.get_center().x - w / 2.0 - 52, y - 28, 36, 36)
 		if page < pages() - 1:
-			UIKit.draw_prompt(self, "rb", Rect2(box.get_center().x + w / 2.0 + 16, y - 28, 36, 36))
+			pagers[1] = Rect2(box.get_center().x + w / 2.0 + 16, y - 28, 36, 36)
+		for dir in pagers:
+			if Pad.desk():
+				UIKit.draw_pager(self, dir, pagers[dir])
+			else:
+				UIKit.draw_prompt(self, "lb" if dir < 0 else "rb", pagers[dir])
 
 func _text(f: Font, text: String, box: Rect2, start: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	UIKit.draw_block(self, f, box, text, start, color, align, false, 18)

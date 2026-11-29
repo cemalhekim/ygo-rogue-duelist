@@ -8,12 +8,16 @@ extends Control
 ## grids, Y opens the next boss preview, Select Edit deck (web header button; not with a fixed deck), B back (to the
 ## shop or deck editor it came from, else the title). The header's Relics (web relic eye) and, between duels, "Back to
 ## shop" are focusable buttons (A).
+## Desk mode and the legend: RouteInput (hover focuses a part, a click acts on it, number keys start opponent n, hold R
+## restarts the run before the first duel ends).
 
 signal back
 signal edit_deck
 signal duel_started
 ## The header's "Back to shop" (web renderRoutes, stage shop).
 signal shop_back
+## Desk mode: the run was restarted (RunRestart, hold R); main shows the fresh run.
+signal restarted
 
 const AREA := Rect2(48, 206, 1824, 784)
 const BOSS_AREA := Rect2(48, 282, 1824, 596)
@@ -37,6 +41,7 @@ var busy := false
 ## The focused part: {card (index or -1 for the reroll), key}.
 var focus := {"card": 0, "key": "start"}
 var _toast: Toast
+var restart: RunRestart
 var _legend_now: Array = []
 var _layer: Control
 
@@ -67,6 +72,9 @@ func _ready() -> void:
 	chrome.tools_right = x - 20.0
 	_toast = Toast.new()
 	add_child(_toast)
+	restart = RunRestart.new()
+	restart.restarted.connect(restarted.emit)
+	add_child(restart)
 	legend = Legend.new()
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -184,43 +192,10 @@ func _process(_dt: float) -> void:
 	_apply_focus()
 
 func _update_legend() -> void:
-	var list: Array
-	if not modals.is_empty():
-		list = modals[-1].legend_entries
-	elif reel:
-		list = [["a", "Skip"]]
-	else:
-		list = []
-		var label := "" if _dealing() or busy else _action_label()
-		if label != "":
-			list.append(["a", label])
-		if not RouteRules.next_boss(run()).is_empty():
-			list.append(["y", "Next boss"])
-		if chrome.edit_deck:
-			list.append(["select", "Edit deck"])
-		list.append(["b", back_label])
+	var list := RouteInput.legend(self)
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
-
-## The A prompt of the focused part; "" when it cannot act (a disabled action has no glyph).
-func _action_label() -> String:
-	match str(focus.key):
-		"reveal":
-			return "Reveal" if cards[focus.card].can_reveal() else ""
-		"pack":
-			return "View contents"
-		"peek":
-			return "View deck"
-		"start":
-			return "Challenge boss" if RouteRules.boss(run()) else "Start duel"
-		"reroll":
-			return "" if reroll.disabled else "Reroll"
-		"relics":
-			return "Relics"
-		"shop":
-			return "Back to shop"
-	return "Details" if str(focus.key).begins_with("curse:") else ""
 
 func toast(text: String) -> void:
 	_toast.show_text(text)
@@ -378,3 +353,22 @@ func _pop(m: Modal) -> void:
 	if not modals.is_empty():
 		modals[-1].covered = false
 	_apply_focus()
+
+func pointer_targets() -> Array:
+	return RouteInput.targets(self)
+
+func pointer_focus(id: Variant) -> void:
+	RouteInput.focus(self, id)
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	return RouteInput.click(self, id, button)
+
+func hotkey_scope() -> String:
+	return "routes"
+
+func hotkey(action: String) -> bool:
+	return RouteInput.hotkey(self, action)
+
+func hotkey_release(action: String) -> void:
+	if action == "run.restart":
+		restart.release()

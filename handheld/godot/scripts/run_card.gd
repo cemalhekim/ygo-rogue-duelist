@@ -12,6 +12,8 @@ const LOSS := Color("ff7a7a")
 
 var d := {}
 var page := 0
+## Desk mode: the page arrows drawn this frame, {dir: rect on this card} (a click turns the page, RunEnd).
+var pagers := {}
 var _flip := Spring.new(0.0, 240.0, 22.0)
 
 func setup(r: Dictionary) -> RunCard:
@@ -171,7 +173,13 @@ func _draw() -> void:
 	var w := UIKit.font("text").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S).x
 	var y := r.end.y - 22
 	draw_string(UIKit.font("text"), Vector2(r.get_center().x - w / 2.0, y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, UIKit.T_S, UIKit.MUTED)
+	pagers = {}
 	if page > 0:
-		UIKit.draw_prompt(self, "lt", Rect2(r.get_center().x - w / 2.0 - 56, y - 26, 36, 32))
+		pagers[-1] = Rect2(r.get_center().x - w / 2.0 - 56, y - 26, 36, 32)
 	if page < PAGES - 1:
-		UIKit.draw_prompt(self, "rt", Rect2(r.get_center().x + w / 2.0 + 20, y - 26, 36, 32))
+		pagers[1] = Rect2(r.get_center().x + w / 2.0 + 20, y - 26, 36, 32)
+	for dir in pagers:
+		if Pad.desk():
+			UIKit.draw_pager(self, dir, pagers[dir])
+		else:
+			UIKit.draw_prompt(self, "lt" if dir < 0 else "rt", pagers[dir])

@@ -10,6 +10,9 @@ extends Control
 ## toasts (web notices()).
 ## Pad: up/down move between the buttons, A presses, LT/RT turn the card's pages, LB/RB the unlocks' pages, Select opens
 ## Settings, B returns to the title (web header Menu).
+## Desk mode: hover focuses a button, a click presses it; the page arrows of the summary card (LT / RT) and of the
+## unlocks (LB / RB) are clicked; the wheel turns the unlocks' pages over that column and the card's elsewhere; P opens
+## Settings; a click skips a moment as A does.
 
 signal back
 signal new_run
@@ -151,11 +154,11 @@ func _update_legend() -> void:
 		if unlocks:
 			var ub: Array = (["lb"] if unlocks.page > 0 else []) + (["rb"] if unlocks.page < unlocks.pages() - 1 else [])
 			if not ub.is_empty():
-				list.append([ub, "Unlocks"])
+				list.append([ub, "Unlocks", "mouse:wheel"])
 		if run_card:
 			var cb: Array = (["lt"] if run_card.page > 0 else []) + (["rt"] if run_card.page < RunCard.PAGES - 1 else [])
-			list.append([cb, "Summary"])
-		list.append(["select", "Settings"])
+			list.append([cb, "Summary", "mouse:wheel"])
+		list.append(["select", "Settings", "hk:settings"])
 		list.append(["b", "Menu"])
 	if list != _legend_now:
 		_legend_now = list
@@ -289,3 +292,58 @@ func pad_button(name: String) -> void:
 			Sfx.play("back")
 			Pad.rumble(0.2, 0.1, 0.05)
 			back.emit()
+
+## Desk mode: the buttons ("b:<i>"), the summary card ("card", its arrows "card:<dir>") and the unlocks column ("unl",
+## its arrows "unl:<dir>"); while a moment plays, the whole stage ("reel").
+func pointer_targets() -> Array:
+	if reel:
+		return [{"id": "reel", "rect": Rect2(0, 0, 1920, 1080)}]
+	if busy or not modals.is_empty():
+		return []
+	var out: Array = []
+	for pair in [["unl", unlocks], ["card", run_card]]:
+		var c: Control = pair[1]
+		var t := c.get_global_transform()
+		out.append({"id": pair[0], "rect": t * Rect2(Vector2.ZERO, c.size)})
+		for dir in c.pagers:
+			out.append({"id": "%s:%d" % [pair[0], dir], "rect": t * (c.pagers[dir] as Rect2)})
+	for i in buttons.size():
+		out.append({"id": "b:%d" % i, "rect": buttons[i].stage_rect()})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	if not str(id).begins_with("b:"):
+		return
+	var i := int(str(id).substr(2))
+	if i != sel:
+		sel = i
+		Sfx.play("tick")
+		_apply_focus()
+
+## The page arrows turn their pages; the wheel over the unlocks turns theirs (LB / RB); a click on the columns does
+## nothing.
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	var parts := str(id).split(":")
+	if not parts[0] in ["unl", "card"]:
+		return false
+	var dir := 0
+	if parts.size() > 1 and button == MOUSE_BUTTON_LEFT:
+		dir = int(parts[1])
+	elif button in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		dir = -1 if button == MOUSE_BUTTON_WHEEL_UP else 1
+	if dir != 0:
+		if parts[0] == "unl":
+			pad_button("lb" if dir < 0 else "rb")
+		else:
+			pad_button("lt" if dir < 0 else "rt")
+	return button == MOUSE_BUTTON_LEFT or dir != 0
+
+## The wheel turns the summary card's pages (over the unlocks: theirs, see pointer_click).
+func pointer_pages() -> bool:
+	return reel == null and not busy
+
+func hotkey(action: String) -> bool:
+	if action != "settings" or reel or busy:
+		return false
+	pad_button("select")
+	return true

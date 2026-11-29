@@ -112,6 +112,7 @@ func show_route_map(back_to: Callable = Callable()) -> RouteMap:
 	m.back.connect(back_to if back_to.is_valid() else show_title)
 	m.edit_deck.connect(show_deck_editor)
 	m.duel_started.connect(func(): show_duel(false))
+	m.restarted.connect(show_run)
 	_swap(m)
 	return m
 

@@ -6,6 +6,8 @@ extends Modal
 ## curses follow the relics. In the shop a relic that is not a shadow relic can be sold for half its price (web
 ## "Sell · N coins", Y here); a sale refreshes the window and toasts on the shop. Icons that do not fit a page are paged
 ## with LT/RT. D-pad moves, B closes.
+## Desk mode: hover focuses a relic, the wheel and the page arrows turn the pages; the sale (Y) is a "Sell · N coins"
+## button under the detail panel (web relicLedger's sell button), clicked.
 
 signal sold(text: String)
 
@@ -57,14 +59,14 @@ func _update_legend() -> void:
 	if not entries.is_empty():
 		list.append(["dpad", "Browse"])
 	if _can_sell():
-		list.append(["y", "Sell · %d coins" % ShopRules.sell_price(str(entries[sel].key))])
+		list.append(["y", "Sell · %d coins" % ShopRules.sell_price(str(entries[sel].key)), ""])
 	var paging: Array = []
 	if page > 0:
 		paging.append("lt")
 	if page < pages() - 1:
 		paging.append("rt")
 	if not paging.is_empty():
-		list.append([paging, "Page"])
+		list.append([paging, "Page", "mouse:wheel"])
 	list.append(["b", "Close"])
 	set_legend(list)
 
@@ -103,9 +105,12 @@ func draw_card(t: float) -> void:
 		if i == sel and not covered and not busy:
 			UIKit.draw_focus(card, box, 10, t)
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
-		card.draw_string(d, Vector2(40, card.size.y - 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-	var detail := Rect2(40 + COLS * (ICON + GAP) + 20, 230, card.size.x - (80 + COLS * (ICON + GAP) + 20), card.size.y - 270)
+		page_line(Vector2(40, card.size.y - 34), page, pages())
+	var detail := _detail_rect()
+	if _sell_rect().size.x > 0.0:
+		var b := _sell_rect()
+		card.draw_style_box(UIKit.box(UIKit.ACT, 12, UIKit.ACT_EDGE), b)
+		UIKit.draw_outlined(card, d, "Sell · %d coins" % ShopRules.sell_price(str(entries[sel].key)), b.get_center().x, b.position.y + 44, b.size.x - 30, 34, UIKit.TEXT, 18)
 	card.draw_style_box(UIKit.box(Color("0b1c26"), 14, Color(1, 1, 1, 0.1)), detail)
 	var e2: Dictionary = entries[sel]
 	var inner := detail.grow(-24)
@@ -198,3 +203,40 @@ func _sell() -> void:
 	page = mini(page, pages() - 1)
 	_update_legend()
 	sold.emit("Sold %s for %d coins." % [DuelLook.relic_name(key), coins])
+
+## The detail panel; in desk mode it gives the Sell button room under it.
+func _detail_rect() -> Rect2:
+	var r := Rect2(40 + COLS * (ICON + GAP) + 20, 230, card.size.x - (80 + COLS * (ICON + GAP) + 20), card.size.y - 270)
+	if _sell_rect().size.x > 0.0:
+		r.size.y -= 76.0
+	return r
+
+## Desk mode: the "Sell · N coins" button (Y) while the focused relic can be sold; empty otherwise.
+func _sell_rect() -> Rect2:
+	if not Pad.desk() or not _can_sell():
+		return Rect2()
+	var x := 40 + COLS * (ICON + GAP) + 20
+	return Rect2(x, card.size.y - 104, card.size.x - 40 - x, 64)
+
+func pointer_targets() -> Array:
+	if busy or is_closing() or entries.is_empty():
+		return []
+	var out: Array = []
+	for i in range(page * COLS * ROWS, mini(entries.size(), (page + 1) * COLS * ROWS)):
+		out.append({"id": i, "rect": to_stage(_icon_rect(i))})
+	if _sell_rect().size.x > 0.0:
+		out.append({"id": "sell", "rect": to_stage(_sell_rect())})
+	return out + pager_targets()
+
+func pointer_focus(id: Variant) -> void:
+	if id is int and id != sel:
+		sel = id
+		last_pick = str(entries[sel].key)
+		Sfx.play("tick")
+		_update_legend()
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id) == "sell":
+		pad_button("y")
+		return true
+	return super(id, button)

@@ -4,6 +4,7 @@ extends Modal
 ## this run." over three relics, each with its art, text, fusion hints, "Shop price N" and "Choose relic"; the footer's
 ## "Reroll · Rerolls: N" offers three others once. It must be answered (no B).
 ## Pad: left/right between the relics, A chooses the focused one (relic-pick), LB rerolls (relic-pick-reroll).
+## Desk mode: hover focuses a relic, a click chooses it; the Reroll button is clicked.
 
 var options: Array = []
 var rerolls := 0
@@ -23,7 +24,7 @@ func _load() -> void:
 	_deal.target = 1.0
 	var list: Array = [["dpad", "Browse"], ["a", "Choose relic"]]
 	if rerolls > 0:
-		list.append(["lb", "Reroll"])
+		list.append(["lb", "Reroll", ""])
 	set_legend(list)
 
 func _process(dt: float) -> void:
@@ -52,12 +53,11 @@ func draw_card(t: float) -> void:
 			UIKit.draw_focus(card, box, 14, t)
 	var label := "Reroll · Rerolls: %d" % rerolls
 	var d := UIKit.font("display")
-	var lw := d.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
-	var rb := Rect2((card.size.x - lw) / 2.0, 790, lw, 60)
+	var rb := _reroll_rect()
 	card.draw_style_box(UIKit.box(UIKit.PANEL if rerolls > 0 else UIKit.DISABLED, 12, Color(1, 1, 1, 0.2)), rb)
 	card.draw_string(d, Vector2(rb.position.x + 20, rb.position.y + 44), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT if rerolls > 0 else UIKit.MUTED)
 	if rerolls > 0:
-		UIKit.draw_prompt(card, "lb", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))  # beside the button, not on its edge
+		UIKit.draw_binding(card, "lb", "", Rect2(rb.position.x - 48, rb.get_center().y - 20, 40, 40))  # beside the button, not on its edge
 
 func pad_dir(dv: Vector2i) -> void:
 	if busy or is_closing() or dv.x == 0:
@@ -93,3 +93,29 @@ func pad_button(name: String) -> void:
 			return
 		Sfx.play("assets/sfx/reward-reel.wav", -10.0)
 		_load()
+
+## The footer's "Reroll · Rerolls: N" button (on `card`).
+func _reroll_rect() -> Rect2:
+	var lw := UIKit.font("display").get_string_size("Reroll · Rerolls: %d" % rerolls, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
+	return Rect2((card.size.x - lw) / 2.0, 790, lw, 60)
+
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var out: Array = []
+	for i in options.size():
+		out.append({"id": i, "rect": to_stage(_box(i))})
+	if rerolls > 0:
+		out.append({"id": "reroll", "rect": to_stage(_reroll_rect())})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	if id is int and id != sel:
+		sel = id
+		Sfx.play("tick")
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id) == "reroll":
+		pad_button("lb")
+		return true
+	return false

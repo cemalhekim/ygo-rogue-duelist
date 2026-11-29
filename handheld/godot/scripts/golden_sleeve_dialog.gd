@@ -6,6 +6,8 @@ extends CardGridDialog
 
 func _init() -> void:
 	super("Golden Card Sleeve")
+	# Desk mode: a click on a card chooses it (A); a right click inspects it.
+	click_inspects = false
 	grid_top = 260.0
 	var list: Array = []
 	for id in candidates(ShopRules.run()):

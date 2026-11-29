@@ -25,6 +25,8 @@ var step_text := ""
 var step_prev := false
 var step_next := false
 var _shown := Spring.new(0.0, 220.0, 22.0)
+## Desk mode: the page arrows drawn this frame (page_arrow), {dir: rect on `card`}.
+var _pagers := {}
 var _closing := false
 var _close_age := 0.0
 var _t := 0.0
@@ -79,6 +81,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.05, 0.72 * clampf(_shown.value, 0.0, 1.0)))
 
 func _draw_card_frame() -> void:
+	_pagers = {}
 	draw_card_background()
 	var f := UIKit.font("display")
 	# Display face stepped down, then the body face, then a visible "…": never wider than the card.
@@ -98,6 +101,41 @@ func draw_card_background() -> void:
 ## Content drawing on `card` (subclasses).
 func draw_card(_time: float) -> void:
 	pass
+
+## A page arrow beside a window's "Page n/m" (`dir` -1 / +1, `rect` on `card`): in pad mode the LT / RT prompt (none when
+## `pad_prompt` is false: windows that only print the page), in desk mode a clickable key-cap arrow (UIKit.draw_pager)
+## whose click is LT / RT. Called from draw_card only toward a page that exists.
+func page_arrow(dir: int, rect: Rect2, pad_prompt: bool = true) -> void:
+	if Pad.desk():
+		UIKit.draw_pager(card, dir, rect)
+		_pagers[dir] = rect
+	elif pad_prompt:
+		UIKit.draw_prompt(card, "lt" if dir < 0 else "rt", rect)
+
+## "Page n/m" (display face 40) with its baseline's left end at `at`, as windows that only print their page draw it. In
+## desk mode the clickable arrows go beside it (only toward a page that exists); the line moves inside the card when an
+## arrow would leave it. Pad mode draws the line exactly at `at`, without arrows.
+func page_line(at: Vector2, current: int, count: int) -> void:
+	var d := UIKit.font("display")
+	var text := "Page %d/%d" % [current + 1, count]
+	var w := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+	var x := at.x
+	if Pad.desk():
+		x = clampf(x, 96.0, card.size.x - 92.0 - w)
+		if current > 0:
+			page_arrow(-1, Rect2(x - 56.0, at.y - 31, 36, 36), false)
+		if current < count - 1:
+			page_arrow(1, Rect2(x + w + 16.0, at.y - 31, 36, 36), false)
+	card.draw_string(d, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+
+## The page arrows as pointer targets ("pg:-1" / "pg:1"); subclasses with targets of their own add these.
+func pager_targets() -> Array:
+	if busy or _closing:
+		return []
+	var out: Array = []
+	for dir in _pagers:
+		out.append({"id": "pg:%d" % dir, "rect": to_stage(_pagers[dir])})
+	return out
 
 ## The legend entries for stepping between items (LT previous, RT next, only toward an item that exists).
 func step_legend() -> Array:
@@ -146,14 +184,22 @@ func is_closing() -> bool:
 ## Desk mode (Pointer contract). A window without targets still closes on a click outside its panel (Pointer) and on
 ## right click; subclasses list their items and move their focus like their pad_dir does.
 func pointer_targets() -> Array:
-	return []
+	return pager_targets()
 
 func pointer_focus(_id: Variant) -> void:
 	pass
 
-## The wheel steps through a sequence (LT / RT) while the window is part of one.
+## A page arrow's click is LT / RT. Subclasses with clicks of their own call this first (super).
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id).begins_with("pg:"):
+		pad_button("lt" if str(id) == "pg:-1" else "rt")
+		return true
+	return false
+
+## The wheel steps through a sequence (LT / RT) while the window is part of one, and turns its pages while it shows
+## page arrows.
 func pointer_pages() -> bool:
-	return step_text != ""
+	return step_text != "" or not _pagers.is_empty()
 
 ## The window's panel on the stage: a left click outside it is B.
 func panel_rect() -> Rect2:

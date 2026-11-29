@@ -4,6 +4,7 @@ extends Modal
 ## (choice-relics-ui.js weightPickMarkup: "Choose the face your coins will favour." Heads / Tails, or "Choose the number
 ## your dice will favour." 1-6 → weight-pick) and DNA Rewrite's monster Type (web offerGoldenCards: "Choose a monster
 ## Type for this run." with the Type icons → choose-monster-type). D-pad moves, A chooses; it cannot be closed.
+## Desk mode: hover focuses an option, a click chooses it.
 
 const MONSTER_TYPES := ["Warrior", "Spellcaster", "Fairy", "Fiend", "Zombie", "Machine", "Aqua", "Pyro", "Rock", "Winged Beast", "Plant", "Insect", "Thunder", "Dragon", "Beast", "Beast-Warrior", "Dinosaur", "Fish", "Sea Serpent", "Reptile", "Psychic", "Divine-Beast", "Creator God", "Wyrm", "Cyberse", "Illusion"]
 
@@ -95,3 +96,16 @@ func pad_button(name: String) -> void:
 		status = Game.last_error
 		return
 	close()
+
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var out: Array = []
+	for i in options.size():
+		out.append({"id": i, "rect": to_stage(_rect(i))})
+	return out
+
+func pointer_focus(id: Variant) -> void:
+	if id is int and id != sel:
+		sel = id
+		Sfx.play("tick")

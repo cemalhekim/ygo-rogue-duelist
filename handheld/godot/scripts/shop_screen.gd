@@ -9,6 +9,8 @@ extends Control
 ## select-purchase) or presses the focused button; X reads the product (web hold: item-info); Y locks / unlocks a relic;
 ## LB rerolls the stock, RB buys everything ticked; LT/RT page shelves that overflow; Start Next duel; Select Edit deck;
 ## B back to the title (web header Menu).
+## Desk mode: ShopInput (a click ticks a product for the basket, a right click reads it, the counter's buttons, REROLL
+## and the page arrows are clicked, hotkeys of the web's "shop" scope).
 
 signal next_duel
 signal edit_deck
@@ -216,17 +218,6 @@ func reroll_on() -> bool:
 	var r := run()
 	return ShopRules.can_pay(r, ShopRules.reroll_price(r)) and not (ShopRules.relic_only(r) and ShopRules.level(r) == -1)
 
-## Focuses stock item `index`, turning the shelves to the page that shows it.
-func show_item(index: int) -> void:
-	if _item(index) == null:
-		for p in pages():
-			page = p
-			build()
-			if _item(index):
-				break
-	focus = {"kind": "item", "index": index}
-	_apply_focus()
-
 ## The header's parts no tour bubble may cover: the run strip, the LP readout and the coin wallet.
 func header_rects() -> Array:
 	return [Rect2(strip.position, strip.size), chrome.lp_rect(), counter.balance_rect()]
@@ -269,7 +260,7 @@ func _apply_focus() -> void:
 	# A covered shop shows no pad glyphs (a window, the theatre, a moment or a busy step has the pad).
 	counter.glyphs = on
 	var rb: GameButton = buttons.reroll
-	fx.prompts = [["lb", Rect2(rb.position.x - 4, rb.position.y - 46, 44, 44)]] if on and rb.visible and not rb.disabled else []
+	fx.prompts = [["lb", Rect2(rb.position.x - 4, rb.position.y - 46, 44, 44), "hk:shop.reroll"]] if on and rb.visible and not rb.disabled else []
 	_update_legend()
 
 func _process(dt: float) -> void:
@@ -278,17 +269,7 @@ func _process(dt: float) -> void:
 	counter.gold_text = RouteRules.coin_label(roundi(shown_gold.value))
 
 func _update_legend() -> void:
-	var list: Array
-	if reel:
-		list = reel.legend() if reel.has_method("legend") else [["a", "Skip"]]
-	elif not modals.is_empty():
-		list = modals[-1].legend_entries
-	elif shadow:
-		list = shadow.legend()
-	elif busy:
-		list = []
-	else:
-		list = actions.legend()
+	var list := actions.current_legend()
 	if list != _legend_now:
 		_legend_now = list
 		legend.set_entries(list)
@@ -392,3 +373,21 @@ func _pop(m: Modal) -> void:
 	if not modals.is_empty():
 		modals[-1].covered = false
 	_apply_focus()
+
+func pointer_targets() -> Array:
+	return ShopInput.targets(self)
+
+func pointer_focus(id: Variant) -> void:
+	ShopInput.focus(self, id)
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	return ShopInput.click(self, id, button)
+
+func pointer_pages() -> bool:
+	return ShopInput.pages(self)
+
+func hotkey_scope() -> String:
+	return "shop"
+
+func hotkey(action: String) -> bool:
+	return ShopInput.hotkey(self, action)

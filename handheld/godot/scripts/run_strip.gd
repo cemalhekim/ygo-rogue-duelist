@@ -43,7 +43,8 @@ func _draw() -> void:
 		var hw := d.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 		draw_string(d, Vector2(right - hw, cy + 11), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
 		if prompt != "":
-			UIKit.draw_prompt(self, prompt, Rect2(right - hw - 46, cy - 18, 36, 36))
+			# Desk mode: a click on the strip opens the preview.
+			UIKit.draw_binding(self, prompt, "mouse:left", Rect2(right - hw - 46, cy - 18, 36, 36))
 		right -= hw + 80.0
 	var cw := d.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
 	draw_string(d, Vector2(right - cw, cy + 13), count, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)

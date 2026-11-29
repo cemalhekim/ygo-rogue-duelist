@@ -6,6 +6,8 @@ extends CardGridDialog
 ## pack theatre's tiles. LB/RB pick a summary term (Type, Attribute, archetype, Support theme) to show only its cards
 ## (web "Summary links": the "Showing only …" chip with the count and ✕); past either end no term is picked. Y changes
 ## the sort, or clears the term while one is picked; Select stars the pack for the run's duelist; X inspects; B closes.
+## Desk mode: the favourite toggle, the sort line and the chip are clicked (Select / Y), Q / E (tab.prev / tab.next)
+## pick the summary term as LB / RB do; the cards and pages as in every card grid.
 
 signal favourite_changed(text: String)
 
@@ -20,6 +22,8 @@ var _terms: Array = []
 ## The picked summary term (index into _terms), -1 for none.
 var term := -1
 var _matching := 0
+## Desk mode click targets drawn this frame (on `card`): the favourite toggle, the sort line, the term chip.
+var _clicks := {}
 
 func _init(pid: String) -> void:
 	pack_id = pid
@@ -96,6 +100,7 @@ func draw_header() -> void:
 	var tf := UIKit.font("text")
 	var x := 60.0
 	var w := card.size.x - 120.0
+	_clicks = {}
 	if _random:
 		return
 	# Favourite toggle (web .pack-fav-toggle) with its Select prompt.
@@ -103,14 +108,17 @@ func draw_header() -> void:
 	var fav := ("★ Favourite pack" if on else "☆ Add to favourites")
 	var fw := tf.get_string_size(fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var fx := (card.size.x - fw - 48.0) / 2.0
-	UIKit.draw_prompt(card, "select", Rect2(fx, 88, 34, 34))
+	UIKit.draw_binding(card, "select", "mouse:left", Rect2(fx, 88, 34, 34))
+	_clicks["fav"] = Rect2(fx - 8, 82, fw + 64, 46)
 	card.draw_string(tf, Vector2(fx + 48, 114), fav, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.BOOST if on else UIKit.TEXT)
 	UIKit.draw_block(card, tf, Rect2(x, 134, w, 96), _summary, 26, UIKit.TEXT, HORIZONTAL_ALIGNMENT_CENTER, false, 18)
 	# Sort (web <select data-pack-sort>) and the registration count.
 	var label: String = "Sort by: " + SORTS[sort][1]
 	var lw := tf.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var lx := (card.size.x - lw - 48.0) / 2.0
-	UIKit.draw_prompt(card, "y", Rect2(lx, 238, 34, 34))
+	UIKit.draw_binding(card, "y", "mouse:left", Rect2(lx, 238, 34, 34))
+	if not _rows.is_empty():
+		_clicks["sort"] = Rect2(lx - 8, 232, lw + 64, 46)
 	card.draw_string(tf, Vector2(lx + 48, 264), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UIKit.TEXT)
 	if not _rows.is_empty():
 		var unregistered := 0
@@ -143,20 +151,43 @@ func _draw_chip(tf: Font) -> void:
 	PixelDraw.disc(card, c, 15.0, Color("183f50"))
 	PixelDraw.line(card, c - Vector2(6, 6), c + Vector2(6, 6), UIKit.TEXT, 1)
 	PixelDraw.line(card, c + Vector2(-6, 6), c + Vector2(6, -6), UIKit.TEXT, 1)
-	UIKit.draw_prompt(card, "y", Rect2(r.end.x - 44.0, r.position.y + 5, 34, 34))
+	UIKit.draw_binding(card, "y", "", Rect2(r.end.x - 44.0, r.position.y + 5, 34, 34))
+	_clicks["clear"] = r
 
 func extra_legend() -> Array:
 	if _random:
 		return []
 	var list: Array = []
 	if not _rows.is_empty():
-		list.append(["y", "Clear" if term >= 0 else "Sort"])
+		# Desk mode: the sort line and the chip are clicked where they are drawn (their mouse prompt is beside them).
+		list.append(["y", "Clear" if term >= 0 else "Sort", ""])
 		if not _terms.is_empty():
-			list.append([["lb", "rb"], "Filter"])
+			list.append([["lb", "rb"], "Filter", ["hk:tab.prev", "hk:tab.next"]])
 	return list
 
 func late_legend() -> Array:
-	return [] if _random else [["select", "Favourite"]]
+	return [] if _random else [["select", "Favourite", ""]]
+
+func pointer_targets() -> Array:
+	var out := super()
+	if busy or is_closing():
+		return out
+	for k in _clicks:
+		out.append({"id": k, "rect": to_stage(_clicks[k])})
+	return out
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id) in ["fav", "sort", "clear"]:
+		pad_button("select" if str(id) == "fav" else "y")
+		return true
+	return super(id, button)
+
+## Q / E pick the summary term (LB / RB).
+func hotkey(action: String) -> bool:
+	if action in ["tab.prev", "tab.next"] and not _rows.is_empty() and not _terms.is_empty():
+		pad_button("lb" if action == "tab.prev" else "rb")
+		return true
+	return false
 
 func pad_button(name: String) -> void:
 	if busy or is_closing():

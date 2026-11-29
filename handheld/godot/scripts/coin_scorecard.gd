@@ -111,14 +111,14 @@ func pages() -> int:
 	return maxi(1, ceili(rows.size() / float(PER_COLUMN)))
 
 func _update_legend() -> void:
-	var list: Array = [[["lb", "rb"], "Tab"]]
+	var list: Array = [[["lb", "rb"], "Tab", ["hk:tab.prev", "hk:tab.next"]]]
 	var paging: Array = []
 	if page > 0:
 		paging.append("lt")
 	if page < pages() - 1:
 		paging.append("rt")
 	if not paging.is_empty():
-		list.append([paging, "Page"])
+		list.append([paging, "Page", "mouse:wheel"])
 	list.append(["b", "Close"])
 	set_legend(list)
 
@@ -156,18 +156,14 @@ func draw_card(_t: float) -> void:
 	var rule := "Every milestone pays once per duel, and its tiers stack." + (" Earned in your last duel." if count > 0 else "")
 	UIKit.draw_block(card, f, Rect2(40, 198, card.size.x - 80, 32), rule, 24, GOT if count > 0 else UIKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, 18)
 	_draw_pace(Rect2(40, 238, card.size.x - 80, 150))
-	var x := 40.0
 	for i in tabs.size():
-		var w := d.get_string_size(tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0
-		var r := Rect2(x, 400, w, 52)
+		var r := _tab_rect(i)
 		card.draw_style_box(UIKit.box(UIKit.TAB_ON if i == tab else UIKit.PANEL, 26, UIKit.TAB_ON_EDGE if i == tab else Color(1, 1, 1, 0.12)), r)
 		card.draw_string(d, Vector2(r.position.x + 20, r.position.y + 38), tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
-		x += w + 12.0
 	_draw_rows(Rect2(40, 466, card.size.x - 80, PER_COLUMN * ROW_H))
 	if pages() > 1:
-		var text := "Page %d/%d" % [page + 1, pages()]
-		var tw := d.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		card.draw_string(d, Vector2(card.size.x - 40 - tw, 440), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, UIKit.TEXT)
+		var tw := d.get_string_size("Page %d/%d" % [page + 1, pages()], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		page_line(Vector2(card.size.x - 40 - tw, 440), page, pages())
 
 ## The pace bonuses: one stop per "Win within N total turns" (the coins from that turn on), then the slow penalties.
 func _draw_pace(box: Rect2) -> void:
@@ -251,3 +247,36 @@ func pad_button(name: String) -> void:
 				_update_legend()
 			return
 	super(name)
+
+## The tab chip `i` (on `card`).
+func _tab_rect(i: int) -> Rect2:
+	var d := UIKit.font("display")
+	var x := 40.0
+	for k in i:
+		x += d.get_string_size(tabs[k][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 52.0
+	return Rect2(x, 400, d.get_string_size(tabs[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x + 40.0, 52)
+
+## Desk mode: the tab chips (a click picks the tab) and the page arrows; Q / E switch tabs as LB / RB do.
+func pointer_targets() -> Array:
+	if is_closing():
+		return []
+	var out: Array = []
+	for i in tabs.size():
+		out.append({"id": "tab:%d" % i, "rect": to_stage(_tab_rect(i))})
+	return out + pager_targets()
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button == MOUSE_BUTTON_LEFT and str(id).begins_with("tab:"):
+		var i := int(str(id).substr(4))
+		if i != tab:
+			tab = i
+			Sfx.play("tick")
+			_rows()
+		return true
+	return super(id, button)
+
+func hotkey(action: String) -> bool:
+	if action in ["tab.prev", "tab.next"]:
+		pad_button("lb" if action == "tab.prev" else "rb")
+		return true
+	return false

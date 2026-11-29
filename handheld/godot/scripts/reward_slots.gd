@@ -7,6 +7,8 @@ extends Modal
 ## shortcuts: Spin all, the run's relics, the coin breakdown and the deck editor. It cannot be closed.
 ## Pad: D-pad between the slots and the shortcut buttons; A spins the focused slot (a deck reward: selects the deck),
 ## X inspects the card (View Deck), Y spins all, LB rerolls the focused slot, Start confirms, Select opens the deck editor.
+## Desk mode: hover focuses a slot or a shortcut, a click spins / selects it (A) or presses the shortcut, a right click
+## (or the inspect key) inspects a revealed card; the Reroll buttons (LB on their slot) and Confirm (Start) are clicked.
 
 signal deck_editor
 signal relics
@@ -171,16 +173,17 @@ func _refresh() -> void:
 		elif slots[sel].state == "landed":
 			if deck and slots.size() > 1:
 				list.append(["a", "Select deck"])
-			list.append(["x", "View Deck" if deck else "Inspect"])
+			list.append(["x", "View Deck" if deck else "Inspect", "mouse:right"])
 	elif sel is String and not shortcuts[sel].disabled:
 		list.append(["a", shortcuts[sel].text])
+	# Desk mode: Spin all, Reroll, Confirm and Deck editor are buttons on the screen, clicked where they are.
 	if shortcuts.has("all") and shortcuts.all.visible and not shortcuts.all.disabled:
-		list.append(["y", "Spin all"])
+		list.append(["y", "Spin all", ""])
 	if sel is int and _can_reroll(sel):
-		list.append(["lb", "Reroll"])
+		list.append(["lb", "Reroll", ""])
 	if _can_confirm():
-		list.append(["start", "Confirm"])
-	list.append(["select", "Deck editor"])
+		list.append(["start", "Confirm", ""])
+	list.append(["select", "Deck editor", ""])
 	set_legend(list)
 
 func _process(dt: float) -> void:
@@ -352,3 +355,41 @@ func pad_button(name: String) -> void:
 		"select":
 			shortcuts.deck.punch()
 			deck_editor.emit()
+
+## Desk mode: the slots (int, inspect once revealed), the shortcut buttons, each slot's Reroll ("r:<i>") and Confirm.
+func pointer_targets() -> Array:
+	if busy or is_closing():
+		return []
+	var out: Array = []
+	for i in slots.size():
+		out.append({"id": i, "rect": slots[i].get_global_transform() * Rect2(Vector2.ZERO, slots[i].size), "inspect": slots[i].state == "landed"})
+		out.append({"id": "r:%d" % i, "rect": (slots[i].get_meta("reroll") as GameButton).stage_rect()})
+	for k in shortcuts:
+		if shortcuts[k].visible:
+			out.append({"id": k, "rect": shortcuts[k].stage_rect()})
+	out.append({"id": "confirm", "rect": confirm.stage_rect()})
+	return out
+
+## A slot or a shortcut takes the focus (a Reroll button focuses its slot); Confirm leaves it where it is.
+func pointer_focus(id: Variant) -> void:
+	var to = id
+	if str(id).begins_with("r:"):
+		to = int(str(id).substr(2))
+	elif str(id) == "confirm":
+		return
+	if Pointer.same(to, sel):
+		return
+	sel = to
+	Sfx.play("tick")
+
+func pointer_click(id: Variant, button: MouseButton) -> bool:
+	if button != MOUSE_BUTTON_LEFT:
+		return false
+	if str(id).begins_with("r:"):
+		pointer_focus(id)
+		pad_button("lb")
+		return true
+	if str(id) == "confirm":
+		pad_button("start")
+		return true
+	return false

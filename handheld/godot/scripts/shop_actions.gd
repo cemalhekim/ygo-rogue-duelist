@@ -232,7 +232,7 @@ func info(i: int) -> void:
 			w.close()
 			var next := int(order[at + dir])
 			# The shop's focus (and shelf page) follows the item last viewed, so closing returns to it.
-			s.show_item(next)
+			show_item(next)
 			info(next))
 	if w.has_method("refresh_legend"):
 		w.refresh_legend()
@@ -305,6 +305,27 @@ func poke() -> void:
 		return
 	s.secret_duel.emit()
 
+## Focuses stock item `index`, turning the shelves to the page that shows it.
+func show_item(index: int) -> void:
+	if s._item(index) == null:
+		for p in s.pages():
+			s.page = p
+			s.build()
+			if s._item(index):
+				break
+	s.focus = {"kind": "item", "index": index}
+	s._apply_focus()
+
+## The shop's legend now: a moment's, the top window's, the shadow relic choice's, none while busy, else the shelves'.
+func current_legend() -> Array:
+	if s.reel:
+		return s.reel.legend() if s.reel.has_method("legend") else [["a", "Skip"]]
+	if not s.modals.is_empty():
+		return s.modals[-1].legend_entries
+	if s.shadow:
+		return s.shadow.legend()
+	return [] if s.busy else legend()
+
 ## The legend of the shelves (fixed order a, x, y, lb, rb, lt/rt, start, select, b); a disabled action has no glyph.
 func legend() -> Array:
 	var list: Array = []
@@ -312,24 +333,26 @@ func legend() -> Array:
 	if a != "":
 		list.append(["a", a])
 	if s.focus.kind == "item":
-		list.append(["x", "Info"])
+		list.append(["x", "Info", "mouse:right"])
 		var x: Dictionary = ShopRules.shop(s.run())[s.focus.index]
+		# Desk mode: the lock on the relic's art is clicked.
 		if str(x.kind) == "artifact" and not x.get("sold", false):
-			list.append(["y", "Unlock relic" if ShopRules.relic_locked(s.run(), x) else "Lock relic"])
+			list.append(["y", "Unlock relic" if ShopRules.relic_locked(s.run(), x) else "Lock relic", ""])
 	if s.reroll_on():
-		list.append(["lb", "Reroll"])
+		list.append(["lb", "Reroll", "hk:shop.reroll"])
 	if s.counter.buy_on:
-		list.append(["rb", "Buy"])
+		list.append(["rb", "Buy", "hk:shop.buy"])
 	var paging: Array = []
 	if s.page > 0:
 		paging.append("lt")
 	if s.page < s.pages() - 1:
 		paging.append("rt")
 	if not paging.is_empty():
-		list.append([paging, "Page"])
-	list.append(["start", "Next duel"])
+		list.append([paging, "Page", "mouse:wheel"])
+	list.append(["start", "Next duel", "hk:shop.next"])
 	if s.counter.edit_on:
-		list.append(["select", "Edit deck"])
+		list.append(["select", "Edit deck", "hk:shop.deck"])
+	list.append(["", "Settings", "hk:settings"])
 	list.append(["b", "Menu"])
 	return list
 
